@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Puerto Princesa Flood Map",
+  "short_name": "Flood Map",
+  "description": "Report floods and view verified flood reports in Puerto Princesa City.",
+  "lang": "en",
+  "start_url": "./#map",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f9fc",
+  "theme_color": "#123352",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
