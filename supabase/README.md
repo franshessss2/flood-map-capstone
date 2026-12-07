@@ -26,9 +26,9 @@
 
    ```sh
    npx supabase@3.5.0 login
-   npx supabase@3.5.0 secrets set --project-ref YOUR_PROJECT_REF --env-file .env.local
-   npx supabase@3.5.0 functions deploy submit-report --project-ref YOUR_PROJECT_REF
-   npx supabase@3.5.0 functions deploy admin-alert --project-ref YOUR_PROJECT_REF
+   npx supabase@3.5.0 secrets set --remote=YOUR_PROJECT_REF --env-file .env.local
+   npx supabase@3.5.0 functions deploy submit-report --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   npx supabase@3.5.0 functions deploy admin-alert --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    ```
 
 6. In Database → Webhooks, enable webhooks and add a webhook for `INSERT` on `public.reports`. Select HTTP POST and use `https://YOUR_PROJECT_REF.supabase.co/functions/v1/admin-alert`. Set the headers `Content-Type: application/json` and `x-flood-webhook-secret` using the same value as `REPORT_WEBHOOK_SECRET` in the function. Give webhook creation and viewing privileges only to trusted database operators. The function independently checks the report ID and sends a plain-text email with the dashboard link. [Database Webhooks](https://supabase.com/docs/guides/database/webhooks), [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction), [Resend send email](https://resend.com/docs/api-reference/emails/send-email).
