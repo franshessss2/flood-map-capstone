@@ -44,6 +44,7 @@
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --z-header: 1000;
+  --z-filter: 1010;
   --z-bottom-bar: 1050;
   --z-sheet: 1100;
   --z-toast: 3000;

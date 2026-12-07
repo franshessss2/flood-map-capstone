@@ -211,6 +211,7 @@
           <div><small>Rejected</small><b id="a3">0</b></div>
           <div><small>Rainfall (24h, model estimate)</small><b id="a4">n/a</b><small>Open-Meteo</small></div>
         </div>
+        <p id="queue-summary" class="queue-summary muted">On this page: Loading pending review details…</p>
         <div class="bar admin-actions">
           <button id="new-reports" type="button" class="p" hidden></button>
           <button id="refresh-reports" type="button">Refresh reports</button>
@@ -238,6 +239,7 @@
                 <tbody id="tb"></tbody>
               </table>
             </div>
+            <small class="table-hint">Swipe or scroll sideways to see every column.</small>
             <div class="bar pagination">
               <button id="previous-page" type="button" disabled>Previous</button>
               <small id="page-info" aria-live="polite">0 reports</small>
@@ -246,15 +248,40 @@
           </div>
           <div id="dt" class="pan" role="region" aria-label="Report details"></div>
         </div>
+        <dialog id="bulk-confirm-dialog" aria-labelledby="bulk-confirm-title" aria-describedby="bulk-confirm-copy">
+          <h3 id="bulk-confirm-title">Confirm review action</h3>
+          <p id="bulk-confirm-copy"></p>
+          <div class="bar">
+            <button id="bulk-confirm-action" class="p" type="button">Continue</button>
+            <button id="bulk-confirm-cancel" type="button">Cancel</button>
+          </div>
+        </dialog>
         <dialog id="reject-dialog" aria-labelledby="reject-title">
           <h3 id="reject-title">Reject reports</h3>
+          <p id="reject-count" class="muted"></p>
           <form id="reject-form">
+            <fieldset id="reject-presets">
+              <legend>Common reasons</legend>
+              <div class="bar">
+                <button type="button" data-reason="Duplicate">Duplicate</button>
+                <button type="button" data-reason="Outside the city">Outside the city</button>
+                <button type="button" data-reason="Not a flood">Not a flood</button>
+                <button type="button" data-reason="Unclear photo">Unclear photo</button>
+              </div>
+            </fieldset>
             <label>Reject reason<textarea id="reject-reason" rows="3" maxlength="500" required></textarea></label>
             <div class="bar">
               <button class="p" type="submit">Confirm rejection</button>
               <button id="reject-cancel" type="button">Cancel</button>
             </div>
           </form>
+        </dialog>
+        <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-dialog-title">
+          <div class="photo-dialog-head">
+            <h3 id="photo-dialog-title">Flood report photo</h3>
+            <button id="photo-close" type="button" aria-label="Close photo preview">Close</button>
+          </div>
+          <img id="photo-large" alt="Larger resident-submitted flood photo">
         </dialog>
         <section class="advisory-admin" aria-labelledby="manage-title">
           <h3 id="manage-title">Manage advisories</h3>

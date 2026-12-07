@@ -151,8 +151,14 @@ test("admin bulk rejection preserves review details and exports only filtered ro
   await expect(pending.first()).toBeVisible();
   const filtered = await pending.count();
   expect(filtered).toBeGreaterThan(1);
+  await expect(page.locator("#queue-summary")).toContainText(/pending reports? on this page; oldest is/);
   await page.locator("#all-reports").check();
   await page.getByRole("button", { name: "Reject selected" }).click();
+  await expect(page.locator("#bulk-confirm-copy")).toContainText(String(filtered));
+  await page.getByRole("button", { name: "Continue to rejection" }).click();
+  await expect(page.locator("#reject-count")).toContainText(String(filtered));
+  await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+  await expect(page.locator("#reject-reason")).toHaveValue("Duplicate");
   await page.locator("#reject-reason").fill(reason);
   await page.getByRole("button", { name: "Confirm rejection" }).click();
   await expect(page.locator("#tb")).toContainText("No reports match these filters");
@@ -173,6 +179,56 @@ test("admin bulk rejection preserves review details and exports only filtered ro
   expect(csv).toContain('"reviewed_by","reject_reason"');
   expect(csv).toContain(reason);
   expect(csv).not.toMatch(/","(?:pending|verified)","/);
+});
+
+test("bulk verification requires confirmation and Escape returns focus", async ({ page }) => {
+  await page.goto("/");
+  await openAdmin(page);
+  await page.locator("#filter-status").selectOption("pending");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.locator("#tb tr").filter({ hasText: "pending" }).first()).toBeVisible();
+  await page.locator("#all-reports").check();
+  const trigger = page.getByRole("button", { name: "Verify selected" });
+  const selected = await page.locator("#tb tr").filter({ hasText: "pending" }).count();
+  await trigger.click();
+  await expect(page.locator("#bulk-confirm-copy")).toContainText(String(selected));
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(page.locator("#bulk-confirm-dialog")).toBeHidden();
+  await trigger.click();
+  await page.getByRole("button", { name: "Confirm verification" }).click();
+  await expect(page.locator("#toast")).toContainText("verified");
+  await expect(page.locator("#tb")).toContainText("No reports match these filters");
+});
+
+test("admin review controls stay usable on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await openAdmin(page);
+  await expect(page.locator(".table-hint")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Flood reports table" })).toHaveAttribute("tabindex", "0");
+  await expect(page.locator("#filter-form")).toHaveCSS("position", "sticky");
+});
+
+test("admin photo preview opens larger and returns keyboard focus", async ({ page }) => {
+  await page.goto("/");
+  await openAdmin(page);
+  await page.evaluate(async () => {
+    const { API } = await import("/js/api.js");
+    window.__testPhotoUrl = URL.createObjectURL(new Blob([
+      '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480"><rect width="640" height="480" fill="#287e89"/></svg>'
+    ], { type: "image/svg+xml" }));
+    API.photo = async () => window.__testPhotoUrl;
+  });
+  await page.locator("#tb tr").filter({ hasText: "pending" }).first().getByRole("button").click();
+  const preview = page.getByRole("button", { name: "Open larger flood photo preview" });
+  await expect(preview).toBeVisible();
+  await preview.click();
+  await expect(page.locator("#photo-dialog")).toBeVisible();
+  await expect(page.locator("#photo-large")).toHaveAttribute("src", /^blob:/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#photo-dialog")).toBeHidden();
+  await expect(preview).toBeFocused();
 });
 
 test("a new demo report updates the admin badge in a second browser tab", async ({ page, context }) => {

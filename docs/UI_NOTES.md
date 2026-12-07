@@ -29,6 +29,10 @@ The contrast unit tests read light and dark values from the CSS token blocks and
 - COD-AB dataset, resource metadata, and license links are recorded in [data/BOUNDARIES.md](../data/BOUNDARIES.md).
 - Pasted motion references are used for ideas only: <https://designspells.com>, <https://animista.net>, <https://uiverse.io>, <https://hyperui.dev>, and <https://footer.design>. No markup or code is copied.
 
+## Admin review
+
+The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. Hosted Storage access is still covered by staging case STG-03.
+
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.
@@ -40,4 +44,5 @@ The contrast unit tests read light and dark values from the CSS token blocks and
 - `APP_UPDATED` will be a project-maintained date, not an automated deployment timestamp.
 - Public Sans has no non-Latin glyphs. Filipino copy here uses Latin characters; a native speaker still needs to review it.
 - Color contrast tests cover declared token pairs. They do not prove full WCAG conformance or replace testing with assistive technology.
+- Playwright admin photo behavior was tested with a local stub URL. It does not verify a hosted Supabase photo download or authorization policy.
 - Screenshot files in `docs/screenshots/` use fictional local demo data only. They do not represent hosted production records.
