@@ -1,6 +1,6 @@
 # Puerto Princesa Flood Map
 
-**A Web-Based Flood Reporting and Flood-Prone Area Mapping System for Puerto Princesa City, Palawan**  
+**A Web-Based Flood Reporting and Flood-Prone Area Mapping System for Puerto Princesa City, Palawan**
 BSIT Capstone 1
 
 Residents submit locations, water depths, notes and optional photos. The CDRRMO team verifies or rejects reports. The public map shows verified reports, groups nearby markers and shades cells with repeated reports. The site also provides flood statistics, advisories and an installable web app.

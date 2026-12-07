@@ -71,4 +71,3 @@ export function groupCount(rows, key) {
   }
   return Array.from(counts.entries());
 }
-
