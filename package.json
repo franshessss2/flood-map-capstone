@@ -7,6 +7,8 @@
     "node": "24.23.0"
   },
   "scripts": {
+    "dev": "node scripts/serve.mjs --port 3000",
+    "build": "node scripts/publish.mjs",
     "start": "node scripts/serve.mjs",
     "capture:screenshots": "node scripts/capture-ui-screenshots.mjs",
     "lint": "eslint . --max-warnings=0",

@@ -220,20 +220,29 @@ function renderDepthOptions() {
     illustration.setAttribute("viewBox", "0 0 48 48");
     illustration.setAttribute("aria-hidden", "true");
     illustration.setAttribute("focusable", "false");
-    const water = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-    water.setAttribute("x", "0");
-    water.setAttribute("y", String({ ankle: 38, knee: 32, waist: 25, chest: 15 }[key] ?? 38));
-    water.setAttribute("width", "48");
-    water.setAttribute("height", "48");
-    water.classList.add("depth-water", "depth-" + key);
+    illustration.classList.add("depth-graphic");
+
+    const ruler = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    ruler.setAttribute("d", "M4 14h3 M4 25h3 M4 32h3 M4 38h3 M4 10v34");
+    ruler.classList.add("depth-ruler");
+
+    const ground = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    ground.setAttribute("x1", "2");
+    ground.setAttribute("y1", "46");
+    ground.setAttribute("x2", "46");
+    ground.setAttribute("y2", "46");
+    ground.classList.add("depth-ground");
+
     const person = document.createElementNS("http://www.w3.org/2000/svg", "path");
     person.setAttribute("d", "M24 5a4 4 0 1 0 0 .01M24 14v15m-8-9 8-6 8 6m-8 9-6 8m6-8 6 8");
-    person.setAttribute("fill", "none");
-    person.setAttribute("stroke", "currentColor");
-    person.setAttribute("stroke-width", "2.2");
-    person.setAttribute("stroke-linecap", "round");
-    person.setAttribute("stroke-linejoin", "round");
-    illustration.append(water, person);
+    person.classList.add("depth-person");
+
+    const y = { ankle: 38, knee: 32, waist: 25, chest: 15 }[key] ?? 38;
+    const water = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    water.setAttribute("d", "M0 " + y + " Q12 " + (y - 2.5) + " 24 " + y + " T48 " + y + " L48 48 L0 48 Z");
+    water.classList.add("depth-water", "depth-" + key);
+
+    illustration.append(ruler, ground, person, water);
     label.append(input, illustration, node("span", name));
     return label;
   }));

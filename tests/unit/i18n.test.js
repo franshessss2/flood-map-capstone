@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { FILIPINO, translate } from "../../js/i18n.js";
+import { D } from "../../js/config.js";
+import { FILIPINO, depthLabel, translate } from "../../js/i18n.js";
 
 test("Filipino UI copy has a value and matching interpolation keys", () => {
   assert.ok(Object.keys(FILIPINO).length >= 200);
@@ -18,4 +19,21 @@ test("translation helper covers fixed and changing UI text and keeps English fal
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");
   assert.equal(translate("Filipino", "en"), "Filipino");
   assert.equal(translate("A user supplied report note", "fil"), "A user supplied report note");
+});
+
+test("depthLabel localizes every supported flood severity while keeping stored values intact", () => {
+  const rows = Object.keys(D).map(depth => ({ barangay: "San Manuel", depth }));
+  const expectedFil = {
+    ankle: "Bukong-bukong",
+    knee: "Tuhod",
+    waist: "Baywang",
+    chest: "Dibdib o mas mataas"
+  };
+  for (const row of rows) {
+    assert.equal(depthLabel(row.depth, "fil"), expectedFil[row.depth]);
+    assert.equal(depthLabel(row.depth, "en"), D[row.depth][0]);
+    assert.equal(depthLabel(row.depth, "fil"), expectedFil[row.depth]);
+  }
+  assert.equal(depthLabel("unknown", "fil"), "Bukong-bukong");
+  assert.deepEqual(rows.map(row => row.depth), ["ankle", "knee", "waist", "chest"]);
 });

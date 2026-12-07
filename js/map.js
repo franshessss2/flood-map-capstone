@@ -3,6 +3,7 @@ import { API } from "./api.js";
 import { $, button, dd, fmt, node, options } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { loadBarangays } from "./geo.js";
+import { depthLabel, getLocale, translate } from "./i18n.js";
 
 export const L = globalThis.L;
 
@@ -22,6 +23,7 @@ const markers = L.layerGroup().addTo(mainMap);
 const zones = L.layerGroup().addTo(mainMap);
 const reportMarkers = new Map();
 let drawn = [];
+let hasDrawn = false;
 let sequence = 0;
 let selectedMarker;
 
@@ -118,11 +120,13 @@ function renderMarkers() {
 }
 
 function renderReportList() {
+  const locale = getLocale();
   const shown = drawn.slice(0, 50);
-  $("#map-list-heading").textContent = "Reports in this view (" + drawn.length + ")";
+  $("#map-list-heading").textContent = translate("Reports in this view (" + drawn.length + ")", locale);
   $("#map-list").replaceChildren(...shown.map(row => {
     const item = node("li");
-    item.append(button(row.barangay + " · " + dd(row.depth)[0] + " · " + fmt(row.created_at), () => {
+    const label = row.barangay + " · " + depthLabel(row.depth, locale) + " · " + fmt(row.created_at);
+    item.append(button(label, () => {
       mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
       const marker = reportMarkers.get(row.id);
       marker?.openPopup();
@@ -137,6 +141,7 @@ function renderReportList() {
 
 export async function drawMap() {
   const request = ++sequence;
+  hasDrawn = false;
   const loading = $("#map-list-loading");
   loading.hidden = false;
   $("#map-error").hidden = true;
@@ -167,13 +172,15 @@ export async function drawMap() {
 
     zones.clearLayers();
     const zoneColor = getComputedStyle(document.documentElement).getPropertyValue("--danger").trim();
-    (prone ?? floodProneCells(history)).forEach(cell => {
+    const proneCells = prone ?? floodProneCells(history);
+    proneCells.forEach(cell => {
       const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
       L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
         .bindTooltip(info).addTo(zones);
     });
     renderMarkers();
     renderReportList();
+    hasDrawn = true;
     const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
     const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
       .sort((a, b) => b[1] - a[1]);
@@ -208,4 +215,7 @@ mainMap.on("moveend", () => {
   if (!live || $("#v-map").hidden) return;
   clearTimeout(viewportTimer);
   viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
+});
+document.addEventListener("ppfm:localechange", () => {
+  if (hasDrawn) renderReportList();
 });
