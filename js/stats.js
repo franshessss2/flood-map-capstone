@@ -1,7 +1,6 @@
 import { API } from "./api.js";
 import { CFG, D } from "./config.js";
 import { $, node } from "./dom.js";
-import { cutoff, groupCount } from "./domain.js";
 import { barangayNames } from "./map.js";
 
 function bars(selector, values) {
@@ -23,17 +22,19 @@ function bars(selector, values) {
   }));
 }
 
-const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit" });
-const monthKey = value => month.formatToParts(new Date(value)).filter(part => part.type !== "literal").map(part => part.value).join("-");
 const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
 
 export async function drawStats() {
-  const [verified, metrics] = await Promise.all([API.listPublic(), API.metrics().catch(() => null)]);
-  const names = new Map((await barangayNames(verified.map(row => row.barangay))).map(name => [name.toLowerCase(), name]));
-  const now = cutoff("month");
-  bars("#sb", groupCount(verified.filter(row => Date.parse(row.created_at) >= now), row => names.get(row.barangay.toLowerCase())).sort(byCount));
-  bars("#sm", groupCount(verified, row => monthKey(row.created_at)).sort((a, b) => a[0].localeCompare(b[0])));
-  const depths = new Map(groupCount(verified, row => row.depth));
+  const [aggregate, metrics] = await Promise.all([API.publicStats(), API.metrics().catch(() => null)]);
+  const names = new Map((await barangayNames(aggregate.by_barangay.map(([name]) => name))).map(name => [name.toLowerCase(), name]));
+  bars("#sb", aggregate.by_barangay.map(([name, count]) => [names.get(name.toLowerCase()) ?? name, count]).sort(byCount));
+  const months = new Map();
+  for (const [day, count] of aggregate.by_day) {
+    const month = day.slice(0, 7);
+    months.set(month, (months.get(month) ?? 0) + count);
+  }
+  bars("#sm", Array.from(months).sort(([a], [b]) => a.localeCompare(b)));
+  const depths = new Map(aggregate.by_depth);
   bars("#sd", Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0]));
   $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
   $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";

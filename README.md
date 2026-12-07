@@ -7,7 +7,7 @@ Residents submit locations, water depths, notes and optional photos. The CDRRMO 
 
 ## Run locally
 
-From the repository directory, use Node.js 24 or later.
+From the repository directory, use Node.js 24.23.0 LTS, pinned in `.nvmrc`. With a compatible version manager, run `nvm use`. [Node.js 24.23.0 release](https://nodejs.org/en/blog/release/v24.23.0).
 
 ```sh
 npm start

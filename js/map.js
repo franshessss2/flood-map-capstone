@@ -126,7 +126,9 @@ function renderReportList() {
 export async function drawMap() {
   const request = ++sequence;
   mainMap.invalidateSize();
-  const history = await API.listPublic();
+  const bounds = mainMap.getBounds();
+  const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
+  const [history, prone] = await Promise.all([API.listPublic(view), API.proneCells()]);
   const names = await barangayNames(history.map(row => row.barangay));
   if (request !== sequence) return;
   const depth = $("#dep").value;
@@ -136,7 +138,7 @@ export async function drawMap() {
   options($("#brg"), names.map(name => [name, name]), "All barangays");
 
   zones.clearLayers();
-  floodProneCells(history).forEach(cell => {
+  (prone ?? floodProneCells(history)).forEach(cell => {
     const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
     L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: "#b52b3e", weight: 2, fillOpacity: .15 })
       .bindTooltip(info).addTo(zones);
@@ -152,3 +154,8 @@ export async function drawMap() {
 }
 
 mainMap.on("zoomend", renderMarkers);
+let viewportTimer;
+mainMap.on("moveend", () => {
+  clearTimeout(viewportTimer);
+  viewportTimer = setTimeout(() => void drawMap().catch(error => console.warn("Map refresh failed.", error.message)), 180);
+});

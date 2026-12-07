@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 export class HttpError extends Error {
   constructor(public status: number, public code: string, message: string, public retryAfter?: number) {
     super(message);
@@ -5,6 +7,18 @@ export class HttpError extends Error {
 }
 
 export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+const clientIpHeader = "cf-connecting-ip";
+
+export function clientIp(request: Request): string {
+  // Cloudflare documents a single address. A forwarded list has no trusted hop here.
+  const address = request.headers.get(clientIpHeader)?.trim() ?? "";
+  const family = address.includes("%") ? 0 : isIP(address);
+  if (!family) {
+    throw new HttpError(400, "invalid_client_ip", "The reporting gateway could not identify this connection.");
+  }
+  return family === 6 ? new URL(`http://[${address}]`).hostname.slice(1, -1) : address;
+}
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

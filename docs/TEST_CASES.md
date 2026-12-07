@@ -1,6 +1,6 @@
 # Capstone test cases
 
-The local validation used Node.js 26.13.1, ESLint 10.16.0, Playwright 1.65.2 with Chromium, and Deno 2.9.6 on Windows. GitHub Actions uses Node.js 24.23.0 on Ubuntu 24.04. Browser tests run in isolated demo contexts with scripted geolocation, stub tiles, and an unavailable weather request. The static server exercises the production CSP header and real bundled boundary data.
+Local validation used Node.js 24.23.0, ESLint 10.16.0 and Playwright 1.65.2 with Chromium on Windows. Browser tests run in isolated demo contexts with scripted geolocation, stub tiles, and an unavailable weather request. The static server exercises the production CSP header and real bundled boundary data.
 
 ```sh
 npm ci
@@ -17,7 +17,7 @@ npx --yes deno@2.9.6 task --config supabase/functions/deno.json test
 
 | ID | Scenario and procedure | Expected result | Actual result |
 | --- | --- | --- | --- |
-| DEM-01 | Open the archived ES-module split at commit `545af92`. Use the map, submit a report, verify it as demo admin, then open Statistics. | The map and seeded reports load. Pending reports stay off the map. Verification adds the report, and statistics render. | Passed in Chromium. The public count stayed at 12 after submission and rose to 13 after verification. Statistics rendered with zero uncaught page errors. |
+| DEM-01 | Open the archived ES-module split at commit `545af92`. Use the map, submit a report, verify it as demo admin, then open Statistics. | The map and seeded reports load. Pending reports stay off the map. Verification adds the report, and statistics render. | Archived baseline. This hardening pass tests the current branch in REP-01. |
 | REP-01 | Submit a demo report with scripted GPS in San Manuel and review it from the admin table. Open the public marker through the reports list. | The report starts pending. The verified count increases by one after review, and the visible marker opens the new report. | Passed in Playwright. The public count stayed unchanged until verification, then increased by one and the popup showed the submitted note. |
 | SEC-01 | Submit literal HTML characters in a report note. Review it and open the map popup. Read the local preview response headers. | The note renders as text. The preview sends a CSP without inline script or evaluation exceptions and serves only published assets. | Passed in Playwright and unit tests. The popup showed the literal text, had zero injected elements, and the strict CSP was present. Requests for `.git/config` and `.env.example` returned 404. |
 | GEO-01 | Load the source geometry and test a San Manuel point. Simulate the geometry request failing. | The point selects San Manuel. A load failure preserves all official names for manual use. | Passed in Node and Playwright. The local file indexed 66 barangays and the failure path retained all 66 options. |
