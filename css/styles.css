@@ -481,9 +481,8 @@ h2[tabindex="-1"]:focus-visible {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 3px 8px rgb(0 0 0 / 28%), 0 0 0 2px var(--primary);
-  transition: scale var(--dur-fast) var(--ease-out);
 }
-.flood-cluster:hover { scale: 1.08; }
+.leaflet-container .leaflet-marker-icon.flood-cluster { border-radius: 50%; }
 
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
   background: var(--surface-raised);

@@ -1,7 +1,7 @@
 import { CFG } from "./js/config.js";
 
 const scope = new URL(self.registration.scope);
-const version = "v4";
+const version = "v5";
 const prefix = `ppfm:${scope.pathname}:`;
 const shellCache = `${prefix}shell-${version}`;
 const dataCache = `${prefix}data-${version}`;
