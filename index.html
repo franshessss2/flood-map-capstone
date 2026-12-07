@@ -20,16 +20,34 @@
 <body>
   <a href="#main" id="skip">Skip to content</a>
   <div class="demo" id="demo" hidden>Demo mode. Sample reports are fictional and changes stay in this browser.</div>
-  <header>
-    <h1>Puerto Princesa Flood Map</h1>
-    <nav aria-label="Main">
-      <a href="#map">Map</a>
-      <a href="#report">Report flood<span id="queue-count"></span></a>
-      <a href="#stats">Statistics</a>
-      <a href="#advisories">Advisories</a>
-      <a href="#admin">CDRRMO admin <span id="admin-badge" class="badge" hidden></span></a>
+  <header class="site-header">
+    <div class="identity">
+      <img id="site-seal" class="site-seal" alt="" hidden>
+      <div class="identity-copy">
+        <p id="organization-name" class="organization-name" hidden></p>
+        <h1>Puerto Princesa Flood Map</h1>
+        <p class="site-subtitle">Flood reporting and flood-prone area map</p>
+      </div>
+      <p id="portal-status" class="portal-status" role="status">Capstone prototype. Not an official CDRRMO channel.</p>
+    </div>
+    <nav class="site-nav" aria-label="Main">
+      <div class="public-links">
+        <a href="#map">Map</a>
+        <a class="p" href="#report">Report flood<span id="queue-count"></span></a>
+        <a href="#stats">Statistics</a>
+        <a href="#advisories">Advisories</a>
+      </div>
+      <div class="staff-links">
+        <a class="staff-link" href="#admin">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Zm5 4v3m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>CDRRMO admin</span><span id="admin-badge" class="badge" hidden></span>
+        </a>
+      </div>
     </nav>
   </header>
+  <aside id="emergency-bar" class="emergency-bar" aria-label="Emergency information" hidden>
+    <button id="emergency-dismiss" type="button" class="emergency-dismiss" aria-label="Dismiss emergency information">Dismiss</button>
+  </aside>
   <main id="main" tabindex="-1">
     <noscript><p>Enable JavaScript to use the flood map.</p></noscript>
     <section id="v-map" aria-labelledby="map-title">
@@ -186,13 +204,60 @@
 
     <section id="v-privacy" class="prose" aria-labelledby="privacy-title" hidden>
       <h2 id="privacy-title">Privacy notice</h2>
+      <section class="privacy-summary" aria-labelledby="privacy-summary-title">
+        <h3 id="privacy-summary-title">Privacy at a glance</h3>
+        <dl>
+          <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
+          <dt>Who can see it</dt><dd>CDRRMO reviewers can see pending and rejected reports. Verified report details can appear on the public map.</dd>
+          <dt>How long</dt><dd>Local drafts remain until removed or browser data is cleared. The current notice does not specify hosted record retention.</dd>
+        </dl>
+      </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.</p>
       <p>In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
       <p>Offline drafts and demo data stay in this browser. Manage drafts on the Report flood page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
     </section>
+    <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>
+      <h2 id="accessibility-title">Accessibility statement</h2>
+      <p>This capstone prototype aims to meet WCAG 2.1 Level AA. This is a target, not a certification.</p>
+      <h3>Known limitations</h3>
+      <p>The interactive map is visual. The report list on the Map page provides a text alternative for the reports currently shown.</p>
+      <h3>Report an accessibility barrier</h3>
+      <p id="accessibility-contact-empty">No barrier-reporting contact has been configured for this prototype.</p>
+      <ul id="accessibility-contact" hidden></ul>
+      <p id="accessibility-reviewed" class="muted"></p>
+    </section>
   </main>
-  <footer><a href="#privacy">Privacy notice</a></footer>
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <section aria-labelledby="footer-about-title">
+        <h2 id="footer-about-title">About</h2>
+        <p>A capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.</p>
+      </section>
+      <section aria-labelledby="footer-data-title">
+        <h2 id="footer-data-title">Data sources</h2>
+        <ul>
+          <li><a href="https://data.humdata.org/dataset/cod-ab-phl">HDX COD-AB v03 boundary data</a>, source features valid 13 February 2025, retrieved 7 December 2026; <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>.</li>
+          <li><a href="https://open-meteo.com/en/docs">Open-Meteo forecast API</a>.</li>
+          <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
+        </ul>
+      </section>
+      <section aria-labelledby="footer-contact-title">
+        <h2 id="footer-contact-title">Contact</h2>
+        <p id="footer-contact-empty">Contact details have not been provided for this prototype.</p>
+        <ul id="footer-contact" hidden></ul>
+      </section>
+      <section aria-labelledby="footer-legal-title">
+        <h2 id="footer-legal-title">Legal</h2>
+        <ul>
+          <li><a href="#privacy">Privacy notice</a></li>
+          <li><a href="#accessibility">Accessibility statement</a></li>
+          <li><a href="https://officialgazette.gov.ph/2012/15/republic-act-no-10173/">Data Privacy Act of 2012 (Republic Act No. 10173)</a></li>
+        </ul>
+      </section>
+    </div>
+    <p id="last-updated" class="last-updated"></p>
+  </footer>
   <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

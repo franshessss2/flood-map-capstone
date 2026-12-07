@@ -25,11 +25,14 @@ The contrast unit tests read light and dark values from the CSS token blocks and
 - `@axe-core/playwright` 4.14.1 package and MPL-2.0 license: <https://www.npmjs.com/package/@axe-core/playwright>
 - Public Sans upstream, version and language coverage: <https://github.com/uswds/public-sans>
 - Public Sans license: <https://github.com/uswds/public-sans/blob/develop/LICENSE.md>
+- Republic Act No. 10173 published text: <https://officialgazette.gov.ph/2012/15/republic-act-no-10173/>
+- COD-AB dataset, resource metadata, and license links are recorded in [data/BOUNDARIES.md](../data/BOUNDARIES.md).
 - Pasted motion references are used for ideas only: <https://designspells.com>, <https://animista.net>, <https://uiverse.io>, <https://hyperui.dev>, and <https://footer.design>. No markup or code is copied.
 
 ## Assumptions and limitations
 
 - The app remains a capstone prototype until its owner obtains written city authorization. No hotline, official seal, office contact, or endorsement has been supplied.
+- The privacy summary repeats collection, visibility, and local-draft facts already stated in the existing notice. Hosted retention duration is unspecified.
 - `APP_UPDATED` will be a project-maintained date, not an automated deployment timestamp.
 - Public Sans has no non-Latin glyphs. Filipino copy here uses Latin characters; a native speaker still needs to review it.
 - Color contrast tests cover declared token pairs. They do not prove full WCAG conformance or replace testing with assistive technology.

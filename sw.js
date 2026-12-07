@@ -12,7 +12,7 @@ const shell = new Set([
   "./css/fonts/PublicSans-Regular.woff2",
   "./js/app.js", "./js/api.js", "./js/config.js", "./js/dom.js", "./js/domain.js",
   "./js/map.js", "./js/report.js", "./js/admin.js", "./js/stats.js",
-  "./js/advisories.js", "./js/geo.js", "./js/queue.js",
+  "./js/advisories.js", "./js/geo.js", "./js/queue.js", "./js/identity.js",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css",
   "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png",
   "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png",

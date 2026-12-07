@@ -118,6 +118,14 @@ erDiagram
 
 The `photo_path` relationship is enforced by the Storage policy. The boundary migration stores the single sourced city geometry in a private table and uses it in the coordinates trigger. Auth stores sign-in accounts separately from the CDRRMO allowlist.
 
+## Interface identity
+
+The default header identifies this as a capstone prototype, not an official CDRRMO channel. Hotline, contact details, organization name, and city seal are blank and hidden by default. To configure those details, edit the clearly named fields in [js/config.js](js/config.js). The emergency bar appears only with a valid hotline value and can be dismissed for the browser session.
+
+Keep `OFFICIAL_PORTAL: false` unless the project owner has written authorization from the City Government of Puerto Princesa to present this as an official portal and permission to display the supplied seal. No seal, hotline, office contact, or endorsement is included by default.
+
+The [accessibility statement](#accessibility) describes the WCAG 2.1 AA target and known map limitation. The footer links to the published COD-AB source and license, Open-Meteo documentation, OpenStreetMap attribution, the privacy and accessibility views, and the Official Gazette text of Republic Act No. 10173. This project text is not a legal compliance claim.
+
 ## Data flow and security
 
 1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are resized and re-encoded in the browser, then decoded, bounded and re-encoded again by the server to remove metadata.
@@ -134,6 +142,19 @@ Follow the [Supabase deployment guide](supabase/README.md) to apply `schema.sql`
 
 Edit [js/config.js](js/config.js) for the website deployment.
 
+The UI identity settings are also configured in that file. They default to a prototype label with no hotline, seal, or office contact.
+
+```js
+OFFICIAL_PORTAL: false,
+EMERGENCY_HOTLINE: "",
+CDRRMO_CONTACT: { phone: "", email: "", website: "" },
+SEAL_URL: "",
+ORG_NAME: "",
+APP_UPDATED: "2026-12-07"
+```
+
+Do not enable official mode or insert a city seal until the owner has written authorization from the City Government of Puerto Princesa.
+
 | Setting | Value and use |
 | --- | --- |
 | `SUPABASE_URL` | HTTPS project URL. Blank selects demo mode. |
@@ -142,6 +163,12 @@ Edit [js/config.js](js/config.js) for the website deployment.
 | `TURNSTILE_SITE_KEY` | Public site key configured for the host. |
 | `TILES_URL`, `TILES_ATTRIBUTION`, `TILES_ATTRIBUTION_URL` | Basemap access and provider attribution. Add the chosen image origin to both CSPs. |
 | `PRONE_MIN`, `PRONE_DAYS`, `PRONE_RADIUS`, `CELL`, `CLUSTER_UNTIL_ZOOM` | Map shading defaults to three verified reports in 90 days, a 0.005° cell and a 450 m display radius. Markers cluster below zoom 15. |
+| `OFFICIAL_PORTAL` | Defaults to `false`. Set `true` only after written city authorization for an official-channel presentation. |
+| `EMERGENCY_HOTLINE` | Blank by default. A valid configured phone value enables the emergency strip and its `tel:` link. |
+| `CDRRMO_CONTACT` | Phone, email, and HTTPS website fields. Blank fields remain hidden. |
+| `SEAL_URL` | Blank by default. Only a same-origin asset is rendered, and only in official mode. |
+| `ORG_NAME` | Blank by default; shown only when configured. |
+| `APP_UPDATED` | Project-maintained ISO date shown in the footer and accessibility statement. |
 
 [.env.example](.env.example) lists server secrets. Keep the Supabase secret/service-role key, Turnstile secret, IP hash key, webhook secret and Resend key in the Edge environment. Legacy base64 pictures are archived in a private table by the upgrade. Recover them with the [photo migration procedure](supabase/README.md#upgrade-legacy-photos).
 
@@ -191,7 +218,7 @@ Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check
 - A verified report means a CDRRMO reviewer accepted the submitted observation. Recurrence shading uses the configured threshold and time window across verified data. It remains visible while report filters change.
 - A barangay label is a suggested match from the published polygons. Manual entry is available near shared edges or if geometry cannot load. The operator deploys the source city boundary SQL and reviewers resolve uncertain locations.
 - The report timestamp is the server receipt time in live mode. Charts and date filters use Manila time, including the displayed day boundary. A queued submission can arrive later than the observation.
-- A successful browser submission is a pending report. Reports and advisories entered in demo mode remain separate from live mode. Weather is a model estimate at the reference point. The emergency hotline comes from the national directory. [Philippine emergency hotlines](https://ehotlines.e.gov.ph/).
+- A successful browser submission is a pending report. Reports and advisories entered in demo mode remain separate from live mode. Weather is a model estimate at the reference point. No hotline or CDRRMO contact has been configured.
 
 ## Limitations
 

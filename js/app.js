@@ -6,6 +6,7 @@ import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
+import { initIdentity } from "./identity.js";
 
 const views = {
   map: drawMap,
@@ -13,7 +14,8 @@ const views = {
   stats: drawStats,
   advisories: showAdvisories,
   admin: showAdmin,
-  privacy: () => {}
+  privacy: () => {},
+  accessibility: () => {}
 };
 
 function route(focus = false) {
@@ -49,6 +51,7 @@ for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => drawMap().c
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
 $("#demo").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
+initIdentity();
 initReport();
 initAdmin();
 initAdvisories();

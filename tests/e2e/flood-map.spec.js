@@ -220,3 +220,35 @@ test("local preview serves the strict CSP header and required PWA assets", async
   const icons = await Promise.all(manifest.icons.map(icon => request.get(icon.src)));
   expect(icons.every(icon => icon.ok() && icon.headers()["content-type"] === "image/png")).toBeTruthy();
 });
+
+test("prototype identity hides the hotline, seal and unconfigured contacts", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#portal-status")).toHaveText("Capstone prototype. Not an official CDRRMO channel.");
+  await expect(page.locator("#site-seal")).toBeHidden();
+  await expect(page.locator("#emergency-bar")).toBeHidden();
+  await expect(page.locator("#footer-contact-empty")).toBeVisible();
+  await expect(page.locator("#footer-contact")).toBeHidden();
+});
+
+test("official identity renders only with explicit test configuration", async ({ page }) => {
+  await page.route("**/js/config.js", async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const configured = source
+      .replace("OFFICIAL_PORTAL: false", "OFFICIAL_PORTAL: true")
+      .replace('EMERGENCY_HOTLINE: ""', 'EMERGENCY_HOTLINE: "0000000000"')
+      .replace('CDRRMO_CONTACT: { phone: "", email: "", website: "" }',
+        'CDRRMO_CONTACT: { phone: "0000000000", email: "test@example.invalid", website: "https://example.invalid" }')
+      .replace('SEAL_URL: ""', 'SEAL_URL: "./icons/icon-192.png"')
+      .replace('ORG_NAME: ""', 'ORG_NAME: "Test Office"');
+    await route.fulfill({ response, body: configured });
+  });
+  await page.goto("/");
+  await expect(page.locator("#portal-status")).toHaveText("Official reporting portal");
+  await expect(page.locator("#organization-name")).toHaveText("Test Office");
+  await expect(page.locator("#site-seal")).toBeVisible();
+  await expect(page.locator("#site-seal")).toHaveAttribute("alt", "Seal of the City Government of Puerto Princesa");
+  await expect(page.locator("#emergency-bar")).toBeVisible();
+  await expect(page.locator("#emergency-bar a")).toHaveAttribute("href", "tel:0000000000");
+  await expect(page.locator("#footer-contact a")).toHaveCount(3);
+});
