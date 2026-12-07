@@ -20,6 +20,8 @@ async function openReportForm(page) {
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.locator("#fb")).toHaveValue(barangay);
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await expect(page.locator("#report-step-2")).toBeVisible();
 }
 
 async function openAdmin(page) {
@@ -27,6 +29,21 @@ async function openAdmin(page) {
   await page.locator("#lpw").fill("cdrrmo-demo");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.locator("#ad")).toBeVisible();
+}
+
+async function submitReport(page, showConfirmation = true) {
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await page.getByRole("button", { name: "Submit report" }).click();
+  if (showConfirmation) await expect(page.locator("#report-confirmation")).toBeVisible();
+}
+
+async function tabTo(page, locator, maxTabs = 40) {
+  for (let index = 0; index < maxTabs; index++) {
+    if (await locator.evaluate(element => element === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error("Keyboard could not reach the requested control.");
 }
 
 test("a demo report stays pending until admin verification and appears on the map", async ({ page }) => {
@@ -41,9 +58,10 @@ test("a demo report stays pending until admin verification and appears on the ma
   const initial = Number(await page.locator("#k1").innerText());
 
   await openReportForm(page);
-  await page.locator("#fd").selectOption("waist");
+  await page.locator("#fd input[value='waist']").check();
   await page.locator("#fn").fill(note);
-  await page.getByRole("button", { name: "Submit report" }).click();
+  await submitReport(page);
+  await page.locator("#report-back-map").click();
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(page.locator("#k1")).toHaveText(String(initial));
 
@@ -103,9 +121,9 @@ test("offline app reload keeps the draft and reconnecting sends it once", async 
   await openReportForm(page);
   await context.setOffline(true);
   await expect(page.locator("#queue-connection")).toContainText("Offline");
-  await page.locator("#fd").selectOption("chest");
+  await page.locator("#fd input[value='chest']").check();
   await page.locator("#fn").fill("Queued during the browser offline test");
-  await page.getByRole("button", { name: "Submit report" }).click();
+  await submitReport(page, false);
   await expect(page.locator("#queue-count")).toHaveText("(1)");
 
   await page.reload();
@@ -164,9 +182,9 @@ test("a new demo report updates the admin badge in a second browser tab", async 
   const resident = await context.newPage();
   await resident.goto("/");
   await openReportForm(resident);
-  await resident.locator("#fd").selectOption("knee");
+  await resident.locator("#fd input[value='knee']").check();
   await resident.locator("#fn").fill("Submitted from the resident tab");
-  await resident.getByRole("button", { name: "Submit report" }).click();
+  await submitReport(resident);
   await expect(resident.locator("#toast")).toContainText("Report sent");
   await expect(page.locator("#admin-badge")).toHaveText("1");
   await page.getByRole("button", { name: "1 new report", exact: true }).click();
@@ -302,4 +320,61 @@ test("demo map layout shift stays below 0.1", async ({ page }) => {
   const cls = await page.evaluate(() => window.__layoutShift);
   console.log("Demo map CLS: " + cls.toFixed(4));
   expect(cls).toBeLessThan(0.1);
+});
+
+test("the three-step report flow is operable with the keyboard", async ({ page }) => {
+  await page.goto("/#report");
+  const gps = page.locator("#gps");
+  const nextLocation = page.locator("#next-location");
+  await tabTo(page, gps);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fb")).toHaveValue(barangay);
+
+  await tabTo(page, nextLocation);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#report-details-title")).toBeFocused();
+
+  const depth = page.locator("#fd input[value='ankle']");
+  await tabTo(page, depth);
+  await page.keyboard.press("Space");
+  const note = page.locator("#fn");
+  await tabTo(page, note);
+  await page.keyboard.insertText("Keyboard-only report");
+  const firstReview = page.locator("#next-review");
+  await tabTo(page, firstReview);
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#report-location-title")).toBeFocused();
+  await expect(page.locator("#fb")).toHaveValue(barangay);
+  await expect(depth).toBeChecked();
+  await expect(note).toHaveValue("Keyboard-only report");
+  await tabTo(page, nextLocation);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#report-details-title")).toBeFocused();
+  const review = page.locator("#next-review");
+  await tabTo(page, review);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#report-review-title")).toBeFocused();
+  await expect(page.locator("#summary-note")).toHaveText("Keyboard-only report");
+
+  const send = page.locator("#send-report");
+  await tabTo(page, send);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+  await expect(page.locator("#report-reference")).toContainText(/[A-F0-9]{8}/);
+  await page.locator("#copy-report-reference").click();
+  await expect(page.locator("#toast")).toContainText("Reference ID copied.");
+  await page.locator("#report-another").click();
+  await expect(page.locator("#report-step-1")).toBeVisible();
+  await expect(page.locator("#report-confirmation")).toBeHidden();
+});
+
+test("out-of-area coordinates are explained beside the location map", async ({ page }) => {
+  await page.goto("/#report");
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("11");
+  await page.locator("#lng").fill("120");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await expect(page.locator("#pin-status")).toContainText("Choose a location inside the Puerto Princesa reporting area.");
+  await expect(page.locator("#toast")).not.toHaveClass(/visible/);
 });

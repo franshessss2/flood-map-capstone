@@ -36,7 +36,6 @@ function route(focus = false) {
 }
 
 const depths = Object.entries(D);
-options($("#fd"), depths.map(([key, [name]]) => [key, name]));
 options($("#dep"), depths.map(([key, [name]]) => [key, name]), "All depths");
 const legend = depths.map(([key, [name]]) => {
   const item = node("span");

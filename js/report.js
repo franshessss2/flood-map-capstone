@@ -1,4 +1,4 @@
-import { CFG, acceptsPhotos, live, usesChallenge } from "./config.js";
+import { CFG, D, acceptsPhotos, live, usesChallenge } from "./config.js";
 import { API } from "./api.js";
 import { $, button, fmt, loadScript, node, toast } from "./dom.js";
 import { validLocation, validateReport } from "./domain.js";
@@ -16,10 +16,12 @@ let widget;
 let widgetLoading;
 let challenge;
 let sending = false;
+let activeStep = 1;
+let photoPreview;
 
 async function setPin(lat, lng) {
   if (!validLocation(lat, lng)) {
-    toast("Choose a location inside the Puerto Princesa reporting area.");
+    $("#pin-status").textContent = "Choose a location inside the Puerto Princesa reporting area.";
     return;
   }
   const request = ++pinChange;
@@ -185,15 +187,154 @@ async function retryQueued() {
   }
 }
 
+function renderDepthOptions() {
+  const fieldset = $("#fd");
+  const legend = node("legend", "Water depth");
+  fieldset.replaceChildren(legend, ...Object.entries(D).map(([key, [name]], index) => {
+    const label = node("label", null, "depth-choice");
+    const input = node("input");
+    input.type = "radio";
+    input.name = "depth";
+    input.value = key;
+    input.required = index === 0;
+    const illustration = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    illustration.setAttribute("viewBox", "0 0 48 48");
+    illustration.setAttribute("aria-hidden", "true");
+    illustration.setAttribute("focusable", "false");
+    const water = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    water.setAttribute("x", "0");
+    water.setAttribute("y", String({ ankle: 38, knee: 32, waist: 25, chest: 15 }[key] ?? 38));
+    water.setAttribute("width", "48");
+    water.setAttribute("height", "48");
+    water.classList.add("depth-water", "depth-" + key);
+    const person = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    person.setAttribute("d", "M24 5a4 4 0 1 0 0 .01M24 14v15m-8-9 8-6 8 6m-8 9-6 8m6-8 6 8");
+    person.setAttribute("fill", "none");
+    person.setAttribute("stroke", "currentColor");
+    person.setAttribute("stroke-width", "2.2");
+    person.setAttribute("stroke-linecap", "round");
+    person.setAttribute("stroke-linejoin", "round");
+    illustration.append(water, person);
+    label.append(input, illustration, node("span", name));
+    return label;
+  }));
+}
+
+function setStep(step, focus = true) {
+  activeStep = step;
+  for (const number of [1, 2, 3]) {
+    $("#report-step-" + number).hidden = number !== step;
+    const indicator = $('#report-steps li[data-step="' + number + '"]');
+    if (number === step) indicator.setAttribute("aria-current", "step");
+    else indicator.removeAttribute("aria-current");
+  }
+  if (step === 1) reportMap.invalidateSize();
+  if (step === 3) {
+    updateSummary();
+    if (focus) void ensureWidget();
+  }
+  if (focus) {
+    const heading = $("#report-step-" + step + " h3");
+    heading.focus();
+  }
+}
+
+function updateSummary() {
+  const selectedDepth = $('#fd input[name="depth"]:checked');
+  $("#summary-barangay").textContent = $("#fb").value.trim() || "—";
+  $("#summary-location").textContent = $("#lat").value + ", " + $("#lng").value;
+  $("#summary-depth").textContent = selectedDepth ? D[selectedDepth.value][0] : "—";
+  $("#summary-note").textContent = $("#fn").value.trim() || "No note provided";
+  $("#summary-photo-text").textContent = $("#fp").files[0] ? "Photo attached" : "No photo attached";
+  $("#summary-photo").hidden = !photoPreview;
+  if (photoPreview) $("#summary-photo").src = photoPreview;
+  else $("#summary-photo").removeAttribute("src");
+}
+
+function updateNoteCount(announce = false) {
+  const count = $("#fn").value.length;
+  $("#note-count").textContent = count + " of 500 characters";
+  if (announce) $("#note-count-announcement").textContent = count + " of 500 characters used.";
+}
+
+function revokePhotoPreview() {
+  if (photoPreview?.startsWith("blob:")) URL.revokeObjectURL(photoPreview);
+  photoPreview = null;
+  $("#summary-photo").removeAttribute("src");
+  $("#summary-photo").hidden = true;
+}
+
+function resetReport() {
+  form.reset();
+  $("#manual-coordinates").open = false;
+  updateNoteCount();
+  $("#note-count-announcement").textContent = "";
+  revokePhotoPreview();
+  pinChange++;
+  if (pinMarker) reportMap.removeLayer(pinMarker);
+  pinMarker = null;
+  $("#pin-status").textContent = "";
+}
+
+function validateLocationStep() {
+  const latitude = $("#lat");
+  const longitude = $("#lng");
+  if (!latitude.value || !longitude.value) {
+    $("#manual-coordinates").open = true;
+    $("#pin-status").textContent = "Choose a location on the map or enter latitude and longitude.";
+    const first = latitude.value ? longitude : latitude;
+    first.reportValidity();
+    first.focus();
+    return false;
+  }
+  if (!validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) {
+    $("#pin-status").textContent = "Choose a location inside the Puerto Princesa reporting area.";
+    $("#pin-status").focus();
+    return false;
+  }
+  return true;
+}
+
+function updateConfirmation(id) {
+  $("#report-reference").textContent = id.slice(0, 8).toUpperCase();
+  $("#report-reference").dataset.fullId = id;
+  form.hidden = true;
+  $("#report-steps").hidden = true;
+  $("#report-confirmation").hidden = false;
+  $("#confirmation-title").focus();
+}
+
+async function copyReference() {
+  const id = $("#report-reference").dataset.fullId;
+  if (!id) return;
+  try {
+    await navigator.clipboard.writeText(id);
+  } catch {
+    const buffer = node("textarea", id, "copy-buffer");
+    buffer.setAttribute("readonly", "");
+    document.body.append(buffer);
+    buffer.select();
+    const copied = document.execCommand("copy");
+    buffer.remove();
+    if (!copied) {
+      toast("Could not copy the reference ID. Try again in a secure browser tab.");
+      return;
+    }
+  }
+  toast("Reference ID copied.");
+}
+
 export async function showReport() {
-  reportMap.invalidateSize();
-  await ensureWidget();
+  if (!form.hidden && activeStep === 1) reportMap.invalidateSize();
+  if (activeStep === 3 && !form.hidden) await ensureWidget();
   await retryQueued();
 }
 
 export function initReport() {
   $("#challenge-box").hidden = !usesChallenge;
   $("#photo-row").hidden = !acceptsPhotos;
+  renderDepthOptions();
+  updateNoteCount();
   reportMap.on("click", event => void setPin(event.latlng.lat, event.latlng.lng));
   $("#map-center").onclick = () => {
     const center = reportMap.getCenter();
@@ -206,8 +347,38 @@ export function initReport() {
   }
   $("#gps").onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
-      () => toast("Location is unavailable. Use the map or enter coordinates."), { enableHighAccuracy: true, timeout: 10000 })
-    : toast("This browser does not support geolocation.");
+      () => { $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates."; },
+      { enableHighAccuracy: true, timeout: 10000 })
+    : ($("#pin-status").textContent = "This browser does not support geolocation.");
+  $("#next-location").onclick = () => {
+    if (validateLocationStep()) setStep(2);
+  };
+  $("#next-review").onclick = () => {
+    const barangay = $("#fb");
+    if (!barangay.reportValidity()) return;
+    const firstDepth = $('#fd input[name="depth"]');
+    if (!$('#fd input[name="depth"]:checked') && !firstDepth.reportValidity()) return;
+    setStep(3);
+  };
+  $("#back-details").onclick = () => setStep(1);
+  $("#back-review").onclick = () => setStep(2);
+  $("#fn").oninput = () => updateNoteCount();
+  $("#fn").onblur = () => updateNoteCount(true);
+  $("#fp").onchange = () => {
+    revokePhotoPreview();
+    const file = $("#fp").files[0];
+    if (!file) return;
+    photoPreview = URL.createObjectURL(file);
+  };
+  $("#copy-report-reference").onclick = () => void copyReference();
+  $("#report-another").onclick = () => {
+    resetReport();
+    form.hidden = false;
+    $("#report-steps").hidden = false;
+    $("#report-confirmation").hidden = true;
+    setStep(1);
+  };
+  $("#report-back-map").onclick = () => { location.hash = "#map"; };
   form.onsubmit = async event => {
     event.preventDefault();
     if ($("#hp").value || sending) return;
@@ -220,7 +391,7 @@ export function initReport() {
     try {
       const data = validateReport({
         barangay: $("#fb").value, lat: $("#lat").valueAsNumber, lng: $("#lng").valueAsNumber,
-        depth: $("#fd").value, note: $("#fn").value
+        depth: $('#fd input[name="depth"]:checked')?.value ?? "", note: $("#fn").value
       });
       const id = crypto.randomUUID();
       const entry = {
@@ -232,13 +403,10 @@ export function initReport() {
       const online = navigator.onLine;
       const sent = await deliver(entry);
       if (!online) toast("Saved on this device. Your report is waiting to send.");
-      form.reset();
-      pinChange++;
-      if (pinMarker) reportMap.removeLayer(pinMarker);
-      pinMarker = null;
-      $("#pin-status").textContent = "";
+      resetReport();
       await renderQueue();
-      if (sent) location.hash = "#map";
+      if (sent) updateConfirmation(id);
+      else setStep(1);
     } catch (error) {
       toast(error.message);
     } finally {
@@ -251,6 +419,7 @@ export function initReport() {
     }
   };
   $("#retry-queue").onclick = async () => {
+    if (usesChallenge && activeStep !== 3) setStep(3);
     await ensureWidget();
     await retryQueued();
   };

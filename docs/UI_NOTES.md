@@ -32,7 +32,9 @@ The contrast unit tests read light and dark values from the CSS token blocks and
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.
-- The first-screen Playwright performance observer measured demo CLS at 0.0207 in the latest local Chromium run. This result is specific to the test browser and fixture.
+- The first-screen Playwright performance observer measured demo CLS at 0.0235 in the latest local Chromium run. This result is specific to the test browser and fixture.
+- The photo helper reflects `js/report.js`: JPEG, PNG and WebP inputs are capped at 12 MB, resized to 800 px maximum dimension, converted to JPEG and bounded to 500 KB before queuing.
+- Reports now show a local receipt after the existing submit path succeeds. Offline queue entries remain saved drafts until delivery succeeds.
 - The app remains a capstone prototype until its owner obtains written city authorization. No hotline, official seal, office contact, or endorsement has been supplied.
 - The privacy summary repeats collection, visibility, and local-draft facts already stated in the existing notice. Hosted retention duration is unspecified.
 - `APP_UPDATED` will be a project-maintained date, not an automated deployment timestamp.

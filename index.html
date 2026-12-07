@@ -100,33 +100,79 @@
 
     <section id="v-report" aria-labelledby="report-title" hidden>
       <h2 id="report-title">Report a flood</h2>
-      <p>If anyone is in immediate danger, call 911. Reports submitted here go to CDRRMO for review.</p>
+      <p>Reports are reviewed before they appear on the public map.</p>
       <section id="queue-panel" class="pan" aria-labelledby="queue-title" hidden>
         <h3 id="queue-title">Saved reports</h3>
         <p id="queue-connection" role="status"></p>
         <ul id="queue-list"></ul>
         <button id="retry-queue" type="button">Retry saved reports</button>
       </section>
+      <ol id="report-steps" class="report-steps" aria-label="Report steps">
+        <li aria-current="step" data-step="1"><span>1</span> Location</li>
+        <li data-step="2"><span>2</span> Details</li>
+        <li data-step="3"><span>3</span> Review and send</li>
+      </ol>
       <form id="f">
-        <p id="pin-help" class="muted">Tap the map, use your location, or enter latitude and longitude.</p>
-        <div id="pin" role="region" aria-label="Choose flood location" aria-describedby="pin-help"></div>
-        <div class="bar">
-          <button type="button" id="gps">Use my location</button>
-          <button type="button" id="map-center">Use map center</button>
-        </div>
-        <div class="field-pair">
-          <label>Latitude<input id="lat" type="number" step="any" inputmode="decimal" required></label>
-          <label>Longitude<input id="lng" type="number" step="any" inputmode="decimal" required></label>
-        </div>
-        <p id="pin-status" class="muted" role="status"></p>
-        <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
-        <label>Water depth<select id="fd" required></select></label>
-        <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. Avoid including faces or identifying details.</small></label>
-        <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3"></textarea></label>
+        <section id="report-step-1" class="report-step" aria-labelledby="report-location-title">
+          <h3 id="report-location-title" tabindex="-1">1. Choose the flood location</h3>
+          <p id="pin-help" class="muted">Tap the map, use your location, or enter coordinates manually.</p>
+          <div id="pin" role="region" aria-label="Choose flood location" aria-describedby="pin-help pin-status"></div>
+          <p id="pin-status" class="pin-status" role="status" aria-live="polite" tabindex="-1"></p>
+          <div class="bar">
+            <button type="button" id="gps">Use my location</button>
+            <button type="button" id="map-center">Use map center</button>
+          </div>
+          <details id="manual-coordinates">
+            <summary>Enter coordinates manually</summary>
+            <div class="field-pair">
+              <label>Latitude<input id="lat" type="number" step="any" inputmode="decimal" required autocomplete="off"></label>
+              <label>Longitude<input id="lng" type="number" step="any" inputmode="decimal" required autocomplete="off"></label>
+            </div>
+          </details>
+          <div class="bar"><button id="next-location" type="button" class="p">Next: Details</button></div>
+        </section>
+        <section id="report-step-2" class="report-step" aria-labelledby="report-details-title" hidden>
+          <h3 id="report-details-title" tabindex="-1">2. Add flood details</h3>
+          <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
+          <fieldset id="fd" class="depth-options" aria-describedby="depth-help"></fieldset>
+          <small id="depth-help" class="muted">Choose the highest water level you observed.</small>
+          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. The browser resizes the image and sends a re-encoded JPEG up to 500 KB. Avoid faces or identifying details.</small></label>
+          <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Do not include names, phone numbers, or other identifying details.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
+          <div class="bar step-actions">
+            <button id="back-details" type="button">Back: Location</button>
+            <button id="next-review" type="button" class="p">Review and send</button>
+          </div>
+        </section>
+        <section id="report-step-3" class="report-step" aria-labelledby="report-review-title" hidden>
+          <h3 id="report-review-title" tabindex="-1">3. Review your report</h3>
+          <p>Check the details before sending.</p>
+          <dl id="report-summary" class="report-summary">
+            <dt>Barangay</dt><dd id="summary-barangay"></dd>
+            <dt>Coordinates</dt><dd id="summary-location"></dd>
+            <dt>Water depth</dt><dd id="summary-depth"></dd>
+            <dt>Notes</dt><dd id="summary-note"></dd>
+            <dt>Photo</dt><dd id="summary-photo-text">No photo attached</dd>
+          </dl>
+          <img id="summary-photo" class="summary-photo" alt="Selected flood report photo" hidden>
+          <div id="challenge-box" hidden><div id="turnstile"></div><p id="challenge-msg" class="muted" role="status">Connect to complete the security check.</p></div>
+          <div class="bar step-actions">
+            <button id="back-review" type="button">Back: Details</button>
+            <button class="p" id="send-report" type="submit">Submit report</button>
+          </div>
+        </section>
         <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div id="challenge-box" hidden><div id="turnstile"></div><p id="challenge-msg" class="muted" role="status">Connect to complete the security check.</p></div>
-        <div><button class="p" id="send-report" type="submit">Submit report</button></div>
       </form>
+      <section id="report-confirmation" class="confirmation-card pan" aria-labelledby="confirmation-title" role="status" hidden>
+        <svg class="confirmation-check" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6 17l7 7L27 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3 id="confirmation-title">Report received</h3>
+        <p id="confirmation-message">Pending CDRRMO verification. It appears on the public map only after review.</p>
+        <p>Reference ID: <strong id="report-reference"></strong></p>
+        <div class="bar">
+          <button id="copy-report-reference" type="button">Copy reference ID</button>
+          <button id="report-another" type="button" class="p">Report another</button>
+          <button id="report-back-map" type="button">Back to map</button>
+        </div>
+      </section>
     </section>
 
     <section id="v-stats" aria-labelledby="stats-title" hidden>

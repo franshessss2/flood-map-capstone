@@ -2,21 +2,21 @@
 
 ## Start the website
 
-Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A yellow banner identifies the demo. Demo entries are stored on the current browser. If someone is in immediate danger, call **911**. [National emergency hotline directory](https://ehotlines.e.gov.ph/).
+Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A banner identifies the demo. Demo entries are stored on the current browser. This capstone prototype is not monitored as an emergency channel. For urgent situations, follow local official emergency instructions; the [national emergency hotline directory](https://ehotlines.e.gov.ph/) is an official reference.
 
 ## View the map
 
-1. Open **Map** and choose a period, barangay or water depth.
-2. Select a numbered circle to zoom in on a group. Select an individual dot to open the report. The legend identifies the four depth levels and the red shading for repeated reports.
+1. Open **Map**. Read the current advisory and rainfall estimate if available, then choose a period, barangay or water depth.
+2. Select a numbered circle to zoom in on a group. Select an individual marker to open the report. The legend names the depth levels and explains the configured flood-prone zone threshold.
 3. Use **Reports in this view** below the map to browse recent matching reports with the keyboard. Use the map zoom buttons or the plus and minus keys when the map has focus.
 4. Open **Statistics** to see barangay and month totals, water depth distribution, verification rate and average time to verify. **n/a** means the summary has insufficient data or is unavailable.
 
 ## Report a flood
 
 1. Click **Report a flood** on the map or choose **Report flood** in the navigation.
-2. Tap the flood location on the map, choose **Use my location** and grant permission, or enter latitude and longitude. To place a pin with the keyboard, focus the map, pan with the arrow keys, then choose **Use map center**.
-3. Confirm the suggested barangay or enter it manually. Select the water depth. You can add a JPEG, PNG or WebP photo and a brief note. Leave out names, contact details and identifying photo details.
-4. In live mode, complete the security check and choose **Submit report**. A sent report remains pending until CDRRMO verifies it.
+2. In **Location**, tap the map, choose **Use my location** and grant permission, or open **Enter coordinates manually**. Choose **Next: Details**.
+3. Confirm the suggested barangay or enter it manually. Choose a water-depth radio option. You can attach a JPEG, PNG or WebP image up to 12 MB; the browser resizes it and sends a re-encoded JPEG up to 500 KB. Add a short note without names or contact details. Choose **Review and send**.
+4. Review the barangay, coordinates, depth, note and photo. Go back to change a detail, or choose **Submit report**. When delivery succeeds, copy the displayed reference ID if needed. The report remains pending until CDRRMO verifies it and appears on the public map only after review.
 5. If offline, the report stays on your device under **Saved reports**. Keep the site open and reconnect. In live mode, return to **Report flood** and complete the security check. Choose **Retry saved reports** if needed. You can discard an unsent draft from the same page.
 
 Open **Advisories** for notices that are still active. The website shows expiry times in Manila time. Open the **Privacy notice** in the footer for more about report visibility and browser storage.

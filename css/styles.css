@@ -181,6 +181,35 @@ dialog::backdrop { background: var(--overlay); }
 .error-state button { color: var(--ink); }
 .map-reports #map-list-empty { margin: 8px 0; color: var(--ink); }
 .map-reports #clear-map-filters { margin-top: 4px; }
+.report-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+.report-steps li { display: flex; min-height: 48px; align-items: center; gap: 8px; padding: 8px; border-bottom: 3px solid var(--line); color: var(--ink-muted); font-size: 14px; }
+.report-steps li[aria-current="step"] { border-color: var(--accent); color: var(--ink); font-weight: 700; }
+.report-steps li > span { display: grid; width: 28px; height: 28px; flex: none; place-items: center; border: 1px solid currentColor; border-radius: 50%; }
+.report-step { display: grid; gap: 12px; }
+.report-step h3 { margin: 0; }
+.report-step details { max-width: 640px; }
+.report-step details summary { min-height: 44px; cursor: pointer; }
+.report-step details .field-pair { margin-top: 8px; }
+.pin-status { min-height: 24px; margin: 0; color: var(--danger); }
+.pin-status:empty { min-height: 0; }
+.depth-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.depth-options legend { padding: 0 6px; color: var(--ink); font-size: 16px; font-weight: 700; }
+.depth-choice { display: flex; min-height: 64px; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
+.depth-choice:has(input:checked) { border-color: var(--primary); background: var(--surface-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.depth-choice input { width: 22px; min-width: 22px; min-height: 22px; height: 22px; accent-color: var(--primary); }
+.depth-choice svg { width: 36px; height: 36px; flex: none; overflow: hidden; }
+.depth-water { opacity: .42; }
+.step-actions { justify-content: space-between; margin-top: 8px; }
+.report-summary { display: grid; grid-template-columns: minmax(120px, .35fr) 1fr; gap: 8px 12px; margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); }
+.report-summary dt { color: var(--ink-muted); font-weight: 700; }
+.report-summary dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.summary-photo { max-width: min(100%, 420px); max-height: 300px; object-fit: contain; }
+.confirmation-card { max-width: 700px; margin-top: 16px; }
+.confirmation-card h3 { margin-top: 8px; }
+.confirmation-card p { overflow-wrap: anywhere; }
+.confirmation-check { width: 40px; height: 40px; color: var(--success); }
+.copy-buffer { position: fixed; left: -10000px; top: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) {
   header { position: static; padding: 12px 16px; }
   .identity { grid-template-columns: minmax(0, 1fr); }
@@ -192,6 +221,10 @@ dialog::backdrop { background: var(--overlay); }
   .emergency-bar { flex-wrap: wrap; padding: 8px 12px; }
   .home-rainfall { align-items: flex-start; flex-direction: column; }
   .map-filters { padding: 4px 0; }
+  .report-steps { gap: 4px; }
+  .report-steps li { align-items: flex-start; flex-direction: column; gap: 4px; font-size: 12px; }
+  .report-summary { grid-template-columns: 1fr; gap: 3px; }
+  .report-summary dd { margin-bottom: 8px; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
   main { padding: 12px; }
   .adm, .stats-grid { grid-template-columns: 1fr; }
@@ -204,6 +237,7 @@ dialog::backdrop { background: var(--overlay); }
   .portal-status { max-width: 100%; }
   .privacy-summary dl { grid-template-columns: 1fr; gap: 3px; }
   .privacy-summary dd { margin-bottom: 8px; }
+  .report-steps li { padding: 6px 4px; }
   .footer-grid { grid-template-columns: 1fr; }
   .kp { grid-template-columns: repeat(auto-fit, minmax(127px, 1fr)); }
   .bar > label { max-width: 100%; }
