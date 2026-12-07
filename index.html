@@ -88,15 +88,22 @@
         <div><small>Barangays affected</small><b id="k2" class="skeleton">Loading</b></div>
         <div><small>Most reported barangay</small><b id="k3" class="skeleton">Loading</b></div>
       </div>
-      <details class="pan map-reports">
-        <summary id="map-list-heading">Reports in this view</summary>
-        <p id="map-list-loading" class="skeleton" role="status">Loading reports</p>
-        <p id="map-list-empty" hidden>No verified flood reports match these filters.</p>
-        <button id="clear-map-filters" type="button" hidden>Clear filters</button>
-        <p id="map-list-error" class="error-state" role="alert" hidden>Reports could not be loaded. Retry the map.</p>
-        <ul id="map-list"></ul>
-        <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
-      </details>
+      <div id="map-report-sheet" class="map-report-sheet" data-snap="peek">
+        <div class="map-sheet-controls" role="group" aria-label="Report list height">
+          <button id="sheet-peek" type="button" aria-label="Show a peek of the report list" aria-pressed="true">Peek</button>
+          <button id="sheet-half" type="button" aria-label="Show half-height report list" aria-pressed="false">Half</button>
+          <button id="sheet-full" type="button" aria-label="Show full-height report list" aria-pressed="false">Full</button>
+        </div>
+        <details id="map-reports" class="pan map-reports">
+          <summary id="map-list-heading">Reports in this view</summary>
+          <p id="map-list-loading" class="skeleton" role="status">Loading reports</p>
+          <p id="map-list-empty" hidden>No verified flood reports match these filters.</p>
+          <button id="clear-map-filters" type="button" hidden>Clear filters</button>
+          <p id="map-list-error" class="error-state" role="alert" hidden>Reports could not be loaded. Retry the map.</p>
+          <ul id="map-list"></ul>
+          <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
+        </details>
+      </div>
     </section>
 
     <section id="v-report" aria-labelledby="report-title" hidden>
@@ -332,6 +339,9 @@
       <p id="accessibility-reviewed" class="muted"></p>
     </section>
   </main>
+  <div id="mobile-report-bar" class="mobile-report-bar" hidden>
+    <a class="p" href="#report">Report a flood</a>
+  </div>
   <footer class="site-footer">
     <div class="footer-grid">
       <section aria-labelledby="footer-about-title">

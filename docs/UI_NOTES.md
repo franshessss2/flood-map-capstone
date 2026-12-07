@@ -37,6 +37,10 @@ The admin queue summary uses only the already loaded page rows and explicitly la
 
 Bars now show their count next to each named row, chart axes state that the values are report counts, and a short highest-value sentence is derived from the existing chart data. The depth chart uses the shared CSS palette; dark mode gets a brighter depth palette so each bar remains distinguishable from its track. `tests/unit/theme.test.js` computes all eight light/dark depth-to-track ratios and requires at least 3:1. Printing calls the browser's native print dialog and uses print media styles; browser verification used Playwright emulation, not a physical printer.
 
+## Mobile layout
+
+The mobile report CTA is fixed outside the Map and Report routes and reserves page-end space so the footer stays reachable. The map report list uses a small CSS height state with Peek, Half and Full buttons; the disclosure summary also opens or closes it for keyboard users. Marker hit areas expand to 44 px while a centered pseudo-element keeps the visible pin small. The sheet transition is 150 ms and is disabled for reduced-motion users. Playwright checked the five main views at 320, 390, 768 and 1280 px in light and dark modes, and measured visible touch targets at 390 px.
+
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.

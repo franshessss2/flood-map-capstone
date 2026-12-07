@@ -231,6 +231,108 @@ test("admin photo preview opens larger and returns keyboard focus", async ({ pag
   await expect(preview).toBeFocused();
 });
 
+test("mobile map report sheet has three keyboard-operable snap heights", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#map");
+  const sheet = page.locator("#map-report-sheet");
+  const list = page.locator("#map-reports");
+  await expect(sheet).toHaveAttribute("data-snap", "peek");
+  await expect(list).not.toHaveAttribute("open", "");
+  const peekHeight = (await sheet.boundingBox()).height;
+  expect(peekHeight).toBeGreaterThan(100);
+  const half = page.getByRole("button", { name: "Show half-height report list" });
+  await half.focus();
+  await page.keyboard.press("Enter");
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+  await expect(list).toHaveAttribute("open", "");
+  const halfHeight = (await sheet.boundingBox()).height;
+  const viewportHeight = await page.evaluate(() => window.innerHeight);
+  await expect.poll(async () => (await sheet.boundingBox()).height).toBeGreaterThan(viewportHeight * .45);
+  await page.getByRole("button", { name: "Show full-height report list" }).click();
+  await expect(sheet).toHaveAttribute("data-snap", "full");
+  await expect.poll(async () => (await sheet.boundingBox()).height).toBeGreaterThan(halfHeight);
+  await page.getByRole("button", { name: "Show a peek of the report list" }).click();
+  await expect(sheet).toHaveAttribute("data-snap", "peek");
+  await expect(list).not.toHaveAttribute("open", "");
+  await page.locator("#map-list-heading").click();
+  await expect(sheet).toHaveAttribute("data-snap", "half");
+});
+
+test("mobile report action bar appears only outside Map and Report and clears the footer", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#stats");
+  const reportBar = page.locator("#mobile-report-bar");
+  await expect(reportBar).toBeVisible();
+  await page.locator("#last-updated").scrollIntoViewIfNeeded();
+  const footer = await page.locator("#last-updated").boundingBox();
+  const bar = await reportBar.boundingBox();
+  expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y);
+  await page.goto("/#map");
+  await expect(reportBar).toBeHidden();
+  await page.goto("/#report");
+  await expect(reportBar).toBeHidden();
+});
+
+test("touch controls in the main views are at least 44 by 44 at 390 px", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const views = ["map", "report", "stats", "advisories", "admin"];
+  const failures = [];
+  for (const view of views) {
+    if (view !== "map") await page.locator("nav a[href='#" + view + "']").click();
+    await expect(page.locator("#v-" + view)).toBeVisible();
+    if (view === "admin") {
+      await page.locator("#lpw").fill("cdrrmo-demo");
+      await page.getByRole("button", { name: "Log in", exact: true }).click();
+      await expect(page.locator("#ad")).toBeVisible();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const tooSmall = await page.evaluate(() => {
+      const selectors = "a[href], button, input:not([type=hidden]), select, textarea, summary, .leaflet-marker-icon.leaflet-interactive";
+      return [...document.querySelectorAll(selectors)].flatMap(element => {
+        if (!element.getClientRects().length) return [];
+        const rect = element.getBoundingClientRect();
+        return rect.width < 44 || rect.height < 44
+          ? [{ name: element.getAttribute("aria-label") || element.textContent.trim().slice(0, 36) || element.tagName, width: Math.round(rect.width), height: Math.round(rect.height) }]
+          : [];
+      });
+    });
+    failures.push(...tooSmall.map(target => ({ view, ...target })));
+  }
+  expect(failures).toEqual([]);
+});
+
+test("main views have no horizontal overflow at required widths and color schemes", async ({ page }) => {
+  test.setTimeout(60000);
+  const widths = [320, 390, 768, 1280];
+  const themes = ["light", "dark"];
+  const views = ["map", "report", "stats", "advisories", "admin"];
+  const overflows = [];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const theme of themes) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/");
+      for (const view of views) {
+        if (view !== "map") await page.locator("nav a[href='#" + view + "']").click();
+        await expect(page.locator("#v-" + view)).toBeVisible();
+        if (view === "admin") {
+          await page.locator("#lpw").fill("cdrrmo-demo");
+          await page.getByRole("button", { name: "Log in", exact: true }).click();
+          await expect(page.locator("#ad")).toBeVisible();
+        }
+        await page.evaluate(() => document.fonts.ready);
+        const actual = await page.evaluate(() => ({
+          viewport: document.documentElement.clientWidth,
+          document: document.documentElement.scrollWidth
+        }));
+        if (actual.document > actual.viewport) overflows.push({ width, theme, view, ...actual });
+      }
+    }
+  }
+  expect(overflows).toEqual([]);
+});
+
 test("a new demo report updates the admin badge in a second browser tab", async ({ page, context }) => {
   await page.goto("/");
   await openAdmin(page);

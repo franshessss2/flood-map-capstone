@@ -9,6 +9,7 @@ Open the shared HTTPS website or start the local preview with `npm start` and op
 1. Open **Map**. Read the current advisory and rainfall estimate if available, then choose a period, barangay or water depth.
 2. Select a numbered circle to zoom in on a group. Select an individual marker to open the report. The legend names the depth levels and explains the configured flood-prone zone threshold.
 3. Use **Reports in this view** below the map to browse recent matching reports with the keyboard. Use the map zoom buttons or the plus and minus keys when the map has focus.
+   On a phone, choose **Peek**, **Half** or **Full** to resize the report-list sheet; the controls work by touch and keyboard. The mobile **Report a flood** bar appears on Statistics, Advisories, Admin and legal-information views, and is hidden on Map and Report.
 4. Open **Statistics** to see barangay and month totals, water depth distribution, verification rate and average time to verify. Each chart gives its report count, scale label and a short summary of the highest value. Choose **Print this page** for a black-on-white print layout. **n/a** means the summary has insufficient data or is unavailable.
 
 ## Report a flood

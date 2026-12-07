@@ -23,6 +23,9 @@ function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
   for (const name of Object.keys(views)) $("#v-" + name).hidden = name !== current;
+  const mobileCta = !["map", "report"].includes(current);
+  $("#mobile-report-bar").hidden = !mobileCta;
+  document.body.classList.toggle("mobile-cta-visible", mobileCta);
   for (const link of $$("nav a, footer a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -76,6 +79,22 @@ $("#skip-map").onclick = event => {
   summary.focus();
   summary.scrollIntoView({ block: "start", behavior: "auto" });
 };
+function setMapSheetSnap(snap) {
+  const sheet = $("#map-report-sheet");
+  const details = $("#map-reports");
+  sheet.dataset.snap = snap;
+  details.open = snap !== "peek";
+  for (const key of ["peek", "half", "full"]) {
+    $("#sheet-" + key).setAttribute("aria-pressed", String(key === snap));
+  }
+}
+for (const snap of ["peek", "half", "full"]) {
+  $("#sheet-" + snap).onclick = () => setMapSheetSnap(snap);
+}
+$("#map-reports").addEventListener("toggle", () => {
+  const sheet = $("#map-report-sheet");
+  setMapSheetSnap($("#map-reports").open ? (sheet.dataset.snap === "peek" ? "half" : sheet.dataset.snap) : "peek");
+});
 $("#demo").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
 initIdentity();
