@@ -1,0 +1,100 @@
+import { API } from "./api.js";
+import { $, button, fmt, node, toast } from "./dom.js";
+
+const severities = { info: "Information", watch: "Watch", warning: "Warning" };
+let editing = null;
+let request = 0;
+let expiryTimer;
+
+function notice(row) {
+  const article = node("article", null, "notice pan");
+  const severity = Object.hasOwn(severities, row.severity) ? row.severity : "info";
+  const label = node("span", severities[severity], "tag severity-" + severity);
+  const body = node("p", row.body, "notice-body");
+  const expiry = node("small", "Expires " + fmt(row.expires_at) + " (Manila time)", "muted");
+  article.append(label, node("h3", row.title), body, expiry);
+  return article;
+}
+
+export async function showAdvisories() {
+  const rows = await API.advisories();
+  function renderActive() {
+    clearTimeout(expiryTimer);
+    const now = Date.now();
+    const active = rows.filter(row => Date.parse(row.expires_at) > now);
+    $("#notices").replaceChildren(...(active.length ? active.map(notice) : [node("p", "No active advisories.")]));
+    const nearest = active.reduce((delay, row) => Math.min(delay, Date.parse(row.expires_at) - now), Infinity);
+    if (Number.isFinite(nearest)) expiryTimer = setTimeout(renderActive, Math.min(nearest + 20, 2_147_483_647));
+  }
+  renderActive();
+}
+
+function clearEditor() {
+  editing = null;
+  $("#advisory-form").reset();
+  $("#advisory-save").textContent = "Publish advisory";
+  $("#advisory-cancel").hidden = true;
+}
+
+export async function showAdvisoryEditor() {
+  const version = ++request;
+  const rows = await API.advisories(true);
+  if (version !== request || $("#ad").hidden) return;
+  const cards = rows.map(row => {
+    const item = notice(row);
+    if (Date.parse(row.expires_at) <= Date.now()) item.append(node("span", "Expired", "tag rejected"));
+    const actions = node("div", null, "bar");
+    actions.append(button("Edit", () => {
+      editing = row.id;
+      $("#at").value = row.title;
+      $("#ab").value = row.body;
+      $("#as").value = row.severity;
+      $("#ae").value = new Date(Date.parse(row.expires_at) + 8 * 3_600_000).toISOString().slice(0, 16);
+      $("#advisory-save").textContent = "Save advisory";
+      $("#advisory-cancel").hidden = false;
+      $("#at").focus();
+    }), button("Delete", async () => {
+      if (!confirm("Delete this advisory?")) return;
+      try {
+        await API.deleteAdvisory(row.id);
+        if (editing === row.id) clearEditor();
+        await showAdvisoryEditor();
+        toast("Advisory deleted.");
+      } catch (error) { toast(error.message); }
+    }));
+    item.append(actions);
+    return item;
+  });
+  $("#admin-notices").replaceChildren(...(cards.length ? cards : [node("p", "No advisories yet.")]));
+}
+
+export function resetAdvisoryEditor() {
+  request++;
+  clearEditor();
+  $("#admin-notices").replaceChildren();
+}
+
+export function initAdvisories() {
+  $("#advisory-cancel").onclick = clearEditor;
+  $("#advisory-form").onsubmit = async event => {
+    event.preventDefault();
+    const title = $("#at").value.trim();
+    const body = $("#ab").value.trim();
+    const date = new Date($("#ae").value + ":00+08:00");
+    if (title.length < 3 || body.length < 3 || !Number.isFinite(+date) || date <= new Date()) {
+      toast("Enter a title and message of at least three characters, and an expiry in the future.");
+      return;
+    }
+    $("#advisory-save").disabled = true;
+    try {
+      await API.saveAdvisory(editing, { title, body, severity: $("#as").value, expires_at: date.toISOString() });
+      toast(editing ? "Advisory updated." : "Advisory published.");
+      clearEditor();
+      await showAdvisoryEditor();
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      $("#advisory-save").disabled = false;
+    }
+  };
+}

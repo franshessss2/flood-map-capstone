@@ -1,15 +1,30 @@
-export const CFG={
-  SUPABASE_URL:"",            // e.g. https://xxxx.supabase.co  (empty = demo mode)
-  SUPABASE_KEY:"",            // anon public key
-  DEMO_ADMIN_PASSWORD:"cdrrmo-demo", // demo mode only. Not security.
-  CENTER:[9.7392,118.7353],
-  BOUNDS:[[9.3,118.2],[10.3,119.3]],
-  PRONE_MIN:3,                // verified reports in one cell within 90 days => flood-prone
-  CELL:0.005                  // ~550 m
+export const CFG = {
+  SUPABASE_URL: "", // Hosted project URL, for example https://PROJECT.supabase.co
+  SUPABASE_KEY: "", // Public publishable key or legacy anon JWT only
+  REPORT_MODE: "edge", // "direct" is an isolated development option
+  TURNSTILE_SITE_KEY: "",
+  DEMO_ADMIN_PASSWORD: "cdrrmo-demo",
+  CENTER: [9.7392, 118.7353],
+  BOUNDS: [[9.48, 118.40], [10.32, 119.17]],
+  TILES_URL: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  TILES_ATTRIBUTION: "© OpenStreetMap contributors",
+  TILES_ATTRIBUTION_URL: "https://www.openstreetmap.org/copyright",
+  RAIN_URL: "https://api.open-meteo.com/v1/forecast",
+  PRONE_MIN: 3,
+  PRONE_DAYS: 90,
+  PRONE_RADIUS: 450,
+  CELL: 0.005,
+  CLUSTER_UNTIL_ZOOM: 15,
+  MAX_PHOTO_BYTES: 500_000
 };
-export const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-export const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-export const D={ankle:["Ankle","#c58a2b"],knee:["Knee","#f0a53a"],waist:["Waist","#e9692c"],chest:["Chest or higher","#dc3b3b"]};
-export const dd=k=>D[k]||D.ankle;
-export const BRGY=["San Manuel","Sicsican","Bancao-Bancao","Mandaragat","Tiniguiban","San Pedro"];
-export const live=!!CFG.SUPABASE_URL;
+
+export const D = {
+  ankle: ["Ankle", "#aa671a"],
+  knee: ["Knee", "#e7a125"],
+  waist: ["Waist", "#d25626"],
+  chest: ["Chest or higher", "#b22335"]
+};
+export const BRGY = ["San Manuel", "Sicsican", "Bancao-Bancao", "Mandaragat", "Tiniguiban", "San Pedro"];
+export const live = Boolean(CFG.SUPABASE_URL);
+export const usesChallenge = live && CFG.REPORT_MODE === "edge";
+export const acceptsPhotos = !live || CFG.REPORT_MODE === "edge";

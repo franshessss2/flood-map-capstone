@@ -1,26 +1,154 @@
-import {CFG, $, D, BRGY, dd, esc} from "./config.js";
-import {cutoff, fmt, imgTag} from "./dom.js";
-import {API} from "./api.js";
-function mkMap(el){const m=L.map(el).setView(CFG.CENTER,12);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(m);return m}
-let layer,zone;
-function popup(r){return `<b>Brgy. ${esc(r.barangay)}</b><br>${dd(r.depth)[0]}<br><small>${fmt(r.created_at)}</small>${r.note?"<br>"+esc(r.note):""}${imgTag(r.photo)?"<br>"+imgTag(r.photo).replace("<img",'<img style="max-width:200px"'):""}`}
-export async function drawMap(){
-  const ver=(await API.list(false)).filter(r=>r.status==="verified");
-  const cut=cutoff($("#per").value),dep=$("#dep").value,br=$("#brg").value;
-  const rows=ver.filter(r=>+new Date(r.created_at)>=cut&&(!dep||r.depth===dep)&&(!br||r.barangay===br));
-  layer.clearLayers();zone.clearLayers();
-  const cells={},c90=Date.now()-90*864e5;
-  ver.filter(r=>+new Date(r.created_at)>=c90).forEach(r=>{const k=Math.round(r.lat/CFG.CELL)+","+Math.round(r.lng/CFG.CELL);(cells[k]=cells[k]||[]).push(r)});
-  Object.values(cells).filter(c=>c.length>=CFG.PRONE_MIN).forEach(c=>{
-    const la=c.reduce((s,r)=>s+r.lat,0)/c.length,ln=c.reduce((s,r)=>s+r.lng,0)/c.length;
-    L.circle([la,ln],{radius:450,color:"#dc3b3b",weight:1,fillOpacity:.14}).bindTooltip(`Flood-prone area: ${c.length} verified reports in 90 days`).addTo(zone)});
-  rows.forEach(r=>L.circleMarker([r.lat,r.lng],{radius:8,color:"#fff",weight:1.5,fillColor:dd(r.depth)[1],fillOpacity:.95}).bindPopup(popup(r)).addTo(layer));
-  const by={};rows.forEach(r=>by[r.barangay]=(by[r.barangay]||0)+1);
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
-  $("#k1").textContent=rows.length;$("#k2").textContent=Object.keys(by).length;$("#k3").textContent=top?top[0]:"-";
-  const names=[...new Set([...BRGY,...ver.map(r=>r.barangay)])].sort(),cur=$("#brg").value;
-  $("#brg").innerHTML='<option value="">All barangays</option>'+names.map(n=>`<option>${esc(n)}</option>`).join("");$("#brg").value=cur;
-  $("#bl").innerHTML=names.map(n=>`<option value="${esc(n)}">`).join("");
+import { BRGY, CFG, D } from "./config.js";
+import { API } from "./api.js";
+import { $, button, dd, fmt, node, options } from "./dom.js";
+import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
+import { loadBarangays } from "./geo.js";
+
+export const L = globalThis.L;
+
+function makeMap(id) {
+  const map = L.map(id, { zoomAnimation: false, fadeAnimation: false }).setView(CFG.CENTER, 12);
+  map.attributionControl.setPrefix(false);
+  const credit = esc(CFG.TILES_ATTRIBUTION);
+  const url = new URL(CFG.TILES_ATTRIBUTION_URL);
+  const attribution = url.protocol === "https:" ? '<a href="' + esc(url.href) + '">' + credit + "</a>" : credit;
+  L.tileLayer(CFG.TILES_URL, { maxZoom: 19, attribution }).addTo(map);
+  return map;
 }
-export const mainMap=mkMap("map"), reportMap=mkMap("pin");
-layer=L.layerGroup().addTo(mainMap);zone=L.layerGroup().addTo(mainMap);
+
+export const mainMap = makeMap("map");
+export const reportMap = makeMap("pin");
+const markers = L.layerGroup().addTo(mainMap);
+const zones = L.layerGroup().addTo(mainMap);
+const reportMarkers = new Map();
+let drawn = [];
+let sequence = 0;
+
+export async function barangayNames(extra = []) {
+  const data = await loadBarangays().catch(() => null);
+  const names = new Map();
+  for (const name of [...(data?.names?.length ? data.names : BRGY), ...extra]) {
+    const key = name.toLocaleLowerCase("en-PH");
+    if (!names.has(key)) names.set(key, name);
+  }
+  return Array.from(names.values()).sort((a, b) => a.localeCompare(b, "en-PH"));
+}
+
+export async function initNames() {
+  const names = await barangayNames();
+  options($("#bl"), names.map(name => [name, name]));
+}
+
+function addReportMarker(row) {
+  const title = "Flood report in " + row.barangay;
+  const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle"), iconSize: [18, 18] });
+  const marker = L.marker([row.lat, row.lng], { icon, alt: title, title });
+  const content = node("div", null, "map-popup");
+  content.append(node("strong", "Brgy. " + row.barangay), node("span", dd(row.depth)[0]),
+    node("small", fmt(row.created_at)), node("p", row.note));
+  const photo = node("img");
+  photo.alt = "Resident-submitted flood photo";
+  photo.hidden = true;
+  content.append(photo);
+  marker.bindPopup(content);
+  let photoTask = 0;
+  marker.on("popupopen", async () => {
+    const task = ++photoTask;
+    const url = await API.photo(row).catch(() => null);
+    if (!url) return;
+    if (task !== photoTask) {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      return;
+    }
+    photo.src = url;
+    photo.hidden = false;
+  });
+  marker.on("popupclose", () => {
+    photoTask++;
+    if (photo.src.startsWith("blob:")) URL.revokeObjectURL(photo.src);
+    photo.removeAttribute("src");
+    photo.hidden = true;
+  });
+  marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
+  marker.addTo(markers);
+  reportMarkers.set(row.id, marker);
+}
+
+function renderMarkers() {
+  markers.clearLayers();
+  reportMarkers.clear();
+  const zoom = mainMap.getZoom();
+  if (zoom >= CFG.CLUSTER_UNTIL_ZOOM) {
+    drawn.forEach(addReportMarker);
+    return;
+  }
+  const cells = new Map();
+  for (const row of drawn) {
+    const point = mainMap.project([row.lat, row.lng], zoom);
+    const key = [Math.floor(point.x / 56), Math.floor(point.y / 56)].join(",");
+    if (!cells.has(key)) cells.set(key, []);
+    cells.get(key).push(row);
+  }
+  for (const rows of cells.values()) {
+    if (rows.length === 1) {
+      addReportMarker(rows[0]);
+      continue;
+    }
+    const center = L.latLngBounds(rows.map(row => [row.lat, row.lng])).getCenter();
+    const title = rows.length + " flood reports. Activate to zoom in.";
+    const count = node("span", rows.length);
+    count.setAttribute("aria-hidden", "true");
+    const icon = L.divIcon({ className: "flood-cluster", html: count, iconSize: [38, 38] });
+    const marker = L.marker(center, { icon, title, alt: title });
+    marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
+    marker.on("click", () => mainMap.setView(center, Math.max(zoom + 1, CFG.CLUSTER_UNTIL_ZOOM), { animate: false }));
+    marker.addTo(markers);
+  }
+}
+
+function renderReportList() {
+  const shown = drawn.slice(0, 50);
+  $("#map-list-heading").textContent = "Reports in this view (" + drawn.length + ")";
+  $("#map-list").replaceChildren(...shown.map(row => {
+    const item = node("li");
+    item.append(button(row.barangay + " · " + dd(row.depth)[0] + " · " + fmt(row.created_at), () => {
+      mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
+      const marker = reportMarkers.get(row.id);
+      marker?.openPopup();
+      marker?.getElement()?.focus();
+    }));
+    return item;
+  }));
+  $("#map-list-limit").hidden = drawn.length <= shown.length;
+  $("#map-list-empty").hidden = Boolean(drawn.length);
+}
+
+export async function drawMap() {
+  const request = ++sequence;
+  mainMap.invalidateSize();
+  const history = await API.listPublic();
+  const names = await barangayNames(history.map(row => row.barangay));
+  if (request !== sequence) return;
+  const depth = $("#dep").value;
+  const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
+  const from = cutoff($("#per").value);
+  drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
+  options($("#brg"), names.map(name => [name, name]), "All barangays");
+
+  zones.clearLayers();
+  floodProneCells(history).forEach(cell => {
+    const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
+    L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: "#b52b3e", weight: 2, fillOpacity: .15 })
+      .bindTooltip(info).addTo(zones);
+  });
+  renderMarkers();
+  renderReportList();
+  const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
+  const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
+    .sort((a, b) => b[1] - a[1]);
+  $("#k1").textContent = drawn.length;
+  $("#k2").textContent = counts.length;
+  $("#k3").textContent = counts[0]?.[0] ?? "—";
+}
+
+mainMap.on("zoomend", renderMarkers);

@@ -1,10 +1,83 @@
-import {$, esc} from "./config.js";
-import {cutoff} from "./dom.js";
-import {API} from "./api.js";
-function bars(sel,e){const mx=Math.max(1,...e.map(x=>x[1]));$(sel).innerHTML=e.map(([k,n])=>`<div class="br"><span>${esc(k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join("")||"<p>No verified reports yet.</p>"}
-export async function drawStats(){
-  const v=(await API.list(false)).filter(r=>r.status==="verified"),m=cutoff("month"),by={},mo={};
-  v.filter(r=>+new Date(r.created_at)>=m).forEach(r=>by[r.barangay]=(by[r.barangay]||0)+1);
-  v.forEach(r=>{const k=String(r.created_at).slice(0,7);mo[k]=(mo[k]||0)+1});
-  bars("#sb",Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10));bars("#sm",Object.entries(mo).sort().slice(-6));
+import { API } from "./api.js";
+import { CFG, D } from "./config.js";
+import { $, node } from "./dom.js";
+import { cutoff, groupCount } from "./domain.js";
+import { barangayNames } from "./map.js";
+
+function bars(selector, values) {
+  const max = values.reduce((greatest, [, value]) => Math.max(greatest, value), 1);
+  const container = $(selector);
+  if (!values.length) {
+    container.replaceChildren(node("p", "No verified reports yet.", "muted"));
+    return;
+  }
+  container.replaceChildren(...values.map(([label, count]) => {
+    const item = node("div", null, "br");
+    const bar = node("meter");
+    bar.min = 0;
+    bar.max = max;
+    bar.value = count;
+    bar.setAttribute("aria-hidden", "true");
+    item.append(node("span", label), bar, node("b", count));
+    return item;
+  }));
+}
+
+const month = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit" });
+const monthKey = value => month.formatToParts(new Date(value)).filter(part => part.type !== "literal").map(part => part.value).join("-");
+const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
+
+export async function drawStats() {
+  const [verified, metrics] = await Promise.all([API.listPublic(), API.metrics().catch(() => null)]);
+  const names = new Map((await barangayNames(verified.map(row => row.barangay))).map(name => [name.toLowerCase(), name]));
+  const now = cutoff("month");
+  bars("#sb", groupCount(verified.filter(row => Date.parse(row.created_at) >= now), row => names.get(row.barangay.toLowerCase())).sort(byCount));
+  bars("#sm", groupCount(verified, row => monthKey(row.created_at)).sort((a, b) => a[0].localeCompare(b[0])));
+  const depths = new Map(groupCount(verified, row => row.depth));
+  bars("#sd", Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0]));
+  $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
+  $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
+}
+
+let rainCache;
+let rainRequest;
+
+export async function rain() {
+  if (rainCache?.expires > Date.now()) return rainCache.value;
+  if (rainRequest) return rainRequest;
+  rainRequest = (async () => {
+    if (!CFG.RAIN_URL) return "n/a";
+    const url = new URL(CFG.RAIN_URL);
+    url.search = new URLSearchParams({
+      latitude: CFG.CENTER[0], longitude: CFG.CENTER[1], hourly: "precipitation",
+      past_days: 1, forecast_days: 1, timezone: "Asia/Manila"
+    });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
+        if (!response.ok) throw new Error("Weather request failed.");
+        const { hourly } = await response.json();
+        const current = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 13) + ":00";
+        const index = hourly.time.indexOf(current);
+        const times = hourly.time.slice(index - 23, index + 1);
+        const recent = hourly.precipitation.slice(index - 23, index + 1);
+        const validTimes = times.every((time, position) =>
+          Date.parse(time + "+08:00") === Date.parse(current + "+08:00") - (23 - position) * 3_600_000);
+        if (index < 23 || recent.length !== 24 || !validTimes || recent.some(value => !Number.isFinite(value) || value < 0)) {
+          throw new Error("Weather data is incomplete.");
+        }
+        return recent.reduce((sum, value) => sum + value, 0).toFixed(1) + " mm";
+      } catch {
+        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    }
+    return "n/a";
+  })();
+  try {
+    const value = await rainRequest;
+    rainCache = { value, expires: Date.now() + (value === "n/a" ? 30000 : 300000) };
+    return value;
+  } finally {
+    rainRequest = null;
+  }
 }

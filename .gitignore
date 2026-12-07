@@ -7,3 +7,4 @@ coverage/
 !.env.example
 *.zip
 publish/
+supabase/.temp/

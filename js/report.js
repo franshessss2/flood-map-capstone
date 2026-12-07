@@ -1,24 +1,263 @@
-import {CFG, $} from "./config.js";
-import {toast} from "./dom.js";
-import {API} from "./api.js";
-import {reportMap as R} from "./map.js";
-let pin=null,pinMk=null;
-function shrink(f){return new Promise((res,rej)=>{if(!f)return res(null);if(!/^image\//.test(f.type))return rej(new Error("Choose an image file"));const i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);res(c.toDataURL("image/jpeg",.7))};i.onerror=()=>rej(new Error("Unreadable image"));i.src=URL.createObjectURL(f)})} // re-encoding strips EXIF
-function setPin(la,ln){pin={lat:la,lng:ln};if(pinMk)pinMk.setLatLng([la,ln]);else pinMk=L.marker([la,ln]).addTo(R);R.setView([la,ln],Math.max(R.getZoom(),15))}
-$("#gps").onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>setPin(p.coords.latitude,p.coords.longitude),()=>toast("Location blocked. Tap the map instead."),{enableHighAccuracy:true,timeout:10000}):toast("Geolocation not supported");
-$("#f").onsubmit=async e=>{
-  e.preventDefault();if($("#hp").value)return;
-  const B=CFG.BOUNDS,last=+(()=>{try{return localStorage.getItem("ppl")}catch{return 0}})()||0;
-  if(Date.now()-last<6e4)return toast("Wait 60 seconds between reports.");
-  if(!pin)return toast("Pin the location on the map first.");
-  if(pin.lat<B[0][0]||pin.lat>B[1][0]||pin.lng<B[0][1]||pin.lng>B[1][1])return toast("Location is outside the Puerto Princesa area.");
-  const btn=e.submitter;btn.disabled=true;
-  try{
-    const photo=await shrink($("#fp").files[0]);
-    await API.add({barangay:$("#fb").value.trim().slice(0,60),lat:+pin.lat.toFixed(6),lng:+pin.lng.toFixed(6),depth:$("#fd").value,note:$("#fn").value.trim().slice(0,500)||null,photo});
-    try{localStorage.setItem("ppl",Date.now())}catch{}
-    e.target.reset();if(pinMk){R.removeLayer(pinMk);pinMk=null}pin=null;
-    toast("Report sent. CDRRMO will verify it.");location.hash="#map";
-  }catch(err){toast(err.message)}finally{btn.disabled=false}
-};
-R.on("click",e=>setPin(e.latlng.lat,e.latlng.lng));
+import { CFG, acceptsPhotos, live, usesChallenge } from "./config.js";
+import { API } from "./api.js";
+import { $, button, fmt, loadScript, node, toast } from "./dom.js";
+import { validLocation, validateReport } from "./domain.js";
+import { loadBarangays, lookupBarangay } from "./geo.js";
+import { L, reportMap } from "./map.js";
+import { queue } from "./queue.js";
+
+const form = $("#f");
+const target = live ? CFG.SUPABASE_URL + "|" + CFG.REPORT_MODE : "demo";
+const entries = $("#queue-list");
+let pinMarker;
+let lastDetected;
+let pinChange = 0;
+let widget;
+let widgetLoading;
+let challenge;
+let sending = false;
+
+async function setPin(lat, lng) {
+  if (!validLocation(lat, lng)) {
+    toast("Choose a location inside the Puerto Princesa reporting area.");
+    return;
+  }
+  const request = ++pinChange;
+  $("#lat").value = lat.toFixed(6);
+  $("#lng").value = lng.toFixed(6);
+  if (pinMarker) pinMarker.setLatLng([lat, lng]);
+  else pinMarker = L.marker([lat, lng], { alt: "Selected flood location" }).addTo(reportMap);
+  reportMap.setView([lat, lng], Math.max(reportMap.getZoom(), 15), { animate: false });
+
+  const field = $("#fb");
+  const before = field.value;
+  const geometry = await loadBarangays().catch(() => null);
+  if (request !== pinChange) return;
+  const detected = geometry ? lookupBarangay(geometry, lat, lng) : null;
+  if (detected && field.value === before) field.value = detected;
+  if (!detected && field.value === lastDetected) field.value = "";
+  $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
+    : "Pin set. Choose the barangay manually if you know the location is within the city.";
+  lastDetected = detected;
+}
+
+async function shrink(file) {
+  if (!file) return null;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12_000_000) {
+    throw new Error("Choose a JPEG, PNG, or WebP photo up to 12 MB.");
+  }
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = source;
+    await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+    const canvas = node("canvas");
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const photo = canvas.toDataURL("image/jpeg", .72);
+    if (Math.floor((photo.length - "data:image/jpeg;base64,".length) * .75) > CFG.MAX_PHOTO_BYTES) {
+      throw new Error("The processed JPEG is too large. Try another photo.");
+    }
+    return photo;
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+function updateConnection() {
+  $("#queue-connection").textContent = navigator.onLine
+    ? (usesChallenge ? "Complete the security check to send a saved report." : "Saved reports retry while this app is open.")
+    : "Offline. Reports can be saved on this device.";
+}
+
+async function ensureWidget() {
+  if (!usesChallenge || widget != null || !navigator.onLine || widgetLoading) return;
+  if (!CFG.TURNSTILE_SITE_KEY) {
+    $("#challenge-msg").textContent = "Live submissions need a Turnstile site key.";
+    return;
+  }
+  widgetLoading = true;
+  try {
+    await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", () => Boolean(globalThis.turnstile));
+    widget = globalThis.turnstile.render("#turnstile", {
+      sitekey: CFG.TURNSTILE_SITE_KEY,
+      action: "submit_report",
+      callback: token => {
+        challenge = { token, expires: Date.now() + 240_000 };
+        $("#challenge-msg").textContent = "Security check complete.";
+        void retryQueued();
+      },
+      "expired-callback": () => {
+        challenge = null;
+        $("#challenge-msg").textContent = "The security check expired. Complete it again.";
+      },
+      "error-callback": () => {
+        challenge = null;
+        $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
+      }
+    });
+  } catch (error) {
+    $("#challenge-msg").textContent = error.message;
+  } finally {
+    widgetLoading = false;
+  }
+}
+
+function challengeToken() {
+  return challenge && challenge.expires > Date.now() ? challenge.token : null;
+}
+
+async function renderQueue() {
+  updateConnection();
+  const pending = await queue.list(target);
+  $("#queue-count").textContent = pending.length ? " (" + pending.length + ")" : "";
+  $("#queue-panel").hidden = !pending.length && navigator.onLine;
+  entries.replaceChildren(...pending.map(entry => {
+    const item = node("li", null, "queue-item");
+    item.append(node("span", entry.report.barangay + " · " + fmt(entry.enqueued)),
+      node("small", entry.error || "Waiting to send"),
+      button("Discard saved report", async () => {
+        if (sending || !confirm("Discard this saved report from this device?")) return;
+        try {
+          await queue.remove(entry.id);
+          await renderQueue();
+        } catch (error) { toast(error.message); }
+      }));
+    return item;
+  }));
+  return pending;
+}
+
+let retryTimer;
+
+async function deliver(entry) {
+  if (!navigator.onLine || (usesChallenge && !challengeToken())) return false;
+  const token = challengeToken();
+  challenge = null;
+  try {
+    await API.add(entry.report, token);
+    await queue.remove(entry.id);
+    toast("Report sent. CDRRMO will review it.");
+    return true;
+  } catch (error) {
+    if (error.code === "duplicate") {
+      await queue.remove(entry.id);
+      toast(error.message);
+      return false;
+    }
+    const permanent = error.status >= 400 && error.status < 500 &&
+      ![408, 425, 429].includes(error.status) && !["challenge_required", "challenge_invalid"].includes(error.code);
+    const backoff = error.status === 429 ? Math.max(60, error.retryAfter || 0) * 1000 : 15_000;
+    await queue.save({ ...entry, error: error.message, blocked: permanent, nextRetry: Date.now() + backoff });
+    toast(error.message);
+    return false;
+  } finally {
+    if (widget != null) globalThis.turnstile.reset(widget);
+  }
+}
+
+async function retryQueued() {
+  if (sending) return;
+  sending = true;
+  clearTimeout(retryTimer);
+  try {
+    const pending = await renderQueue();
+    if (!navigator.onLine || (usesChallenge && ($("#v-report").hidden || !challengeToken()))) return;
+    for (const entry of pending) {
+      if (entry.blocked) continue;
+      if (entry.nextRetry > Date.now()) {
+        retryTimer = setTimeout(retryQueued, entry.nextRetry - Date.now());
+        break;
+      }
+      if (!await deliver(entry) || usesChallenge) {
+        retryTimer = setTimeout(retryQueued, 15_000);
+        break;
+      }
+    }
+    await renderQueue();
+  } catch (error) {
+    $("#queue-connection").textContent = error.message;
+  } finally {
+    sending = false;
+  }
+}
+
+export async function showReport() {
+  reportMap.invalidateSize();
+  await ensureWidget();
+  await retryQueued();
+}
+
+export function initReport() {
+  $("#challenge-box").hidden = !usesChallenge;
+  $("#photo-row").hidden = !acceptsPhotos;
+  reportMap.on("click", event => void setPin(event.latlng.lat, event.latlng.lng));
+  $("#map-center").onclick = () => {
+    const center = reportMap.getCenter();
+    void setPin(center.lat, center.lng);
+  };
+  for (const field of [$("#lat"), $("#lng")]) {
+    field.onchange = () => {
+      if ($("#lat").value && $("#lng").value) void setPin($("#lat").valueAsNumber, $("#lng").valueAsNumber);
+    };
+  }
+  $("#gps").onclick = () => navigator.geolocation
+    ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
+      () => toast("Location is unavailable. Use the map or enter coordinates."), { enableHighAccuracy: true, timeout: 10000 })
+    : toast("This browser does not support geolocation.");
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if ($("#hp").value || sending) return;
+    if (usesChallenge && navigator.onLine && !challengeToken()) {
+      toast("Complete the security check before submitting.");
+      return;
+    }
+    sending = true;
+    $("#send-report").disabled = true;
+    try {
+      const data = validateReport({
+        barangay: $("#fb").value, lat: $("#lat").valueAsNumber, lng: $("#lng").valueAsNumber,
+        depth: $("#fd").value, note: $("#fn").value
+      });
+      const id = crypto.randomUUID();
+      const entry = {
+        id, target, enqueued: Date.now(),
+        report: { ...data, id, photo: acceptsPhotos ? await shrink($("#fp").files[0]) : null }
+      };
+      if ((await queue.list(target)).length >= 10) throw new Error("Send or discard a saved report before adding another.");
+      await queue.save(entry);
+      const online = navigator.onLine;
+      const sent = await deliver(entry);
+      if (!online) toast("Saved on this device. Your report is waiting to send.");
+      form.reset();
+      pinChange++;
+      if (pinMarker) reportMap.removeLayer(pinMarker);
+      pinMarker = null;
+      $("#pin-status").textContent = "";
+      await renderQueue();
+      if (sent) location.hash = "#map";
+    } catch (error) {
+      toast(error.message);
+    } finally {
+      sending = false;
+      $("#send-report").disabled = false;
+      if (navigator.onLine) {
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(retryQueued, 15000);
+      }
+    }
+  };
+  $("#retry-queue").onclick = async () => {
+    await ensureWidget();
+    await retryQueued();
+  };
+  window.addEventListener("online", () => {
+    if (!$("#v-report").hidden) void showReport();
+    else void retryQueued();
+  });
+  window.addEventListener("offline", () => void retryQueued());
+  void retryQueued();
+}

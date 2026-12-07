@@ -1,71 +1,196 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Puerto Princesa Flood Map</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="./css/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#16495a">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'">
+  <title>Puerto Princesa Flood Map</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./vendor/leaflet/leaflet.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
 </head>
 <body>
-<div class="demo" id="demo" hidden>Demo mode: data is stored in this browser only. Set SUPABASE_URL and SUPABASE_KEY in the script for shared data.</div>
-<header>
-  <h1>Puerto Princesa Flood Map</h1>
-  <nav><a href="#map">Map</a><a href="#report">Report flood</a><a href="#stats">Statistics</a><a href="#admin">CDRRMO admin</a></nav>
-</header>
-<main>
-  <section id="v-map">
-    <div class="bar">
-      <select id="per" aria-label="Period"><option value="day">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="all">All time</option></select>
-      <select id="brg" aria-label="Barangay"><option value="">All barangays</option></select>
-      <select id="dep" aria-label="Depth"><option value="">All depths</option></select>
-      <button class="p" onclick="location.hash='#report'">Report a flood</button>
-    </div>
-    <div id="map"></div>
-    <div class="lg" id="lg"></div>
-    <div class="kp"><div><small>Verified reports</small><b id="k1">0</b></div><div><small>Barangays affected</small><b id="k2">0</b></div><div><small>Most affected</small><b id="k3">-</b></div></div>
-  </section>
-
-  <section id="v-report" hidden>
-    <h2>Report a flood</h2>
-    <form id="f">
-      <p style="margin:0;color:var(--mut)">Tap the map to pin the flooded location.</p>
-      <div id="pin"></div>
-      <button type="button" id="gps">Use my location</button>
-      <label>Barangay<input id="fb" list="bl" required maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
-      <label>Water depth<select id="fd" required></select></label>
-      <label>Photo<input id="fp" type="file" accept="image/*"></label>
-      <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3"></textarea></label>
-      <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="p" type="submit">Submit report</button>
-    </form>
-  </section>
-
-  <section id="v-stats" hidden>
-    <h2>Verified floods per barangay (last 30 days)</h2><div id="sb"></div>
-    <h2>Verified floods per month</h2><div id="sm"></div>
-  </section>
-
-  <section id="v-admin" hidden>
-    <form id="lf" hidden>
-      <h2>CDRRMO admin login</h2>
-      <label id="le">Email<input id="lem" type="email" autocomplete="username"></label>
-      <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
-      <button class="p" type="submit">Log in</button>
-    </form>
-    <div id="ad" hidden>
-      <div class="kp"><div><small>Pending</small><b id="a1">0</b></div><div><small>Verified</small><b id="a2">0</b></div><div><small>Rejected</small><b id="a3">0</b></div><div><small>Rainfall (24h)</small><b id="a4">-</b></div></div>
-      <div class="adm" style="margin-top:.75rem">
-        <div class="pan" style="overflow:auto"><table><thead><tr><th>Barangay</th><th>Depth</th><th>Time</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div>
-        <div class="pan" id="dt">Select a report.</div>
+  <a href="#main" id="skip">Skip to content</a>
+  <div class="demo" id="demo" hidden>Demo mode. Sample reports are fictional and changes stay in this browser.</div>
+  <header>
+    <h1>Puerto Princesa Flood Map</h1>
+    <nav aria-label="Main">
+      <a href="#map">Map</a>
+      <a href="#report">Report flood<span id="queue-count"></span></a>
+      <a href="#stats">Statistics</a>
+      <a href="#advisories">Advisories</a>
+      <a href="#admin">CDRRMO admin <span id="admin-badge" class="badge" hidden></span></a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p>Enable JavaScript to use the flood map.</p></noscript>
+    <section id="v-map" aria-labelledby="map-title">
+      <h2 id="map-title">Verified flood reports</h2>
+      <div class="bar">
+        <label>Period<select id="per"><option value="day">Today</option><option value="week">Last 7 days</option><option value="month" selected>Last 30 days</option><option value="all">All time</option></select></label>
+        <label>Barangay<select id="brg"><option value="">All barangays</option></select></label>
+        <label>Depth<select id="dep"><option value="">All depths</option></select></label>
       </div>
-      <p><button id="lo">Log out</button></p>
-    </div>
-  </section>
-</main>
-<div id="toast" hidden></div>
+      <div class="map-shell">
+        <div id="map" role="region" aria-label="Map of verified flood reports"></div>
+        <a class="p map-action" href="#report">Report a flood</a>
+      </div>
+      <div class="lg" id="lg" aria-label="Map legend"></div>
+      <div class="kp">
+        <div><small>Verified reports</small><b id="k1">0</b></div>
+        <div><small>Barangays affected</small><b id="k2">0</b></div>
+        <div><small>Most reported barangay</small><b id="k3">—</b></div>
+      </div>
+      <details class="pan map-reports">
+        <summary id="map-list-heading">Reports in this view</summary>
+        <p id="map-list-empty" hidden>No reports match these filters.</p>
+        <ul id="map-list"></ul>
+        <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
+      </details>
+    </section>
 
-<script type="module" src="./js/app.js"></script>
+    <section id="v-report" aria-labelledby="report-title" hidden>
+      <h2 id="report-title">Report a flood</h2>
+      <p>If anyone is in immediate danger, call 911. Reports submitted here go to CDRRMO for review.</p>
+      <section id="queue-panel" class="pan" aria-labelledby="queue-title" hidden>
+        <h3 id="queue-title">Saved reports</h3>
+        <p id="queue-connection" role="status"></p>
+        <ul id="queue-list"></ul>
+        <button id="retry-queue" type="button">Retry saved reports</button>
+      </section>
+      <form id="f">
+        <p id="pin-help" class="muted">Tap the map, use your location, or enter latitude and longitude.</p>
+        <div id="pin" role="region" aria-label="Choose flood location" aria-describedby="pin-help"></div>
+        <div class="bar">
+          <button type="button" id="gps">Use my location</button>
+          <button type="button" id="map-center">Use map center</button>
+        </div>
+        <div class="field-pair">
+          <label>Latitude<input id="lat" type="number" step="any" inputmode="decimal" required></label>
+          <label>Longitude<input id="lng" type="number" step="any" inputmode="decimal" required></label>
+        </div>
+        <p id="pin-status" class="muted" role="status"></p>
+        <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
+        <label>Water depth<select id="fd" required></select></label>
+        <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. Avoid including faces or identifying details.</small></label>
+        <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3"></textarea></label>
+        <input class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div id="challenge-box" hidden><div id="turnstile"></div><p id="challenge-msg" class="muted" role="status">Connect to complete the security check.</p></div>
+        <div><button class="p" id="send-report" type="submit">Submit report</button></div>
+      </form>
+    </section>
+
+    <section id="v-stats" aria-labelledby="stats-title" hidden>
+      <h2 id="stats-title">Flood statistics</h2>
+      <div class="kp">
+        <div><small>Verification rate (all submissions)</small><b id="sv">n/a</b></div>
+        <div><small>Average time to verify</small><b id="st">n/a</b></div>
+      </div>
+      <div class="stats-grid">
+        <section class="pan"><h3>Verified floods per barangay (last 30 days)</h3><div id="sb"></div></section>
+        <section class="pan"><h3>Verified floods per month</h3><div id="sm"></div></section>
+        <section class="pan"><h3>Verified reports by water depth</h3><div id="sd"></div></section>
+      </div>
+    </section>
+
+    <section id="v-advisories" aria-labelledby="notices-title" hidden>
+      <h2 id="notices-title">Advisories</h2>
+      <div id="notices" class="notices" aria-live="polite"></div>
+    </section>
+
+    <section id="v-admin" aria-labelledby="admin-title" hidden>
+      <h2 id="admin-title">CDRRMO admin</h2>
+      <form id="lf" hidden>
+        <label id="le">Email<input id="lem" type="email" autocomplete="username"></label>
+        <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
+        <div><button class="p" type="submit">Log in</button></div>
+      </form>
+      <div id="ad" hidden>
+        <div class="kp">
+          <div><small>Pending</small><b id="a1">0</b></div>
+          <div><small>Verified</small><b id="a2">0</b></div>
+          <div><small>Rejected</small><b id="a3">0</b></div>
+          <div><small>Rainfall (24h, model estimate)</small><b id="a4">n/a</b><small>Open-Meteo</small></div>
+        </div>
+        <div class="bar admin-actions">
+          <button id="new-reports" type="button" class="p" hidden></button>
+          <button id="refresh-reports" type="button">Refresh reports</button>
+          <button id="export-csv" type="button">Export filtered CSV</button>
+          <button id="lo" type="button">Log out</button>
+          <small id="realtime-status" role="status" class="muted"></small>
+        </div>
+        <form id="filter-form" class="bar filters">
+          <label>Status<select id="filter-status"><option value="">All statuses</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
+          <label>Barangay<select id="filter-barangay"><option value="">All barangays</option></select></label>
+          <label>From date<input type="date" id="filter-from"></label>
+          <label>Through date<input type="date" id="filter-to"></label>
+          <button type="submit">Apply filters</button>
+        </form>
+        <div class="bar">
+          <button id="bulk-verify" type="button" disabled>Verify selected</button>
+          <button id="bulk-reject" type="button" disabled>Reject selected</button>
+          <small id="selection-count" aria-live="polite" class="muted">0 selected</small>
+        </div>
+        <div class="adm">
+          <div class="pan">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Flood reports table">
+              <table>
+                <thead><tr><th scope="col"><input id="all-reports" type="checkbox" aria-label="Select all pending reports on this page"></th><th scope="col">Barangay</th><th scope="col">Depth</th><th scope="col">Time (Manila)</th><th scope="col">Status</th></tr></thead>
+                <tbody id="tb"></tbody>
+              </table>
+            </div>
+            <div class="bar pagination">
+              <button id="previous-page" type="button" disabled>Previous</button>
+              <small id="page-info" aria-live="polite">0 reports</small>
+              <button id="next-page" type="button" disabled>Next</button>
+            </div>
+          </div>
+          <div id="dt" class="pan" role="region" aria-label="Report details"></div>
+        </div>
+        <dialog id="reject-dialog" aria-labelledby="reject-title">
+          <h3 id="reject-title">Reject reports</h3>
+          <form id="reject-form">
+            <label>Reject reason<textarea id="reject-reason" rows="3" maxlength="500" required></textarea></label>
+            <div class="bar">
+              <button class="p" type="submit">Confirm rejection</button>
+              <button id="reject-cancel" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+        <section class="advisory-admin" aria-labelledby="manage-title">
+          <h3 id="manage-title">Manage advisories</h3>
+          <div class="adm">
+            <div id="admin-notices" class="notices"></div>
+            <form id="advisory-form" class="pan">
+              <label>Title<input id="at" required minlength="3" maxlength="120"></label>
+              <label>Message<textarea id="ab" required minlength="3" maxlength="3000" rows="4"></textarea></label>
+              <label>Severity<select id="as"><option value="info">Information</option><option value="watch">Watch</option><option value="warning">Warning</option></select></label>
+              <label>Expires (Manila time)<input id="ae" type="datetime-local" required></label>
+              <div class="bar">
+                <button id="advisory-save" class="p" type="submit">Publish advisory</button>
+                <button id="advisory-cancel" type="button" hidden>Cancel edit</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="v-privacy" class="prose" aria-labelledby="privacy-title" hidden>
+      <h2 id="privacy-title">Privacy notice</h2>
+      <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
+      <p>CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.</p>
+      <p>In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
+      <p>Offline drafts and demo data stay in this browser. Manage drafts on the Report flood page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
+    </section>
+  </main>
+  <footer><a href="#privacy">Privacy notice</a></footer>
+  <div id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
