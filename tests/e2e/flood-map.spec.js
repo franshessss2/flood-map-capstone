@@ -1,0 +1,218 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+const geolocation = { latitude: 9.77807129, longitude: 118.76037558 };
+const barangay = "San Manuel";
+
+test.use({ geolocation, permissions: ["geolocation"] });
+
+test.beforeEach(async ({ context }) => {
+  // Keep the acceptance suite independent of public tile and weather quotas.
+  await context.route("https://tile.openstreetmap.org/**", route => route.fulfill({
+    contentType: "image/svg+xml",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'
+  }));
+  await context.route("https://api.open-meteo.com/**", route => route.abort());
+});
+
+async function openReportForm(page) {
+  await page.locator("nav a[href='#report']").click();
+  await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue(barangay);
+}
+
+async function openAdmin(page) {
+  await page.locator("nav a[href='#admin']").click();
+  await page.locator("#lpw").fill("cdrrmo-demo");
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.locator("#ad")).toBeVisible();
+}
+
+test("a demo report stays pending until admin verification and appears on the map", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const note = 'Playwright report with <strong>literal markup</strong>';
+
+  await page.goto("/");
+  await expect(page.locator("#demo")).toBeVisible();
+  await page.locator("#per").selectOption("all");
+  await expect(page.locator("#k1")).toHaveText(/[1-9]\d*/);
+  const initial = Number(await page.locator("#k1").innerText());
+
+  await openReportForm(page);
+  await page.locator("#fd").selectOption("waist");
+  await page.locator("#fn").fill(note);
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(page.locator("#k1")).toHaveText(String(initial));
+
+  await openAdmin(page);
+  const pending = page.locator("#tb tr").filter({ hasText: barangay }).filter({ hasText: "pending" }).first();
+  await expect(pending).toBeVisible();
+  await pending.getByRole("button").first().click();
+  await expect(page.locator("#dt")).toContainText(note);
+  await page.locator("#dt").getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(page.locator("#toast")).toContainText(/verified/i);
+  await expect(page.locator("#a4")).toHaveText("n/a");
+
+  await page.locator("nav a[href='#map']").click();
+  await expect(page.locator("#k1")).toHaveText(String(initial + 1));
+  await page.locator("#map-list-heading").click();
+  await page.locator("#map-list").getByRole("button", { name: /^San Manuel · Waist · / }).first().click();
+  await expect(page.locator("#map .leaflet-popup-content")).toContainText(note);
+  await expect(page.locator("#map .leaflet-popup-content p strong")).toHaveCount(0);
+  await expect(page.locator('#map [aria-label="Flood report in San Manuel"]').first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("an administrator publishes, edits and deletes a demo advisory", async ({ page }) => {
+  await page.goto("/");
+  await openAdmin(page);
+  const title = "High water advisory";
+  const changed = "Updated message for residents";
+  const tomorrowManila = new Date(Date.now() + 32 * 3_600_000).toISOString().slice(0, 16);
+  await page.locator("#at").fill(title);
+  await page.locator("#ab").fill("Avoid flooded roads while water levels are high.");
+  await page.locator("#as").selectOption("warning");
+  await page.locator("#ae").fill(tomorrowManila);
+  await page.getByRole("button", { name: "Publish advisory" }).click();
+  await expect(page.locator("#admin-notices").getByRole("heading", { name: title })).toBeVisible();
+
+  await page.locator("nav a[href='#advisories']").click();
+  await expect(page.locator("#notices").getByRole("heading", { name: title })).toBeVisible();
+  await page.locator("nav a[href='#admin']").click();
+  await page.locator("#admin-notices").getByRole("button", { name: "Edit" }).click();
+  await page.locator("#ab").fill(changed);
+  await page.getByRole("button", { name: "Save advisory" }).click();
+  await expect(page.locator("#admin-notices")).toContainText(changed);
+  await page.locator("nav a[href='#advisories']").click();
+  await expect(page.locator("#notices")).toContainText(changed);
+
+  await page.locator("nav a[href='#admin']").click();
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#admin-notices").getByRole("button", { name: "Delete" }).click();
+  await page.locator("nav a[href='#advisories']").click();
+  await expect(page.locator("#notices")).toContainText("No active advisories");
+});
+
+test("offline app reload keeps the draft and reconnecting sends it once", async ({ page, context }) => {
+  await page.goto("/");
+  await expect(page.locator("#demo")).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await openReportForm(page);
+  await context.setOffline(true);
+  await expect(page.locator("#queue-connection")).toContainText("Offline");
+  await page.locator("#fd").selectOption("chest");
+  await page.locator("#fn").fill("Queued during the browser offline test");
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#queue-count")).toHaveText("(1)");
+
+  await page.reload();
+  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#queue-count")).toHaveText("(1)");
+  await context.setOffline(false);
+  await expect(page.locator("#queue-count")).toHaveText("");
+  await expect(page.locator("#toast")).toContainText("Report sent");
+
+  await openAdmin(page);
+  const queued = page.locator("#tb tr").filter({ hasText: barangay })
+    .filter({ hasText: "Chest or higher" }).filter({ hasText: "pending" });
+  await expect(queued).toHaveCount(1);
+  await queued.getByRole("button", { name: barangay }).click();
+  await expect(page.locator("#dt")).toContainText("Queued during the browser offline test");
+});
+
+test("admin bulk rejection preserves review details and exports only filtered rows", async ({ page }) => {
+  const reason = "Test inspection confirmed the roads were clear.";
+  await page.goto("/");
+  await openAdmin(page);
+  await page.locator("#filter-status").selectOption("pending");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  const pending = page.locator("#tb tr").filter({ hasText: "pending" });
+  await expect(pending.first()).toBeVisible();
+  const filtered = await pending.count();
+  expect(filtered).toBeGreaterThan(1);
+  await page.locator("#all-reports").check();
+  await page.getByRole("button", { name: "Reject selected" }).click();
+  await page.locator("#reject-reason").fill(reason);
+  await page.getByRole("button", { name: "Confirm rejection" }).click();
+  await expect(page.locator("#tb")).toContainText("No reports match these filters");
+
+  await page.locator("#filter-status").selectOption("rejected");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  const rejected = page.locator("#tb tr").filter({ hasText: "rejected" });
+  await expect(rejected).toHaveCount(filtered);
+  await rejected.first().getByRole("button").click();
+  await expect(page.locator("#dt")).toContainText("Demo admin");
+  await expect(page.locator("#dt")).toContainText(reason);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export filtered CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("flood-reports.csv");
+  const csv = await readFile(await file.path(), "utf8");
+  expect(csv.trim().split(/\r?\n/)).toHaveLength(filtered + 1);
+  expect(csv).toContain('"reviewed_by","reject_reason"');
+  expect(csv).toContain(reason);
+  expect(csv).not.toMatch(/","(?:pending|verified)","/);
+});
+
+test("a new demo report updates the admin badge in a second browser tab", async ({ page, context }) => {
+  await page.goto("/");
+  await openAdmin(page);
+  await expect(page.locator("#filter-status")).toBeFocused();
+  const resident = await context.newPage();
+  await resident.goto("/");
+  await openReportForm(resident);
+  await resident.locator("#fd").selectOption("knee");
+  await resident.locator("#fn").fill("Submitted from the resident tab");
+  await resident.getByRole("button", { name: "Submit report" }).click();
+  await expect(resident.locator("#toast")).toContainText("Report sent");
+  await expect(page.locator("#admin-badge")).toHaveText("1");
+  await page.getByRole("button", { name: "1 new report", exact: true }).click();
+  await expect(page.locator("#admin-badge")).toBeHidden();
+  await page.locator("#tb tr").filter({ hasText: barangay }).first().getByRole("button").click();
+  await expect(page.locator("#dt")).toContainText("Submitted from the resident tab");
+});
+
+test("mobile dark mode has a keyboard skip link, visible focus and readable primary action", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect(page.locator("#demo")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main")).toBeFocused();
+  const contrast = await page.getByRole("link", { name: "Report a flood", exact: true }).evaluate(link => {
+    function luminance(rgb) {
+      return rgb.match(/\d+/g).slice(0, 3).reduce((sum, channel, index) => {
+        const component = Number(channel) / 255;
+        const linear = component <= 0.04045 ? component / 12.92 : ((component + 0.055) / 1.055) ** 2.4;
+        return sum + [0.2126, 0.7152, 0.0722][index] * linear;
+      }, 0);
+    }
+    const { color, backgroundColor } = getComputedStyle(link);
+    const levels = [luminance(color), luminance(backgroundColor)].sort((a, b) => b - a);
+    return (levels[0] + 0.05) / (levels[1] + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test("local preview serves the strict CSP header and required PWA assets", async ({ request }) => {
+  const page = await request.get("/");
+  expect(page.ok()).toBeTruthy();
+  const csp = page.headers()["content-security-policy"];
+  expect(csp).toContain("default-src 'none'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).not.toMatch(/unsafe-inline|unsafe-eval/);
+  expect((await request.get("/.git/config")).status()).toBe(404);
+  expect((await request.get("/.env.example")).status()).toBe(404);
+  const manifest = await (await request.get("/manifest.webmanifest")).json();
+  expect(manifest.display).toBe("standalone");
+  const icons = await Promise.all(manifest.icons.map(icon => request.get(icon.src)));
+  expect(icons.every(icon => icon.ok() && icon.headers()["content-type"] === "image/png")).toBeTruthy();
+});

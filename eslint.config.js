@@ -1,0 +1,23 @@
+import js from "@eslint/js";
+import globals from "globals";
+
+export default [
+  { ignores: ["vendor/**", "playwright-report/**", "test-results/**", "coverage/**"] },
+  js.configs.recommended,
+  {
+    files: ["js/**/*.js"],
+    languageOptions: { globals: { ...globals.browser, L: "readonly" } }
+  },
+  {
+    files: ["sw.js", "service-worker.js"],
+    languageOptions: { globals: globals.serviceworker }
+  },
+  {
+    files: ["scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
+    languageOptions: { globals: globals.node }
+  },
+  {
+    files: ["tests/e2e/**/*.js"],
+    languageOptions: { globals: globals.browser }
+  }
+];
