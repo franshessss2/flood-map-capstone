@@ -2,6 +2,7 @@ import { API } from "./api.js";
 import { $, button, fmt, node, toast } from "./dom.js";
 
 const severities = { info: "Information", watch: "Watch", warning: "Warning" };
+const severityMarks = { info: "ℹ", watch: "▲", warning: "!" };
 let editing = null;
 let request = 0;
 let expiryTimer;
@@ -10,6 +11,9 @@ function notice(row) {
   const article = node("article", null, "notice pan");
   const severity = Object.hasOwn(severities, row.severity) ? row.severity : "info";
   const label = node("span", severities[severity], "tag severity-" + severity);
+  const mark = node("span", severityMarks[severity], "status-mark");
+  mark.setAttribute("aria-hidden", "true");
+  label.prepend(mark);
   const body = node("p", row.body, "notice-body");
   body.dataset.noTranslate = "";
   const expiry = node("small", "Expires " + fmt(row.expires_at) + " (Manila time)", "muted");
