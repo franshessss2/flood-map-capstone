@@ -27,6 +27,7 @@
         <p id="organization-name" class="organization-name" hidden></p>
         <h1>Puerto Princesa Flood Map</h1>
         <p class="site-subtitle">Flood reporting and flood-prone area map</p>
+        <time id="print-date" class="print-date"></time>
       </div>
       <p id="portal-status" class="portal-status" role="status">Capstone prototype. Not an official CDRRMO channel.</p>
     </div>
@@ -176,7 +177,10 @@
     </section>
 
     <section id="v-stats" aria-labelledby="stats-title" hidden>
-      <h2 id="stats-title">Flood statistics</h2>
+      <div class="page-heading">
+        <h2 id="stats-title">Flood statistics</h2>
+        <button id="print-stats" type="button">Print this page</button>
+      </div>
       <div class="kp">
         <div><small>Verification rate (all submissions)</small><b id="sv" class="skeleton">Loading</b></div>
         <div><small>Average time to verify</small><b id="st" class="skeleton">Loading</b></div>
@@ -186,9 +190,9 @@
         <button id="retry-stats" type="button">Retry statistics</button>
       </div>
       <div class="stats-grid" id="stats-grid" aria-busy="true">
-        <section class="pan"><h3>Verified floods per barangay (last 30 days)</h3><div id="sb" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
-        <section class="pan"><h3>Verified floods per month</h3><div id="sm" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
-        <section class="pan"><h3>Verified reports by water depth</h3><div id="sd" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
+        <section class="pan"><h3>Verified floods per barangay (last 30 days)</h3><p class="chart-axis">Verified reports (count)</p><div id="sb" class="chart-bars"><p class="skeleton">Loading chart</p></div><p id="sb-takeaway" class="chart-takeaway" role="status"></p></section>
+        <section class="pan"><h3>Verified floods per month</h3><p class="chart-axis">Verified reports (count)</p><div id="sm" class="chart-bars"><p class="skeleton">Loading chart</p></div><p id="sm-takeaway" class="chart-takeaway" role="status"></p></section>
+        <section class="pan"><h3>Verified reports by water depth</h3><p class="chart-axis">Verified reports (count)</p><div id="sd" class="chart-bars"><p class="skeleton">Loading chart</p></div><p id="sd-takeaway" class="chart-takeaway" role="status"></p></section>
       </div>
     </section>
 

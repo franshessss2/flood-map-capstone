@@ -95,10 +95,19 @@ button.p:hover, a.p:hover { filter: brightness(1.12); }
 .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .br { display: grid; grid-template-columns: minmax(96px, 10rem) minmax(32px, 1fr) 40px; align-items: center; gap: 8px; margin: 6px 0; }
 .br span { overflow-wrap: anywhere; }
-.br i { display: block; height: 18px; border-radius: 3px; background: var(--primary); }
 .br b { text-align: right; }
-.br meter { width: 100%; accent-color: var(--primary); }
-.br meter::-webkit-meter-optimum-value { background: var(--primary); }
+.chart-bars { display: grid; gap: 5px; }
+.chart-axis { margin: 0 0 8px; color: var(--ink-muted); font-size: var(--text-sm); }
+.chart-track { display: block; height: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-soft); }
+.chart-fill { display: block; height: 100%; min-width: 0; background: var(--primary); }
+#sd .br[data-depth="ankle"] .chart-fill { background: var(--depth-ankle); }
+#sd .br[data-depth="knee"] .chart-fill { background: var(--depth-knee); }
+#sd .br[data-depth="waist"] .chart-fill { background: var(--depth-waist); }
+#sd .br[data-depth="chest"] .chart-fill { background: var(--depth-chest); }
+.chart-takeaway { min-height: 1.5em; margin: 12px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-weight: 700; }
+.page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.page-heading h2 { margin-block: 4px 14px; }
+.print-date { display: none; }
 .prose { max-width: 46rem; }
 footer { max-width: 1100px; margin: 0 auto; padding: 16px 16px 32px; }
 footer a { color: var(--primary); }
@@ -259,4 +268,21 @@ dialog::backdrop { background: var(--overlay); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+@page { margin: 16mm; }
+@media print {
+  body, main { max-width: none; margin: 0; padding: 0; background: white; color: black; font-family: Arial, sans-serif; }
+  #skip, #demo, .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
+  header { position: static; display: block; padding: 0 0 10px; border-bottom: 1px solid black; background: white; box-shadow: none; }
+  .identity { display: block; }
+  .site-header h1 { color: black; }
+  .site-subtitle, .portal-status { display: none; }
+  .print-date { display: block; margin-top: 4px; color: black; }
+  footer { margin-top: 16px; padding: 8px 0 0; border-top: 1px solid black; background: white; color: black; }
+  #last-updated { margin: 0; color: black; }
+  .kp > div, .pan, .queue-summary { border-color: black; background: white; color: black; box-shadow: none; }
+  .stats-grid, .stats-grid > section, .chart-bars, .kp > div { break-inside: avoid; page-break-inside: avoid; }
+  .chart-fill { background: black !important; }
+  .chart-takeaway, .chart-axis, small, .muted { color: black; }
+  .skeleton { background: white; color: black !important; }
 }

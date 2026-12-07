@@ -79,6 +79,10 @@
     --danger-surface: #462a2a;
     --info: #a8dce9;
     --info-surface: #223a43;
+    --depth-ankle: #f4c36d;
+    --depth-knee: #69c4d0;
+    --depth-waist: #ff9a62;
+    --depth-chest: #ff8292;
     --overlay: rgb(0 0 0 / 78%);
     --shadow-card: 0 2px 12px rgb(0 0 0 / 25%);
     --shadow-raised: 0 12px 32px rgb(0 0 0 / 45%);

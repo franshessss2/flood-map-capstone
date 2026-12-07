@@ -348,6 +348,35 @@ test("the map screen orders its advisory, rainfall, filters, map and KPIs", asyn
   await expect(page.locator("#map-list-heading")).toBeFocused();
 });
 
+test("statistics charts expose values, names, axes and data-based takeaways", async ({ page }) => {
+  await page.goto("/#stats");
+  await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator(".chart-axis")).toHaveCount(3);
+  for (const selector of ["#sb", "#sm", "#sd"]) {
+    const chart = page.locator(selector);
+    await expect(chart.locator(".br").first()).toHaveAttribute("aria-label", /\d+ reports?/);
+    await expect(chart.locator(".br b").first()).toHaveText(/\d+/);
+  }
+  for (const selector of ["#sb-takeaway", "#sm-takeaway", "#sd-takeaway"]) {
+    await expect(page.locator(selector)).not.toBeEmpty();
+  }
+  await expect(page.locator("#sd .br[data-depth] .chart-fill")).toHaveCount(4);
+});
+
+test("statistics print action uses the browser print dialog and print layout keeps date and update line", async ({ page }) => {
+  await page.goto("/#stats");
+  await page.evaluate(() => { window.__printCalls = 0; window.print = () => window.__printCalls++; });
+  await page.getByRole("button", { name: "Print this page" }).click();
+  expect(await page.evaluate(() => window.__printCalls)).toBe(1);
+  await expect(page.locator("#print-date")).toContainText("Printed");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("nav")).toHaveCSS("display", "none");
+  await expect(page.locator("#print-stats")).toHaveCSS("display", "none");
+  await expect(page.locator("#print-date")).toHaveCSS("display", "block");
+  await expect(page.locator("#last-updated")).toBeVisible();
+  await expect(page.locator("#stats-grid > section").first()).toHaveCSS("break-inside", "avoid");
+});
+
 test("zero results show the requested clear-filters action", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("ppfm", "[]");

@@ -60,6 +60,14 @@ $("#clear-map-filters").onclick = () => {
   void drawMap();
 };
 $("#retry-stats").onclick = () => void drawStats();
+$("#print-stats").onclick = () => {
+  const now = new Date();
+  $("#print-date").dateTime = now.toISOString();
+  $("#print-date").textContent = "Printed " + new Intl.DateTimeFormat("en-PH", {
+    dateStyle: "long", timeZone: "Asia/Manila"
+  }).format(now);
+  window.print();
+};
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
 $("#skip-map").onclick = event => {
   event.preventDefault();

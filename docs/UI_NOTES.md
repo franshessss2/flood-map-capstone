@@ -33,6 +33,10 @@ The contrast unit tests read light and dark values from the CSS token blocks and
 
 The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. Hosted Storage access is still covered by staging case STG-03.
 
+## Statistics and print
+
+Bars now show their count next to each named row, chart axes state that the values are report counts, and a short highest-value sentence is derived from the existing chart data. The depth chart uses the shared CSS palette; dark mode gets a brighter depth palette so each bar remains distinguishable from its track. `tests/unit/theme.test.js` computes all eight light/dark depth-to-track ratios and requires at least 3:1. Printing calls the browser's native print dialog and uses print media styles; browser verification used Playwright emulation, not a physical printer.
+
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.

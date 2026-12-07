@@ -32,6 +32,8 @@ const textPairs = [
   ["danger", "danger-surface"], ["info", "info-surface"]
 ];
 
+const depthChartPairs = ["depth-ankle", "depth-knee", "depth-waist", "depth-chest"];
+
 for (const [theme, block] of [["light", lightBlock], ["dark", darkBlock]]) {
   const palette = theme === "light" ? tokens(block) : { ...tokens(lightBlock), ...tokens(block) };
   test(`${theme} text token pairs meet WCAG AA contrast`, () => {
@@ -44,6 +46,12 @@ for (const [theme, block] of [["light", lightBlock], ["dark", darkBlock]]) {
     for (const foreground of ["focus", "line"]) {
       const ratio = contrast(palette[`--${foreground}`], palette["--surface-raised"]);
       assert.ok(ratio >= 3, `${foreground} on surface-raised is ${ratio.toFixed(2)}:1`);
+    }
+  });
+  test(`${theme} depth chart colors meet non-text contrast`, () => {
+    for (const token of depthChartPairs) {
+      const ratio = contrast(palette[`--${token}`], palette["--surface-soft"]);
+      assert.ok(ratio >= 3, `${token} on surface-soft is ${ratio.toFixed(2)}:1`);
     }
   });
 }
