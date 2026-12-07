@@ -2,10 +2,10 @@
 
 ## Production setup
 
-1. Create a Supabase project and take a database backup if upgrading the original app. Apply [schema.sql](../schema.sql), then the sourced [city-boundary.sql](city-boundary.sql) using an owner connection. The boundary script is large, so use the project's direct or session-pooler PostgreSQL connection with `psql` and stop on an error.
+1. Create a Supabase project and take a database backup if upgrading the original app. Apply [schema.sql](../schema.sql), then the sourced [city-boundary.sql](city-boundary.sql), then [aggregation.sql](aggregation.sql) using an owner connection. The boundary script is large, so use the project's direct or session-pooler PostgreSQL connection with `psql` and stop on an error. The aggregation functions provide citywide flood-prone cells and statistics without downloading full report history to the browser.
 
    ```sh
-   psql "$FLOOD_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql -f supabase/city-boundary.sql
+   psql "$FLOOD_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql -f supabase/city-boundary.sql -f supabase/aggregation.sql
    ```
 
 2. In Supabase Auth settings, turn off new user signups. Create each CDRRMO user's account in Authentication → Users and copy its UUID into the allowlist. New accounts have no moderation access until this row exists.
@@ -35,7 +35,7 @@
 
 ## Intake and media
 
-- Hosted Edge intake uses Cloudflare's Siteverify API with the frontend hostname and action `submit_report`. It allows five attempts per trusted IP in a fixed 15-minute window, shared atomically across isolates. The database stores a keyed hash and drops old counters during later traffic. Turnstile sees the IP at verification. A token is single use and expires in five minutes. [Turnstile token verification](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
+- Hosted Edge intake uses Cloudflare's Siteverify API with the frontend hostname and action `submit_report`. It allows five attempts per trusted IP in a fixed 15-minute window, shared atomically across isolates. The function derives the counter key with HMAC-SHA-256 and the `IP_HASH_KEY` Edge secret. When upgrading, set `IP_HASH_KEY` to the former `REPORT_IP_HASH_SECRET` value to preserve current counters. The application database stores the keyed hash and window, and the function does not log the raw IP. Turnstile receives the address for verification. A token is single use and expires in five minutes. [Turnstile token verification](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/).
 - A stable submission UUID allows safe retries when the original server response was lost. A second report in the same approximately 100 m cell with the same depth within 15 minutes is blocked. Queued reports use the server receipt time for review and mapping.
 - The browser resizes and re-encodes photos, then sends an optional JPEG data URL to the Edge Function. The server validates file bytes, bounds size and decode memory, and writes only newly encoded JPEG pixels to a private Storage object. The bucket limit is 500,000 bytes and the dimension limit is 800 pixels along either axis. RLS permits temporary links or authorized downloads for verified photos and lets allowlisted admins review pending media. [Storage access control](https://supabase.com/docs/guides/storage/security/access-control), [Private Storage downloads](https://supabase.com/docs/guides/storage/serving/downloads), [jpeg-js v0.4.4](https://github.com/jpeg-js/jpeg-js/releases/tag/v0.4.4).
 - Demo mode saves local data. The direct PostgREST mode exists for an isolated development Supabase project. Applying [dev-enable-direct-intake.sql](dev-enable-direct-intake.sql) grants anonymous insertion of the ID, barangay, coordinates, depth and note only. Those inserts go to pending and still use location and duplicate checks. Direct mode skips Turnstile, IP throttling, Edge idempotency and photo intake. Rerun [schema.sql](../schema.sql) to revoke the direct route before exposing the project publicly.
@@ -59,9 +59,25 @@ where o.bucket_id = 'report-photos' and r.id is null
   and o.created_at < now() - interval '1 day';
 ```
 
+## Verify hosted IP limits from two networks (STG-02)
+
+Run this only against the isolated staging project. The boundary check, submit function and `IP_HASH_KEY` must be installed, and the test origin must be in `APP_ORIGINS`.
+
+1. Use two distinct public egress networks, such as office Wi-Fi and a phone hotspot. Wait for a fresh 15-minute window with no staging submissions from either network. Use the default Supabase project hostname and the same endpoint, public publishable key and allowed origin on both networks.
+2. From network A, run the command below six times within the same window. These location-free, intentionally incomplete requests reach the rate counter but create no reports. Requests one through five should return HTTP 400 with `invalid_report`. The sixth should return HTTP 429 with `rate_limited` and a positive `Retry-After` header.
+
+   ```sh
+   curl -si "$STAGING_EDGE_URL" -H "origin: $STAGING_APP_ORIGIN" \
+     -H "apikey: $STAGING_SUPABASE_KEY" -H 'content-type: application/json' --data '{}'
+   ```
+
+3. While A is blocked, run the same command once from network B. Expect HTTP 400 with `invalid_report`. If both are blocked, inspect whether the networks share a proxy or egress address. If the first request returns `invalid_client_ip`, ask the project operator to verify ingress before enabling submissions.
+4. Save the timestamp, project ref, network labels, six status codes from A, and the B status. Include the sixth response's `Retry-After` and error code, with headers and any network identifiers redacted outside the authorized team. This check remains pending until the staging operator captures the evidence.
+
 ## Assumptions and limitations
 
-- Hosted intake relies on the project's default Cloudflare-proxied Supabase endpoint supplying a valid `cf-connecting-ip` and overwriting client-supplied values. The function fails closed if the header is missing or malformed. Confirm header behavior and throttling from at least two controlled networks during rollout, before publishing the app. Self-hosted Supabase requires a trusted ingress that strips and sets this header and prevents direct access. Application rate limiting applies inside the Edge Function, so traffic still reaches the invocation quota. [Cloudflare request headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip), [Supabase community discussion on managed Edge ingress](https://github.com/orgs/supabase/discussions/52040).
+- Cloudflare documents `cf-connecting-ip` as the single address sent from its edge to the origin. It documents exceptions for Worker and proxy paths. Supabase documents its managed Edge gateway and lists this header in API Gateway logs. It does not give an overwrite guarantee covering every hosted ingress path. The default project endpoint is assumed to enforce the trusted Cloudflare hop until staging verifies it. A self-hosted ingress must strip and set this header and block direct access to the function. [Cloudflare request headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip), [Supabase Edge architecture](https://supabase.com/docs/guides/functions/architecture), [Supabase log field reference](https://supabase.com/docs/guides/observability/log-field-reference#captured-http-headers).
+- The function reads `cf-connecting-ip` only. It accepts one trimmed IPv4 or IPv6 literal, normalizes IPv6, and rejects missing values, lists, ports, and zone identifiers with HTTP 400 `invalid_client_ip`. Cloudflare specifies no trusted hop within a list for this header. The application ignores other forwarding headers. Supabase may log the raw header in its managed gateway logs. Traffic still reaches the Edge invocation quota. [Deno Node net API](https://docs.deno.com/api/node/net/), [Cloudflare header format](https://developers.cloudflare.com/fundamentals/reference/http-headers/#x-forwarded-for).
 - The published deployment requires the supplied PostGIS boundary migration for exact source polygon enforcement. The base schema alone applies an outward-rounded rectangle to new pending reports, which can include water or neighboring areas. The boundary is dated and barangay detection remains advisory to reviewers.
 - Alerts use Resend email. Free pricing at review was 3,000 transactional emails per month and 100 per day, with a verified sending domain for normal deliveries. Resend idempotency suppresses duplicates within the alert window. Database webhooks are asynchronous and the app does not implement a persistent alert retry schedule. Monitor webhook results and the pending dashboard. SMS is optional and omitted. Twilio's free option is a trial with usage restrictions. [Resend pricing](https://resend.com/pricing), [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys), [Twilio trial](https://www.twilio.com/docs/usage/tutorials/how-to-use-your-free-trial-account).
 - Hosted account configuration, actual provider delivery, Cloudflare ingress behavior, and hosted third-party quotas require a deployment with project credentials. Supabase's free project includes 500 MB of database space, 1 GB of file storage and inactivity pausing at the time of review. [Supabase pricing](https://supabase.com/pricing).

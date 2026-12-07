@@ -1,4 +1,4 @@
-import { BRGY, CFG, D } from "./config.js";
+import { BRGY, CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, fmt, node, options } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
@@ -154,7 +154,9 @@ export async function drawMap() {
   }));
   try {
     mainMap.invalidateSize();
-    const history = await API.listPublic();
+    const bounds = mainMap.getBounds();
+    const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
+    const [history, prone] = await Promise.all([API.listPublic(live ? view : undefined), API.proneCells()]);
     const names = await barangayNames(history.map(row => row.barangay));
     if (request !== sequence) return;
     const depth = $("#dep").value;
@@ -165,7 +167,7 @@ export async function drawMap() {
 
     zones.clearLayers();
     const zoneColor = getComputedStyle(document.documentElement).getPropertyValue("--danger").trim();
-    floodProneCells(history).forEach(cell => {
+    (prone ?? floodProneCells(history)).forEach(cell => {
       const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
       L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
         .bindTooltip(info).addTo(zones);
@@ -201,3 +203,9 @@ export async function drawMap() {
 }
 
 mainMap.on("zoomend", renderMarkers);
+let viewportTimer;
+mainMap.on("moveend", () => {
+  if (!live || $("#v-map").hidden) return;
+  clearTimeout(viewportTimer);
+  viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
+});

@@ -1,7 +1,7 @@
 import { CFG } from "./js/config.js";
 
 const scope = new URL(self.registration.scope);
-const version = "v2";
+const version = "v3";
 const prefix = `ppfm:${scope.pathname}:`;
 const shellCache = `${prefix}shell-${version}`;
 const dataCache = `${prefix}data-${version}`;
@@ -23,6 +23,8 @@ const shell = new Set([
 const dataTTL = new Map([
   ["/rest/v1/advisories", 15 * 60 * 1000],
   ["/rest/v1/reports", 60 * 60 * 1000],
+  ["/rest/v1/rpc/prone_cells", 60 * 60 * 1000],
+  ["/rest/v1/rpc/public_stats", 60 * 60 * 1000],
   ["/rest/v1/rpc/report_metrics", 60 * 60 * 1000]
 ]);
 const service = CFG.SUPABASE_URL ? new URL(CFG.SUPABASE_URL) : null;

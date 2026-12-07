@@ -1,5 +1,5 @@
-import { isIP } from "node:net";
 import {
+  clientIp,
   digest,
   handleError,
   HttpError,
@@ -55,15 +55,6 @@ function parseReport(value: unknown) {
   };
 }
 
-function clientIp(request: Request) {
-  const rawIp = request.headers.get("cf-connecting-ip")?.trim();
-  const family = rawIp ? isIP(rawIp) : 0;
-  if (!rawIp || !family) {
-    throw new HttpError(503, "unavailable", "The reporting gateway is temporarily unavailable.");
-  }
-  return family === 6 ? new URL(`http://[${rawIp}]`).hostname.slice(1, -1) : rawIp;
-}
-
 async function verifyTurnstile(token: unknown, ip: string, hostname: string) {
   if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
     throw new HttpError(400, "challenge_required", "Complete the verification challenge.");
@@ -116,7 +107,7 @@ Deno.serve(async (request) => {
     }
 
     const ip = clientIp(request);
-    const rateKey = await digest(ip, requireEnv("REPORT_IP_HASH_SECRET"));
+    const rateKey = await digest(ip, requireEnv("IP_HASH_KEY"));
     const wait = await rpc<number>("take_report_attempt", { hash: rateKey });
     if (!Number.isInteger(wait) || wait < 0) throw new Error("Invalid database rate limit response");
     if (wait > 0) {

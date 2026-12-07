@@ -1,5 +1,6 @@
 import { CFG, D, live } from "./config.js";
 import { loadScript } from "./dom.js";
+import { cutoff, floodProneCells, groupCount } from "./domain.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
 const publicFields = "id,barangay,lat,lng,depth,note,photo_path,status,created_at,reviewed_at";
@@ -109,10 +110,37 @@ export function seedDemo() {
 }
 
 export const API = {
-  async listPublic() {
-    if (!live) return localRead("ppfm").filter(row => row.status === "verified");
+  async listPublic(bounds) {
+    if (!live) return localRead("ppfm").filter(row => row.status === "verified" && (!bounds ||
+      (row.lat >= bounds.south && row.lat <= bounds.north && row.lng >= bounds.west && row.lng <= bounds.east)));
     const params = { select: publicFields, status: "eq.verified", order: "created_at.desc,id.desc" };
+    if (bounds) {
+      params.and = `(lat.gte.${bounds.south},lat.lte.${bounds.north},lng.gte.${bounds.west},lng.lte.${bounds.east})`;
+    }
     return publicRows("reports", params);
+  },
+
+  async proneCells() {
+    if (!live) return floodProneCells(localRead("ppfm"));
+    const params = new URLSearchParams({
+      min_reports: String(CFG.PRONE_MIN), days: String(CFG.PRONE_DAYS), cell_size: String(CFG.CELL)
+    });
+    return request("/rest/v1/rpc/prone_cells?" + params, {}, true).then(response => response.json());
+  },
+
+  async publicStats() {
+    if (!live) {
+      const rows = localRead("ppfm").filter(row => row.status === "verified");
+      const recent = rows.filter(row => Date.parse(row.created_at) >= cutoff("month"));
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" });
+      const dayKey = value => day.format(new Date(value));
+      return {
+        by_barangay: groupCount(recent, row => row.barangay).sort(([a], [b]) => a.localeCompare(b)),
+        by_depth: groupCount(rows, row => row.depth).sort(([a], [b]) => a.localeCompare(b)),
+        by_day: groupCount(rows, row => dayKey(row.created_at)).sort(([a], [b]) => a.localeCompare(b))
+      };
+    }
+    return request("/rest/v1/rpc/public_stats", {}, true).then(response => response.json());
   },
 
   async add(report, token) {
