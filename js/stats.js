@@ -10,40 +10,93 @@ function bars(selector, values) {
     container.replaceChildren(node("p", "No verified reports yet.", "muted"));
     return;
   }
-  container.replaceChildren(...values.map(([label, count]) => {
+  container.replaceChildren(...values.map(([label, count, depthClass]) => {
     const item = node("div", null, "br");
-    const bar = node("meter");
-    bar.min = 0;
-    bar.max = max;
-    bar.value = count;
-    bar.setAttribute("aria-hidden", "true");
-    item.append(node("span", label), bar, node("b", count));
+    if (depthClass) item.dataset.depth = depthClass.slice("depth-".length);
+    item.setAttribute("role", "group");
+    item.setAttribute("aria-label", label + ": " + count + (count === 1 ? " report" : " reports"));
+    const track = node("span", null, "chart-track");
+    track.setAttribute("aria-hidden", "true");
+    const fill = node("span", null, "chart-fill");
+    fill.style.width = (count / max * 100) + "%";
+    track.append(fill);
+    item.append(node("span", label), track, node("b", String(count)));
     return item;
   }));
+}
+
+function takeaway(selector, values, lead) {
+  const positive = values.filter(([, count]) => count > 0).sort(byCount);
+  const [label, count] = positive[0] ?? [];
+  $(selector).textContent = Number.isFinite(count)
+    ? lead + label + " (" + count + (count === 1 ? " report)." : " reports).")
+    : "No verified reports yet.";
 }
 
 const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
 
 export async function drawStats() {
-  const [aggregate, metrics] = await Promise.all([API.publicStats(), API.metrics().catch(() => null)]);
-  const names = new Map((await barangayNames(aggregate.by_barangay.map(([name]) => name))).map(name => [name.toLowerCase(), name]));
-  bars("#sb", aggregate.by_barangay.map(([name, count]) => [names.get(name.toLowerCase()) ?? name, count]).sort(byCount));
-  const months = new Map();
-  for (const [day, count] of aggregate.by_day) {
-    const month = day.slice(0, 7);
-    months.set(month, (months.get(month) ?? 0) + count);
+  const chartContainers = ["#sb", "#sm", "#sd"];
+  const takeaways = ["#sb-takeaway", "#sm-takeaway", "#sd-takeaway"];
+  $("#stats-error").hidden = true;
+  $("#stats-grid").setAttribute("aria-busy", "true");
+  for (const selector of chartContainers) {
+    const loading = node("p", "Loading chart", "skeleton");
+    loading.setAttribute("role", "status");
+    $(selector).replaceChildren(loading);
   }
-  bars("#sm", Array.from(months).sort(([a], [b]) => a.localeCompare(b)));
-  const depths = new Map(aggregate.by_depth);
-  bars("#sd", Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0]));
-  $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
-  $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
+  for (const selector of takeaways) {
+    $(selector).classList.add("skeleton");
+    $(selector).textContent = "Loading summary";
+  }
+  for (const id of ["sv", "st"]) {
+    $("#" + id).classList.add("skeleton");
+    $("#" + id).textContent = "Loading";
+  }
+  try {
+    const [aggregate, metrics] = await Promise.all([API.publicStats(), API.metrics().catch(() => null)]);
+    const names = new Map((await barangayNames(aggregate.by_barangay.map(([name]) => name))).map(name => [name.toLowerCase(), name]));
+    const barangayCounts = aggregate.by_barangay.map(([name, count]) => [names.get(name.toLowerCase()) ?? name, count]).sort(byCount);
+    const months = new Map();
+    for (const [day, count] of aggregate.by_day) {
+      const month = day.slice(0, 7);
+      months.set(month, (months.get(month) ?? 0) + count);
+    }
+    const monthCounts = [...months].sort(([a], [b]) => a.localeCompare(b));
+    const depths = new Map(aggregate.by_depth);
+    const depthCounts = Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0, "depth-" + key]);
+    bars("#sb", barangayCounts);
+    bars("#sm", monthCounts);
+    bars("#sd", depthCounts);
+    takeaway("#sb-takeaway", barangayCounts, "Most reports in the past 30 days: ");
+    takeaway("#sm-takeaway", monthCounts, "Month with the most verified reports: ");
+    takeaway("#sd-takeaway", depthCounts, "Most reported water depth: ");
+    for (const selector of takeaways) $(selector).classList.remove("skeleton");
+    $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
+    $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
+  } catch (error) {
+    $("#stats-error p").textContent = error?.message
+      ? "Statistics could not be loaded: " + error.message
+      : "Statistics could not be loaded.";
+    $("#stats-error").hidden = false;
+    for (const selector of chartContainers) $(selector).replaceChildren();
+    for (const selector of takeaways) {
+      $(selector).classList.remove("skeleton");
+      $(selector).textContent = "Summary unavailable.";
+    }
+    $("#sv").textContent = "Unavailable";
+    $("#st").textContent = "Unavailable";
+  } finally {
+    for (const id of ["sv", "st"]) $("#" + id).classList.remove("skeleton");
+    $("#stats-grid").setAttribute("aria-busy", "false");
+  }
 }
 
 let rainCache;
 let rainRequest;
 
-export async function rain() {
+export async function rain(force = false) {
+  if (force) rainCache = null;
   if (rainCache?.expires > Date.now()) return rainCache.value;
   if (rainRequest) return rainRequest;
   rainRequest = (async () => {

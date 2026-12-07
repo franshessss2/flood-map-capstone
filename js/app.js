@@ -1,4 +1,4 @@
-import { $, $$, node, options, toast } from "./dom.js";
+import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D, live } from "./config.js";
 import { seedDemo } from "./api.js";
 import { drawMap, initNames } from "./map.js";
@@ -6,20 +6,43 @@ import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
+import { initIdentity } from "./identity.js";
+import { initHome, showHome } from "./home.js";
+import { initI18n } from "./i18n.js";
+
+initI18n();
 
 const views = {
-  map: drawMap,
+  map: () => { showHome(); return drawMap(); },
   report: showReport,
   stats: drawStats,
   advisories: showAdvisories,
   admin: showAdmin,
-  privacy: () => {}
+  privacy: () => {},
+  accessibility: () => {}
 };
+
+document.addEventListener("invalid", event => {
+  if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
+}, true);
+document.addEventListener("input", event => {
+  if (event.target instanceof HTMLElement && !["lat", "lng"].includes(event.target.id) && event.target.validity?.valid) {
+    event.target.removeAttribute("aria-invalid");
+  }
+});
 
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
-  for (const name of Object.keys(views)) $("#v-" + name).hidden = name !== current;
+  for (const name of Object.keys(views)) {
+    const section = $("#v-" + name);
+    section.hidden = name !== current;
+    section.classList.toggle("view-enter", name === current);
+  }
+  const mobileCta = !["map", "report"].includes(current);
+  $("#mobile-report-bar").hidden = !mobileCta;
+  document.body.classList.toggle("mobile-cta-visible", mobileCta);
+  if (current !== "map") document.body.classList.remove("map-sheet-active");
   for (const link of $$("nav a, footer a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -33,7 +56,6 @@ function route(focus = false) {
 }
 
 const depths = Object.entries(D);
-options($("#fd"), depths.map(([key, [name]]) => [key, name]));
 options($("#dep"), depths.map(([key, [name]]) => [key, name]), "All depths");
 const legend = depths.map(([key, [name]]) => {
   const item = node("span");
@@ -42,13 +64,72 @@ const legend = depths.map(([key, [name]]) => {
   item.append(dot, name);
   return item;
 });
-$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"),
-  node("span", "Red shading: " + CFG.PRONE_MIN + "+ verified reports in " + CFG.PRONE_DAYS + " days"));
+const prone = node("span", null, "legend-zone");
+const proneDot = node("i");
+proneDot.setAttribute("aria-hidden", "true");
+prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified reports within about " +
+  CFG.PRONE_RADIUS + " m in " + CFG.PRONE_DAYS + " days");
+$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone);
 
-for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => drawMap().catch(error => toast(error.message));
+for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
+  void drawMap();
+  toast("Map filters applied.");
+};
+$("#retry-map").onclick = () => void drawMap();
+$("#clear-map-filters").onclick = () => {
+  $("#per").value = "all";
+  $("#brg").value = "";
+  $("#dep").value = "";
+  void drawMap();
+  toast("Map filters cleared.");
+};
+$("#retry-stats").onclick = () => void drawStats();
+$("#print-stats").onclick = () => {
+  const now = new Date();
+  $("#print-date").dateTime = now.toISOString();
+  $("#print-date").textContent = "Printed " + new Intl.DateTimeFormat("en-PH", {
+    dateStyle: "long", timeZone: "Asia/Manila"
+  }).format(now);
+  window.print();
+};
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
+$("#skip-map").onclick = event => {
+  event.preventDefault();
+  const summary = $("#map-list-heading");
+  summary.parentElement.open = true;
+  summary.focus();
+  summary.scrollIntoView({ block: "start", behavior: "auto" });
+};
+$("#toast-dismiss").onclick = dismissToast;
+document.addEventListener("visibilitychange", () => {
+  document.documentElement.classList.toggle("motion-paused", document.hidden);
+});
+document.documentElement.classList.toggle("motion-paused", document.hidden);
+const mapSheetObserver = new IntersectionObserver(([entry]) => {
+  const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
+  document.body.classList.toggle("map-sheet-active", active);
+}, { threshold: [0, .5] });
+mapSheetObserver.observe($(".map-shell"));
+function setMapSheetSnap(snap) {
+  const sheet = $("#map-report-sheet");
+  const details = $("#map-reports");
+  sheet.dataset.snap = snap;
+  details.open = snap !== "peek";
+  for (const key of ["peek", "half", "full"]) {
+    $("#sheet-" + key).setAttribute("aria-pressed", String(key === snap));
+  }
+}
+for (const snap of ["peek", "half", "full"]) {
+  $("#sheet-" + snap).onclick = () => setMapSheetSnap(snap);
+}
+$("#map-reports").addEventListener("toggle", () => {
+  const sheet = $("#map-report-sheet");
+  setMapSheetSnap($("#map-reports").open ? (sheet.dataset.snap === "peek" ? "half" : sheet.dataset.snap) : "peek");
+});
 $("#demo").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
+initIdentity();
+initHome();
 initReport();
 initAdmin();
 initAdvisories();

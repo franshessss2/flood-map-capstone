@@ -12,7 +12,8 @@ const types = new Map([
   [".json", "application/json; charset=utf-8"],
   [".png", "image/png"],
   [".svg", "image/svg+xml; charset=utf-8"],
-  [".webmanifest", "application/manifest+json; charset=utf-8"]
+  [".webmanifest", "application/manifest+json; charset=utf-8"],
+  [".woff2", "font/woff2"]
 ]);
 const route = /^\/(?:index\.html|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|assets|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
 

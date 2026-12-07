@@ -1,4 +1,4 @@
-import { BRGY, CFG, D } from "./config.js";
+import { BRGY, CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, fmt, node, options } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
@@ -23,6 +23,7 @@ const zones = L.layerGroup().addTo(mainMap);
 const reportMarkers = new Map();
 let drawn = [];
 let sequence = 0;
+let selectedMarker;
 
 export async function barangayNames(extra = []) {
   const data = await loadBarangays().catch(() => null);
@@ -44,8 +45,11 @@ function addReportMarker(row) {
   const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle"), iconSize: [18, 18] });
   const marker = L.marker([row.lat, row.lng], { icon, alt: title, title });
   const content = node("div", null, "map-popup");
-  content.append(node("strong", "Brgy. " + row.barangay), node("span", dd(row.depth)[0]),
-    node("small", fmt(row.created_at)), node("p", row.note));
+  const place = node("strong", "Brgy. " + row.barangay);
+  place.dataset.noTranslate = "";
+  const note = node("p", row.note);
+  note.dataset.noTranslate = "";
+  content.append(place, node("span", dd(row.depth)[0]), node("small", fmt(row.created_at)), note);
   const photo = node("img");
   photo.alt = "Resident-submitted flood photo";
   photo.hidden = true;
@@ -53,6 +57,10 @@ function addReportMarker(row) {
   marker.bindPopup(content);
   let photoTask = 0;
   marker.on("popupopen", async () => {
+    const element = marker.getElement();
+    if (selectedMarker && selectedMarker !== element) selectedMarker.classList.remove("is-selected");
+    selectedMarker = element;
+    element?.classList.add("is-selected");
     const task = ++photoTask;
     const url = await API.photo(row).catch(() => null);
     if (!url) return;
@@ -64,6 +72,9 @@ function addReportMarker(row) {
     photo.hidden = false;
   });
   marker.on("popupclose", () => {
+    const element = marker.getElement();
+    element?.classList.remove("is-selected");
+    if (selectedMarker === element) selectedMarker = null;
     photoTask++;
     if (photo.src.startsWith("blob:")) URL.revokeObjectURL(photo.src);
     photo.removeAttribute("src");
@@ -120,42 +131,81 @@ function renderReportList() {
     return item;
   }));
   $("#map-list-limit").hidden = drawn.length <= shown.length;
-  $("#map-list-empty").hidden = Boolean(drawn.length);
+  $("#map-list-empty").hidden = drawn.length > 0;
+  $("#clear-map-filters").hidden = drawn.length > 0;
 }
 
 export async function drawMap() {
   const request = ++sequence;
-  mainMap.invalidateSize();
-  const bounds = mainMap.getBounds();
-  const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
-  const [history, prone] = await Promise.all([API.listPublic(view), API.proneCells()]);
-  const names = await barangayNames(history.map(row => row.barangay));
-  if (request !== sequence) return;
-  const depth = $("#dep").value;
-  const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
-  const from = cutoff($("#per").value);
-  drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
-  options($("#brg"), names.map(name => [name, name]), "All barangays");
+  const loading = $("#map-list-loading");
+  loading.hidden = false;
+  $("#map-error").hidden = true;
+  $("#map-list-error").hidden = true;
+  $("#map-list-empty").hidden = true;
+  $("#clear-map-filters").hidden = true;
+  $("#map-kpis").setAttribute("aria-busy", "true");
+  for (const id of ["k1", "k2", "k3"]) {
+    $("#" + id).classList.add("skeleton");
+    $("#" + id).textContent = "Loading";
+  }
+  $("#map-list").replaceChildren(...Array.from({ length: 3 }, () => {
+    const item = node("li", "Loading report", "skeleton");
+    return item;
+  }));
+  try {
+    mainMap.invalidateSize();
+    const bounds = mainMap.getBounds();
+    const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
+    const [history, prone] = await Promise.all([API.listPublic(live ? view : undefined), API.proneCells()]);
+    const names = await barangayNames(history.map(row => row.barangay));
+    if (request !== sequence) return;
+    const depth = $("#dep").value;
+    const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
+    const from = cutoff($("#per").value);
+    drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
+    options($("#brg"), names.map(name => [name, name]), "All barangays");
 
-  zones.clearLayers();
-  (prone ?? floodProneCells(history)).forEach(cell => {
-    const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
-    L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: "#b52b3e", weight: 2, fillOpacity: .15 })
-      .bindTooltip(info).addTo(zones);
-  });
-  renderMarkers();
-  renderReportList();
-  const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
-  const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
-    .sort((a, b) => b[1] - a[1]);
-  $("#k1").textContent = drawn.length;
-  $("#k2").textContent = counts.length;
-  $("#k3").textContent = counts[0]?.[0] ?? "—";
+    zones.clearLayers();
+    const zoneColor = getComputedStyle(document.documentElement).getPropertyValue("--danger").trim();
+    (prone ?? floodProneCells(history)).forEach(cell => {
+      const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
+      L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
+        .bindTooltip(info).addTo(zones);
+    });
+    renderMarkers();
+    renderReportList();
+    const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
+    const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
+      .sort((a, b) => b[1] - a[1]);
+    $("#k1").textContent = drawn.length;
+    $("#k2").textContent = counts.length;
+    $("#k3").textContent = counts[0]?.[0] ?? "—";
+    for (const id of ["k1", "k2", "k3"]) $("#" + id).classList.remove("skeleton");
+  } catch (error) {
+    if (request !== sequence) return;
+    $("#map-error-message").textContent = error?.message
+      ? "Verified reports could not be loaded: " + error.message
+      : "Verified reports could not be loaded.";
+    $("#map-error").hidden = false;
+    $("#map-list-error").hidden = false;
+    $("#map-list").replaceChildren();
+    $("#map-list-loading").hidden = true;
+    for (const id of ["k1", "k2", "k3"]) {
+      $("#" + id).classList.remove("skeleton");
+      $("#" + id).textContent = "Unavailable";
+    }
+  } finally {
+    if (request === sequence) {
+      loading.hidden = true;
+      $("#map-kpis").setAttribute("aria-busy", "false");
+    }
+  }
 }
 
 mainMap.on("zoomend", renderMarkers);
 let viewportTimer;
 mainMap.on("moveend", () => {
+  if (!live || $("#v-map").hidden) return;
   clearTimeout(viewportTimer);
-  viewportTimer = setTimeout(() => void drawMap().catch(error => console.warn("Map refresh failed.", error.message)), 180);
+  viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
 });

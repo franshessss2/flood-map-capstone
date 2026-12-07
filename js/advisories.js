@@ -11,8 +11,11 @@ function notice(row) {
   const severity = Object.hasOwn(severities, row.severity) ? row.severity : "info";
   const label = node("span", severities[severity], "tag severity-" + severity);
   const body = node("p", row.body, "notice-body");
+  body.dataset.noTranslate = "";
   const expiry = node("small", "Expires " + fmt(row.expires_at) + " (Manila time)", "muted");
-  article.append(label, node("h3", row.title), body, expiry);
+  const title = node("h3", row.title);
+  title.dataset.noTranslate = "";
+  article.append(label, title, body, expiry);
   return article;
 }
 

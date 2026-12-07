@@ -15,7 +15,13 @@ export const CFG = {
   PRONE_RADIUS: 450,
   CELL: 0.005,
   CLUSTER_UNTIL_ZOOM: 15,
-  MAX_PHOTO_BYTES: 500_000
+  MAX_PHOTO_BYTES: 500_000,
+  OFFICIAL_PORTAL: false,
+  EMERGENCY_HOTLINE: "",
+  CDRRMO_CONTACT: { phone: "", email: "", website: "" },
+  SEAL_URL: "",
+  ORG_NAME: "",
+  APP_UPDATED: "2026-12-07"
 };
 
 export const D = {
