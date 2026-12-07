@@ -1,17 +1,18 @@
 import { CFG } from "./js/config.js";
 
 const scope = new URL(self.registration.scope);
-const version = "v1";
+const version = "v2";
 const prefix = `ppfm:${scope.pathname}:`;
 const shellCache = `${prefix}shell-${version}`;
 const dataCache = `${prefix}data-${version}`;
 const index = new URL("./index.html", scope).href;
 const boundaries = new URL("./data/puerto-princesa-barangays.geojson", scope).href;
 const shell = new Set([
-  "./index.html", "./manifest.webmanifest", "./css/styles.css",
-  "./js/app.js", "./js/api.js", "./js/config.js", "./js/dom.js", "./js/domain.js",
+  "./index.html", "./manifest.webmanifest", "./css/tokens.css", "./css/styles.css",
+  "./css/fonts/PublicSans-Regular.woff2",
+  "./js/app.js", "./js/api.js", "./js/config.js", "./js/dom.js", "./js/domain.js", "./js/i18n.js",
   "./js/map.js", "./js/report.js", "./js/admin.js", "./js/stats.js",
-  "./js/advisories.js", "./js/geo.js", "./js/queue.js",
+  "./js/advisories.js", "./js/geo.js", "./js/queue.js", "./js/identity.js", "./js/home.js",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css",
   "./vendor/leaflet/images/marker-icon.png", "./vendor/leaflet/images/marker-icon-2x.png",
   "./vendor/leaflet/images/marker-shadow.png", "./vendor/leaflet/images/layers.png",

@@ -22,6 +22,9 @@ let notificationTimer;
 let photoUrl;
 let busy = false;
 let reviewIds = [];
+let bulkRequest = null;
+let dialogTrigger = null;
+let photoTrigger = null;
 
 function filters() {
   const from = dateBoundary($("#filter-from").value);
@@ -37,6 +40,34 @@ function selectionControls() {
   $("#all-reports").indeterminate = checked.size > 0 && !$("#all-reports").checked;
   $("#bulk-verify").disabled = $("#bulk-reject").disabled = !checked.size || busy;
   $("#selection-count").textContent = checked.size + " selected";
+}
+
+function statusTag(value) {
+  const tag = node("span", value, "tag " + (statusNames.includes(value) ? value : ""));
+  const symbol = node("span", { pending: "◷", verified: "✓", rejected: "×" }[value] ?? "•", "status-mark");
+  symbol.setAttribute("aria-hidden", "true");
+  tag.prepend(symbol);
+  return tag;
+}
+
+function pendingAge(createdAt) {
+  const elapsed = Date.now() - Date.parse(createdAt);
+  if (!Number.isFinite(elapsed) || elapsed < 60_000) return "under a minute";
+  const minutes = Math.floor(elapsed / 60_000);
+  if (minutes < 60) return minutes + (minutes === 1 ? " minute" : " minutes");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + (hours === 1 ? " hour" : " hours");
+  const days = Math.floor(hours / 24);
+  return days + (days === 1 ? " day" : " days");
+}
+
+function updateQueueSummary() {
+  const pending = rows.filter(row => row.status === "pending");
+  const oldest = pending.reduce((value, row) => !value || Date.parse(row.created_at) < Date.parse(value.created_at) ? row : value, null);
+  const message = pending.length
+    ? pending.length + " pending " + (pending.length === 1 ? "report" : "reports") + " on this page; oldest is " + pendingAge(oldest.created_at) + " old."
+    : "No pending reports on this page.";
+  $("#queue-summary").textContent = "On this page: " + message;
 }
 
 function renderRows() {
@@ -57,14 +88,16 @@ function renderRows() {
     };
     checkboxCell.append(check);
     const place = node("td");
-    place.append(button(row.barangay, () => {
+    const placeButton = button(row.barangay, () => {
       selected = row.id;
       body.querySelector(".sel")?.classList.remove("sel");
       item.classList.add("sel");
       void showDetails(row, true);
-    }, "row-link"));
+    }, "row-link");
+    placeButton.dataset.noTranslate = "";
+    place.append(placeButton);
     const status = node("td");
-    status.append(node("span", row.status, "tag " + (statusNames.includes(row.status) ? row.status : "")));
+    status.append(statusTag(row.status));
     item.append(checkboxCell, place, node("td", dd(row.depth)[0]), node("td", fmt(row.created_at)), status);
     return item;
   }));
@@ -79,8 +112,20 @@ function renderRows() {
 }
 
 function revokePhoto() {
+  if ($("#photo-dialog")?.open) {
+    photoTrigger = null;
+    $("#photo-dialog").close();
+  }
   if (photoUrl?.startsWith("blob:")) URL.revokeObjectURL(photoUrl);
   photoUrl = null;
+}
+
+function openPhoto(trigger) {
+  if (!photoUrl) return;
+  photoTrigger = trigger;
+  $("#photo-large").src = photoUrl;
+  $("#photo-dialog").showModal();
+  $("#photo-close").focus();
 }
 
 async function showDetails(row, focus = false) {
@@ -92,13 +137,20 @@ async function showDetails(row, focus = false) {
     return;
   }
   const heading = node("h3", "Brgy. " + row.barangay);
+  heading.dataset.noTranslate = "";
   heading.tabIndex = -1;
   const meta = node("p", dd(row.depth)[0] + " · " + fmt(row.created_at));
   const location = node("p", Number(row.lat).toFixed(6) + ", " + Number(row.lng).toFixed(6), "muted");
   const photo = node("img");
   photo.alt = "Resident-submitted flood photo";
   photo.hidden = true;
-  panel.replaceChildren(heading, meta, location, photo, node("p", row.note, "notice-body"));
+  const photoPreview = button("Open photo preview", () => openPhoto(photoPreview), "photo-preview");
+  photoPreview.setAttribute("aria-label", "Open larger flood photo preview");
+  photoPreview.hidden = true;
+  photoPreview.replaceChildren(photo);
+  const note = node("p", row.note, "notice-body");
+  note.dataset.noTranslate = "";
+  panel.replaceChildren(heading, meta, location, photoPreview, note);
   if (row.status === "pending") {
     const actions = node("div", null, "bar");
     actions.append(button("Verify", () => void review([row.id], "verified"), "p"),
@@ -120,6 +172,7 @@ async function showDetails(row, focus = false) {
     photoUrl = url;
     photo.src = url;
     photo.hidden = false;
+    photoPreview.hidden = false;
   } catch {
     if (version === detailVersion && row.photo_path) panel.append(node("small", "Photo unavailable.", "muted"));
   }
@@ -137,6 +190,7 @@ async function loadPage() {
     return;
   }
   rows = result.rows;
+  updateQueueSummary();
   const eligible = new Set(rows.filter(row => row.status === "pending").map(row => row.id));
   for (const id of checked) if (!eligible.has(id)) checked.delete(id);
   renderRows();
@@ -173,12 +227,27 @@ async function review(ids, status, reason = null) {
   }
 }
 
-function rejectWithReason(ids) {
+function rejectWithReason(ids, trigger = document.activeElement) {
   if (!ids.length || busy) return;
   reviewIds = ids;
+  dialogTrigger = trigger;
+  $("#reject-count").textContent = ids.length + (ids.length === 1 ? " report selected for rejection." : " reports selected for rejection.");
   $("#reject-reason").value = "";
   $("#reject-dialog").showModal();
   $("#reject-reason").focus();
+}
+
+function confirmBulk(status, trigger) {
+  const ids = [...checked];
+  if (!ids.length || busy) return;
+  bulkRequest = { ids, status, trigger };
+  $("#bulk-confirm-title").textContent = status === "verified" ? "Verify selected reports?" : "Continue to rejection?";
+  $("#bulk-confirm-copy").textContent = status === "verified"
+    ? "You are about to verify " + ids.length + (ids.length === 1 ? " selected report." : " selected reports.")
+    : "You are about to reject " + ids.length + (ids.length === 1 ? " selected report." : " selected reports.") + " You will enter a reason next.";
+  $("#bulk-confirm-action").textContent = status === "verified" ? "Confirm verification" : "Continue to rejection";
+  $("#bulk-confirm-dialog").showModal();
+  $("#bulk-confirm-action").focus();
 }
 
 async function downloadCsv() {
@@ -295,6 +364,7 @@ export function initAdmin() {
     event.preventDefault();
     page = 0;
     checked.clear();
+    toast("Admin filters applied.");
     void updatePage();
   };
   $("#all-reports").onchange = () => {
@@ -306,16 +376,47 @@ export function initAdmin() {
   };
   $("#previous-page").onclick = () => { page--; checked.clear(); void updatePage(); };
   $("#next-page").onclick = () => { page++; checked.clear(); void updatePage(); };
-  $("#bulk-verify").onclick = () => void review([...checked], "verified");
-  $("#bulk-reject").onclick = () => rejectWithReason([...checked]);
-  $("#reject-cancel").onclick = () => $("#reject-dialog").close();
+  $("#bulk-verify").onclick = event => confirmBulk("verified", event.currentTarget);
+  $("#bulk-reject").onclick = event => confirmBulk("rejected", event.currentTarget);
+  $("#bulk-confirm-cancel").onclick = () => $("#bulk-confirm-dialog").close("cancel");
+  $("#bulk-confirm-action").onclick = () => {
+    if (!bulkRequest) return;
+    const request = bulkRequest;
+    bulkRequest = null;
+    $("#bulk-confirm-dialog").close("confirm");
+    if (request.status === "rejected") rejectWithReason(request.ids, request.trigger);
+    else void review(request.ids, request.status).finally(() => request.trigger?.focus());
+  };
+  $("#bulk-confirm-dialog").addEventListener("close", () => {
+    if ($("#bulk-confirm-dialog").returnValue !== "confirm") bulkRequest?.trigger?.focus();
+    bulkRequest = null;
+  });
+  $("#reject-cancel").onclick = () => $("#reject-dialog").close("cancel");
+  $("#reject-dialog").addEventListener("close", () => {
+    if ($("#reject-dialog").returnValue !== "confirm") dialogTrigger?.focus();
+  });
+  $("#reject-presets").addEventListener("click", event => {
+    const preset = event.target.closest("button[data-reason]");
+    if (!preset) return;
+    $("#reject-reason").value = preset.dataset.reason;
+    $("#reject-reason").focus();
+    $("#reject-reason").setSelectionRange(preset.dataset.reason.length, preset.dataset.reason.length);
+  });
   $("#reject-form").onsubmit = event => {
     event.preventDefault();
     const reason = $("#reject-reason").value.trim();
     if (!reason) { toast("Enter a reason for rejecting the report."); return; }
-    $("#reject-dialog").close();
-    void review(reviewIds, "rejected", reason);
+    const ids = [...reviewIds];
+    const trigger = dialogTrigger;
+    $("#reject-dialog").close("confirm");
+    void review(ids, "rejected", reason).finally(() => trigger?.focus());
   };
+  $("#photo-close").onclick = () => $("#photo-dialog").close();
+  $("#photo-dialog").addEventListener("close", () => {
+    $("#photo-large").removeAttribute("src");
+    if (photoTrigger?.isConnected) photoTrigger.focus();
+    photoTrigger = null;
+  });
   $("#export-csv").onclick = () => void downloadCsv();
   $("#refresh-reports").onclick = () => void Promise.all([updatePage(), counts()]).catch(error => toast(error.message));
   $("#new-reports").onclick = () => {

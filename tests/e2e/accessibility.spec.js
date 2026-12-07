@@ -1,0 +1,64 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("public views have no serious or critical axe violations at mobile and desktop sizes in English and Filipino", async ({ page }) => {
+  test.setTimeout(150000);
+  const views = ["map", "report", "stats", "advisories", "privacy", "accessibility"];
+  const widths = [390, 1280];
+  const themes = ["light", "dark"];
+  const locales = ["en", "fil"];
+  const serious = [];
+  const other = new Map();
+
+  for (const locale of locales) {
+    await page.goto("/");
+    await page.evaluate(value => value === "fil"
+      ? localStorage.setItem("ppfm-language", value)
+      : localStorage.removeItem("ppfm-language"), locale);
+    await page.reload();
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of themes) {
+        await page.emulateMedia({ colorScheme: theme });
+        for (const view of views) {
+          await page.goto("/#" + view);
+          await expect(page.locator("#v-" + view)).toBeVisible();
+          await page.locator("#v-" + view).evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+          if (view === "stats") await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
+          await page.evaluate(() => document.fonts.ready);
+          const results = await new AxeBuilder({ page }).analyze();
+          for (const violation of results.violations) {
+            const entry = {
+              view, width, theme, locale, rule: violation.id, impact: violation.impact,
+              help: violation.help,
+              details: violation.nodes.map(node => ({
+                target: node.target.join(" "), summary: node.failureSummary,
+                contrast: node.any.map(check => check.data)
+              }))
+            };
+            if (["serious", "critical"].includes(violation.impact)) serious.push(entry);
+            else other.set(violation.id, { impact: violation.impact, help: violation.help });
+          }
+        }
+      }
+    }
+  }
+
+  console.info("Axe non-serious findings:", JSON.stringify([...other.entries()]));
+  console.info("Axe serious findings:", JSON.stringify(serious));
+  expect(serious).toEqual([]);
+});
+
+test("high contrast preference loads stronger light and dark focus tokens", async ({ page }) => {
+  await page.goto("/");
+  for (const theme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: theme, contrast: "more" });
+    const tokens = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return ["--ink-muted", "--line", "--focus"].map(name => style.getPropertyValue(name).trim());
+    });
+    expect(tokens).toEqual(theme === "light"
+      ? ["#35424a", "#34404a", "#000000"]
+      : ["#d2dbe1", "#d2dbe1", "#ffffff"]);
+  }
+});

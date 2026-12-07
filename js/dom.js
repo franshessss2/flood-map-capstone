@@ -27,12 +27,26 @@ export function options(select, entries, firstLabel) {
 }
 
 let toastTimer;
+let toastPreviousFocus;
 export function toast(message) {
   const element = $("#toast");
-  element.textContent = String(message);
+  toastPreviousFocus = document.activeElement;
+  $("#toast-message").textContent = String(message);
+  $("#toast-dismiss").disabled = false;
   element.classList.add("visible");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => element.classList.remove("visible"), 4800);
+  toastTimer = setTimeout(dismissToast, 5000);
+}
+
+export function dismissToast() {
+  const element = $("#toast");
+  clearTimeout(toastTimer);
+  toastTimer = null;
+  element.classList.remove("visible");
+  $("#toast-message").textContent = "";
+  $("#toast-dismiss").disabled = true;
+  if (document.activeElement === $("#toast-dismiss") && toastPreviousFocus?.isConnected) toastPreviousFocus.focus();
+  toastPreviousFocus = null;
 }
 
 const manila = new Intl.DateTimeFormat("en-PH", {
