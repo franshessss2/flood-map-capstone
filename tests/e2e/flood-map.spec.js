@@ -54,6 +54,7 @@ test("a demo report stays pending until admin verification and appears on the ma
   await page.goto("/");
   await expect(page.locator("#demo")).toBeVisible();
   await page.locator("#per").selectOption("all");
+  await expect(page.locator("#toast-message")).toHaveText("Map filters applied.");
   await expect(page.locator("#k1")).toHaveText(/[1-9]\d*/);
   const initial = Number(await page.locator("#k1").innerText());
 
@@ -79,6 +80,7 @@ test("a demo report stays pending until admin verification and appears on the ma
   await page.locator("#map-list-heading").click();
   await page.locator("#map-list").getByRole("button", { name: /^San Manuel · Waist · / }).first().click();
   await expect(page.locator("#map .leaflet-popup-content")).toContainText(note);
+  await expect(page.locator(".leaflet-marker-icon.flood-pin.is-selected")).toHaveCount(1);
   await expect(page.locator("#map .leaflet-popup-content p strong")).toHaveCount(0);
   await expect(page.locator('#map [aria-label="Flood report in San Manuel"]').first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -479,6 +481,55 @@ test("statistics print action uses the browser print dialog and print layout kee
   await expect(page.locator("#stats-grid > section").first()).toHaveCSS("break-inside", "avoid");
 });
 
+test("toast messages are dismissible, return focus, and expire after five seconds", async ({ page }) => {
+  await page.goto("/");
+  await page.clock.install();
+  const focusTarget = page.locator("#per");
+  await focusTarget.focus();
+  await page.evaluate(async () => {
+    const { toast } = await import("/js/dom.js");
+    toast("Filter applied.");
+  });
+  await expect(page.locator("#toast-message")).toHaveText("Filter applied.");
+  const dismiss = page.locator("#toast-dismiss");
+  await dismiss.focus();
+  await expect(dismiss).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.locator("#toast")).not.toHaveClass(/visible/);
+  await expect(focusTarget).toBeFocused();
+  await page.evaluate(async () => {
+    const { toast } = await import("/js/dom.js");
+    toast("Copied.");
+  });
+  await expect(page.locator("#toast")).toHaveClass(/visible/);
+  await page.clock.fastForward(5000);
+  await expect(page.locator("#toast")).not.toHaveClass(/visible/);
+});
+
+test("motion stays short and reduced-motion or hidden-tab states stop shimmer", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#stats");
+  const normal = await page.evaluate(() => ({
+    tab: getComputedStyle(document.querySelector("#v-stats")).animationDuration,
+    button: getComputedStyle(document.querySelector("#print-stats")).transitionDuration.split(",")[0]
+  }));
+  expect(normal.tab).toBe("0.15s");
+  expect(normal.button).toBe("0.12s");
+  const skeleton = page.locator("#sv");
+  await skeleton.evaluate(element => element.classList.add("skeleton"));
+  const paused = await skeleton.evaluate(element => {
+    document.documentElement.classList.add("motion-paused");
+    return getComputedStyle(element).animationPlayState;
+  });
+  expect(paused).toBe("paused");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduced = await page.evaluate(() => ({
+    tab: getComputedStyle(document.querySelector("#v-stats")).animationName,
+    shimmer: getComputedStyle(document.querySelector("#sv")).animationName
+  }));
+  expect(reduced).toEqual({ tab: "none", shimmer: "none" });
+});
+
 test("zero results show the requested clear-filters action", async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("ppfm", "[]");
@@ -490,6 +541,7 @@ test("zero results show the requested clear-filters action", async ({ page }) =>
   await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
   await expect(page.locator("#clear-map-filters")).toBeVisible();
   await page.locator("#clear-map-filters").click();
+  await expect(page.locator("#toast-message")).toHaveText("Map filters cleared.");
   await expect(page.locator("#per")).toHaveValue("all");
 });
 

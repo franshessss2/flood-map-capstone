@@ -372,6 +372,9 @@
     </div>
     <p id="last-updated" class="last-updated"></p>
   </footer>
-  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true">
+    <span id="toast-message"></span>
+    <button id="toast-dismiss" type="button" aria-label="Dismiss message" disabled>Dismiss</button>
+  </div>
 </body>
 </html>

@@ -23,6 +23,7 @@ const zones = L.layerGroup().addTo(mainMap);
 const reportMarkers = new Map();
 let drawn = [];
 let sequence = 0;
+let selectedMarker;
 
 export async function barangayNames(extra = []) {
   const data = await loadBarangays().catch(() => null);
@@ -53,6 +54,10 @@ function addReportMarker(row) {
   marker.bindPopup(content);
   let photoTask = 0;
   marker.on("popupopen", async () => {
+    const element = marker.getElement();
+    if (selectedMarker && selectedMarker !== element) selectedMarker.classList.remove("is-selected");
+    selectedMarker = element;
+    element?.classList.add("is-selected");
     const task = ++photoTask;
     const url = await API.photo(row).catch(() => null);
     if (!url) return;
@@ -64,6 +69,9 @@ function addReportMarker(row) {
     photo.hidden = false;
   });
   marker.on("popupclose", () => {
+    const element = marker.getElement();
+    element?.classList.remove("is-selected");
+    if (selectedMarker === element) selectedMarker = null;
     photoTask++;
     if (photo.src.startsWith("blob:")) URL.revokeObjectURL(photo.src);
     photo.removeAttribute("src");

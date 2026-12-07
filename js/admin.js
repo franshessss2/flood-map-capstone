@@ -359,6 +359,7 @@ export function initAdmin() {
     event.preventDefault();
     page = 0;
     checked.clear();
+    toast("Admin filters applied.");
     void updatePage();
   };
   $("#all-reports").onchange = () => {

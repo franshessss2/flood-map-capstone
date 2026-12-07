@@ -28,6 +28,7 @@ function contrast(first, second) {
 const textPairs = [
   ["ink", "surface"], ["ink-muted", "surface"], ["primary", "surface-raised"],
   ["on-primary", "primary"], ["on-accent", "accent"],
+  ["surface-raised", "ink"],
   ["success", "success-surface"], ["warning", "warning-surface"],
   ["danger", "danger-surface"], ["info", "info-surface"]
 ];

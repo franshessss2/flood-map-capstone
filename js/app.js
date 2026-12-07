@@ -1,4 +1,4 @@
-import { $, $$, node, options, toast } from "./dom.js";
+import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D, live } from "./config.js";
 import { seedDemo } from "./api.js";
 import { drawMap, initNames } from "./map.js";
@@ -22,7 +22,11 @@ const views = {
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
-  for (const name of Object.keys(views)) $("#v-" + name).hidden = name !== current;
+  for (const name of Object.keys(views)) {
+    const section = $("#v-" + name);
+    section.hidden = name !== current;
+    section.classList.toggle("view-enter", name === current);
+  }
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
@@ -54,13 +58,17 @@ prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified
   CFG.PRONE_RADIUS + " m in " + CFG.PRONE_DAYS + " days");
 $("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone);
 
-for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => void drawMap();
+for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
+  void drawMap();
+  toast("Map filters applied.");
+};
 $("#retry-map").onclick = () => void drawMap();
 $("#clear-map-filters").onclick = () => {
   $("#per").value = "all";
   $("#brg").value = "";
   $("#dep").value = "";
   void drawMap();
+  toast("Map filters cleared.");
 };
 $("#retry-stats").onclick = () => void drawStats();
 $("#print-stats").onclick = () => {
@@ -79,6 +87,11 @@ $("#skip-map").onclick = event => {
   summary.focus();
   summary.scrollIntoView({ block: "start", behavior: "auto" });
 };
+$("#toast-dismiss").onclick = dismissToast;
+document.addEventListener("visibilitychange", () => {
+  document.documentElement.classList.toggle("motion-paused", document.hidden);
+});
+document.documentElement.classList.toggle("motion-paused", document.hidden);
 function setMapSheetSnap(snap) {
   const sheet = $("#map-report-sheet");
   const details = $("#map-reports");

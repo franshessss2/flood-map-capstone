@@ -17,7 +17,7 @@ The interface keeps the existing teal as the operational color and uses deep nav
 
 Public Sans Regular 2.001 is vendored from the official repository at commit `c7923167a592d941646f99fb7b5fba17aa7d69e1`. The upstream project describes it as Latin-only, which covers Filipino orthography; all Filipino copy still needs native-speaker review. The included license file is SIL Open Font License 1.1.
 
-The contrast unit tests read light and dark values from the CSS token blocks and check all text pairs against 4.5:1 and focus/control borders against 3:1. Public Sans is static Regular; the system stack handles heavier weights. The app adds no icon, animation, or UI library.
+The contrast unit tests read light and dark values from the CSS token blocks and check all text pairs against 4.5:1 and focus/control borders against 3:1. Public Sans is static Regular; the system stack handles heavier weights. The app uses inline SVG icons and CSS motion only; it adds no icon or animation library.
 
 ## Verification sources (checked 7 December 2026)
 
@@ -40,6 +40,10 @@ Bars now show their count next to each named row, chart axes state that the valu
 ## Mobile layout
 
 The mobile report CTA is fixed outside the Map and Report routes and reserves page-end space so the footer stays reachable. The map report list uses a small CSS height state with Peek, Half and Full buttons; the disclosure summary also opens or closes it for keyboard users. Marker hit areas expand to 44 px while a centered pseudo-element keeps the visible pin small. The sheet transition is 150 ms and is disabled for reduced-motion users. Playwright checked the five main views at 320, 390, 768 and 1280 px in light and dark modes, and measured visible touch targets at 390 px.
+
+## Motion
+
+Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and report-sheet transition, a 1300 ms skeleton shimmer, and a selected-marker outline. Focus changes and status announcements happen immediately. Toasts remain for five seconds unless dismissed. The document pauses shimmer when hidden; reduced-motion mode removes the shimmer and view fade and disables sheet motion. Reference token values above 250 ms are not applied to interface transitions because the project brief caps motion at 250 ms except for the loading shimmer. There is no parallax, looping decoration or automatic map movement.
 
 ## Assumptions and limitations
 
