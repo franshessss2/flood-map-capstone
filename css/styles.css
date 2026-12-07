@@ -443,7 +443,7 @@ h2[tabindex="-1"]:focus-visible {
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 4px var(--depth-chest), 0 3px 8px rgb(0 0 0 / 35%);
 }
-.leaflet-marker-icon.flood-pin:hover::before { scale: 1.18; }
+.leaflet-marker-icon.flood-pin:hover::before { scale: 1.04; }
 .leaflet-marker-icon.flood-pin.is-selected::before {
   scale: 1.28;
   box-shadow: 0 2px 6px rgb(0 0 0 / 35%), 0 0 0 3px var(--focus);
