@@ -16,7 +16,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 async function openReportForm(page) {
-  await page.locator("nav a[href='#report']").click();
+  await page.locator("nav.site-nav a[href='#report']").click();
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
   await page.getByRole("button", { name: "Use my location" }).click();
   await expect(page.locator("#fb")).toHaveValue(barangay);
@@ -25,7 +25,7 @@ async function openReportForm(page) {
 }
 
 async function openAdmin(page) {
-  await page.locator("nav a[href='#admin']").click();
+  await page.locator("nav.site-nav a[href='#admin']").click();
   await page.locator("#lpw").fill("cdrrmo-demo");
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.locator("#ad")).toBeVisible();
@@ -75,7 +75,7 @@ test("a demo report stays pending until admin verification and appears on the ma
   await expect(page.locator("#toast")).toContainText(/verified/i);
   await expect(page.locator("#a4")).toHaveText("n/a");
 
-  await page.locator("nav a[href='#map']").click();
+  await page.locator("nav.site-nav a[href='#map']").click();
   await expect(page.locator("#k1")).toHaveText(String(initial + 1));
   await page.locator("#map-list-heading").click();
   await page.locator("#map-list").getByRole("button", { name: /^San Manuel · Waist · / }).first().click();
@@ -99,20 +99,20 @@ test("an administrator publishes, edits and deletes a demo advisory", async ({ p
   await page.getByRole("button", { name: "Publish advisory" }).click();
   await expect(page.locator("#admin-notices").getByRole("heading", { name: title })).toBeVisible();
 
-  await page.locator("nav a[href='#advisories']").click();
+  await page.locator("nav.site-nav a[href='#advisories']").click();
   await expect(page.locator("#notices").getByRole("heading", { name: title })).toBeVisible();
-  await page.locator("nav a[href='#admin']").click();
+  await page.locator("nav.site-nav a[href='#admin']").click();
   await page.locator("#admin-notices").getByRole("button", { name: "Edit" }).click();
   await page.locator("#ab").fill(changed);
   await page.getByRole("button", { name: "Save advisory" }).click();
   await expect(page.locator("#admin-notices")).toContainText(changed);
-  await page.locator("nav a[href='#advisories']").click();
+  await page.locator("nav.site-nav a[href='#advisories']").click();
   await expect(page.locator("#notices")).toContainText(changed);
 
-  await page.locator("nav a[href='#admin']").click();
+  await page.locator("nav.site-nav a[href='#admin']").click();
   page.once("dialog", dialog => dialog.accept());
   await page.locator("#admin-notices").getByRole("button", { name: "Delete" }).click();
-  await page.locator("nav a[href='#advisories']").click();
+  await page.locator("nav.site-nav a[href='#advisories']").click();
   await expect(page.locator("#notices")).toContainText("No active advisories");
 });
 
@@ -281,7 +281,7 @@ test("touch controls in the main views are at least 44 by 44 at 390 px", async (
   const views = ["map", "report", "stats", "advisories", "admin"];
   const failures = [];
   for (const view of views) {
-    if (view !== "map") await page.locator("nav a[href='#" + view + "']").click();
+    if (view !== "map") await page.locator("nav.site-nav a[href='#" + view + "']").click();
     await expect(page.locator("#v-" + view)).toBeVisible();
     if (view === "admin") {
       await page.locator("#lpw").fill("cdrrmo-demo");
@@ -316,7 +316,7 @@ test("main views have no horizontal overflow at required widths and color scheme
       await page.emulateMedia({ colorScheme: theme });
       await page.goto("/");
       for (const view of views) {
-        if (view !== "map") await page.locator("nav a[href='#" + view + "']").click();
+        if (view !== "map") await page.locator("nav.site-nav a[href='#" + view + "']").click();
         await expect(page.locator("#v-" + view)).toBeVisible();
         if (view === "admin") {
           await page.locator("#lpw").fill("cdrrmo-demo");
@@ -438,7 +438,7 @@ test("the map screen orders its advisory, rainfall, filters, map and KPIs", asyn
   await page.locator("#ab").fill("This test notice confirms the map screen order.");
   await page.locator("#ae").fill(new Date(Date.now() + 48 * 3_600_000).toISOString().slice(0, 16));
   await page.getByRole("button", { name: "Publish advisory" }).click();
-  await page.locator("nav a[href='#map']").click();
+  await page.locator("nav.site-nav a[href='#map']").click();
   await expect(page.locator("#home-advisory")).toBeVisible();
   const order = await page.locator("#v-map").evaluate(section => {
     const visible = [...section.children].filter(child => !child.hidden);
@@ -474,7 +474,8 @@ test("statistics print action uses the browser print dialog and print layout kee
   expect(await page.evaluate(() => window.__printCalls)).toBe(1);
   await expect(page.locator("#print-date")).toContainText("Printed");
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator("nav")).toHaveCSS("display", "none");
+  await expect(page.locator("nav.site-nav")).toHaveCSS("display", "none");
+  await expect(page.locator("#mobile-report-bar")).toHaveCSS("display", "none");
   await expect(page.locator("#print-stats")).toHaveCSS("display", "none");
   await expect(page.locator("#print-date")).toHaveCSS("display", "block");
   await expect(page.locator("#last-updated")).toBeVisible();
@@ -482,6 +483,7 @@ test("statistics print action uses the browser print dialog and print layout kee
 });
 
 test("toast messages are dismissible, return focus, and expire after five seconds", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.clock.install();
   const focusTarget = page.locator("#per");
@@ -492,6 +494,7 @@ test("toast messages are dismissible, return focus, and expire after five second
   });
   await expect(page.locator("#toast-message")).toHaveText("Filter applied.");
   const dismiss = page.locator("#toast-dismiss");
+  expect((await dismiss.boundingBox()).height).toBeGreaterThanOrEqual(44);
   await dismiss.focus();
   await expect(dismiss).toBeFocused();
   await page.keyboard.press("Space");
@@ -615,5 +618,20 @@ test("out-of-area coordinates are explained beside the location map", async ({ p
   await page.locator("#lng").fill("120");
   await page.getByRole("button", { name: "Next: Details" }).click();
   await expect(page.locator("#pin-status")).toContainText("Choose a location inside the Puerto Princesa reporting area.");
+  await expect(page.locator("#pin")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#lat")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#lng")).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#toast")).not.toHaveClass(/visible/);
+});
+
+test("report errors are associated with location and depth controls", async ({ page }) => {
+  await page.goto("/");
+  await openReportForm(page);
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#depth-error")).toContainText("Choose a water depth");
+  await expect(page.locator("#fd")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#fd")).toHaveAttribute("aria-describedby", "depth-help depth-error");
+  await page.locator("#fd input[value='ankle']").check();
+  await expect(page.locator("#depth-error")).toBeHidden();
+  await expect(page.locator("#fd")).not.toHaveAttribute("aria-invalid", "true");
 });

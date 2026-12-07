@@ -17,7 +17,7 @@ The interface keeps the existing teal as the operational color and uses deep nav
 
 Public Sans Regular 2.001 is vendored from the official repository at commit `c7923167a592d941646f99fb7b5fba17aa7d69e1`. The upstream project describes it as Latin-only, which covers Filipino orthography; all Filipino copy still needs native-speaker review. The included license file is SIL Open Font License 1.1.
 
-The contrast unit tests read light and dark values from the CSS token blocks and check all text pairs against 4.5:1 and focus/control borders against 3:1. Public Sans is static Regular; the system stack handles heavier weights. The app uses inline SVG icons and CSS motion only; it adds no icon or animation library.
+The contrast unit tests read light, dark and increased-contrast values from the CSS token blocks. They check text pairs against 4.5:1 and focus/control borders and depth-chart marks against 3:1. Public Sans is static Regular; the system stack handles heavier weights. The app uses inline SVG icons and CSS motion only; it adds no icon or animation library.
 
 ## Verification sources (checked 7 December 2026)
 
@@ -45,10 +45,16 @@ The mobile report CTA is fixed outside the Map and Report routes and reserves pa
 
 Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and report-sheet transition, a 1300 ms skeleton shimmer, and a selected-marker outline. Focus changes and status announcements happen immediately. Toasts remain for five seconds unless dismissed. The document pauses shimmer when hidden; reduced-motion mode removes the shimmer and view fade and disables sheet motion. Reference token values above 250 ms are not applied to interface transitions because the project brief caps motion at 250 ms except for the loading shimmer. There is no parallax, looping decoration or automatic map movement.
 
+## Accessibility audit
+
+`@axe-core/playwright` is pinned to 4.14.1 (MPL-2.0; package source and verification date are linked above). Axe runs against Map, Report, Statistics, Advisories, Privacy and Accessibility at 390 px and 1280 px in both color schemes after route fades finish. The test fails for serious or critical violations. Human review, physical devices and screen readers are not represented by that scan; see [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for criterion-by-criterion results and remaining work. Report location and depth validation now exposes `aria-invalid` and keeps the related live error referenced by `aria-describedby`. Native modal dialogs provide modality and are tested for Escape and focus return.
+
+Latest axe run: 24 public-view combinations scanned, zero serious or critical violations and zero lesser findings. The scan waits for the 150 ms view fade to finish. It does not include the authenticated admin dashboard or live Turnstile frame. The latest demo Map CLS measurement is 0.0028 in Chromium Playwright.
+
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.
-- The first-screen Playwright performance observer measured demo CLS at 0.0235 in the latest local Chromium run. This result is specific to the test browser and fixture.
+- The first-screen Playwright performance observer measured demo CLS at 0.0028 in the latest local Chromium run. This result is specific to the test browser and fixture.
 - The photo helper reflects `js/report.js`: JPEG, PNG and WebP inputs are capped at 12 MB, resized to 800 px maximum dimension, converted to JPEG and bounded to 500 KB before queuing.
 - Reports now show a local receipt after the existing submit path succeeds. Offline queue entries remain saved drafts until delivery succeeds.
 - The app remains a capstone prototype until its owner obtains written city authorization. No hotline, official seal, office contact, or endorsement has been supplied.
@@ -56,5 +62,7 @@ Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and repor
 - `APP_UPDATED` will be a project-maintained date, not an automated deployment timestamp.
 - Public Sans has no non-Latin glyphs. Filipino copy here uses Latin characters; a native speaker still needs to review it.
 - Color contrast tests cover declared token pairs. They do not prove full WCAG conformance or replace testing with assistive technology.
+- The axe e2e audit covers the six public views, not the authenticated admin dashboard or live third-party Turnstile frame. Admin dialogs have targeted keyboard tests; hosted and assistive-technology review remains pending.
+- Axe scans run after the 150 ms route fade settles. They do not audit transient colors during the fade or serve as a manual visual review.
 - Playwright admin photo behavior was tested with a local stub URL. It does not verify a hosted Supabase photo download or authorization policy.
 - Screenshot files in `docs/screenshots/` use fictional local demo data only. They do not represent hosted production records.

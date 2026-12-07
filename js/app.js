@@ -19,6 +19,15 @@ const views = {
   accessibility: () => {}
 };
 
+document.addEventListener("invalid", event => {
+  if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
+}, true);
+document.addEventListener("input", event => {
+  if (event.target instanceof HTMLElement && !["lat", "lng"].includes(event.target.id) && event.target.validity?.valid) {
+    event.target.removeAttribute("aria-invalid");
+  }
+});
+
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";

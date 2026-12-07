@@ -90,8 +90,18 @@
 }
 
 @media (prefers-contrast: more) {
-  :root { --line: #71808a; --focus: #102f42; }
+  :root {
+    --ink-muted: #35424a;
+    --surface-soft: #e6ebed;
+    --line: #34404a;
+    --focus: #000000;
+  }
   @media (prefers-color-scheme: dark) {
-    :root { --line: #b3c0c8; --focus: #ffffff; }
+    :root {
+      --ink-muted: #d2dbe1;
+      --surface-soft: #26343d;
+      --line: #d2dbe1;
+      --focus: #ffffff;
+    }
   }
 }

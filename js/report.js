@@ -19,11 +19,30 @@ let sending = false;
 let activeStep = 1;
 let photoPreview;
 
+function clearLocationError(clearMessage = false) {
+  $("#pin").removeAttribute("aria-invalid");
+  for (const id of ["lat", "lng"]) $("#" + id).removeAttribute("aria-invalid");
+  if (clearMessage) $("#pin-status").textContent = "";
+}
+
+function setLocationError(message, invalidFields = []) {
+  $("#pin-status").textContent = message;
+  $("#pin").setAttribute("aria-invalid", "true");
+  for (const id of ["lat", "lng"]) {
+    const field = $("#" + id);
+    if (invalidFields.includes(id)) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
+}
+
 async function setPin(lat, lng) {
   if (!validLocation(lat, lng)) {
-    $("#pin-status").textContent = "Choose a location inside the Puerto Princesa reporting area.";
+    const manualEntry = Boolean($("#lat").value && $("#lng").value) &&
+      Number($("#lat").value) === lat && Number($("#lng").value) === lng;
+    setLocationError("Choose a location inside the Puerto Princesa reporting area.", manualEntry ? ["lat", "lng"] : []);
     return;
   }
+  clearLocationError(true);
   const request = ++pinChange;
   $("#lat").value = lat.toFixed(6);
   $("#lng").value = lng.toFixed(6);
@@ -266,6 +285,9 @@ function revokePhotoPreview() {
 
 function resetReport() {
   form.reset();
+  form.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+  $("#depth-error").hidden = true;
+  $("#depth-error").textContent = "";
   $("#manual-coordinates").open = false;
   updateNoteCount();
   $("#note-count-announcement").textContent = "";
@@ -273,22 +295,24 @@ function resetReport() {
   pinChange++;
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
-  $("#pin-status").textContent = "";
+  clearLocationError(true);
 }
 
 function validateLocationStep() {
   const latitude = $("#lat");
   const longitude = $("#lng");
+  clearLocationError(true);
   if (!latitude.value || !longitude.value) {
     $("#manual-coordinates").open = true;
-    $("#pin-status").textContent = "Choose a location on the map or enter latitude and longitude.";
     const first = latitude.value ? longitude : latitude;
+    setLocationError("Choose a location on the map or enter latitude and longitude.",
+      [latitude.value ? "lng" : "lat", longitude.value ? "lat" : "lng"].filter((id, index, ids) => ids.indexOf(id) === index));
     first.reportValidity();
     first.focus();
     return false;
   }
   if (!validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) {
-    $("#pin-status").textContent = "Choose a location inside the Puerto Princesa reporting area.";
+    setLocationError("Choose a location inside the Puerto Princesa reporting area.", ["lat", "lng"]);
     $("#pin-status").focus();
     return false;
   }
@@ -344,6 +368,11 @@ export function initReport() {
     field.onchange = () => {
       if ($("#lat").value && $("#lng").value) void setPin($("#lat").valueAsNumber, $("#lng").valueAsNumber);
     };
+    field.oninput = () => {
+      const latitude = $("#lat");
+      const longitude = $("#lng");
+      if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
+    };
   }
   $("#gps").onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
@@ -357,9 +386,22 @@ export function initReport() {
     const barangay = $("#fb");
     if (!barangay.reportValidity()) return;
     const firstDepth = $('#fd input[name="depth"]');
-    if (!$('#fd input[name="depth"]:checked') && !firstDepth.reportValidity()) return;
+    if (!$('#fd input[name="depth"]:checked')) {
+      $("#depth-error").textContent = "Choose a water depth before continuing.";
+      $("#depth-error").hidden = false;
+      $("#fd").setAttribute("aria-invalid", "true");
+      firstDepth.reportValidity();
+      return;
+    }
     setStep(3);
   };
+  $("#fd").addEventListener("input", event => {
+    if (!event.target.checked) return;
+    $("#depth-error").textContent = "";
+    $("#depth-error").hidden = true;
+    $("#fd").removeAttribute("aria-invalid");
+    $("#fd").querySelectorAll("input[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+  });
   $("#back-details").onclick = () => setStep(1);
   $("#back-review").onclick = () => setStep(2);
   $("#fn").oninput = () => updateNoteCount();

@@ -11,6 +11,9 @@ function tokens(block) {
 
 const lightBlock = source.match(/:root\s*\{([\s\S]*?)\n\}/)?.[1];
 const darkBlock = source.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n\s{2}\}/)?.[1];
+const highContrastBlock = source.match(/@media\s*\(prefers-contrast:\s*more\)\s*\{([\s\S]*)\n\}\s*$/)?.[1];
+const highContrastLight = highContrastBlock?.match(/:root\s*\{([^}]+)\}/)?.[1];
+const highContrastDark = highContrastBlock?.match(/@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root\s*\{([^}]+)\}\s*\}/)?.[1];
 assert.ok(lightBlock, "light design token block exists");
 assert.ok(darkBlock, "dark design token block exists");
 
@@ -28,7 +31,7 @@ function contrast(first, second) {
 const textPairs = [
   ["ink", "surface"], ["ink-muted", "surface"], ["primary", "surface-raised"],
   ["on-primary", "primary"], ["on-accent", "accent"],
-  ["surface-raised", "ink"],
+  ["surface-raised", "ink"], ["danger", "surface"],
   ["success", "success-surface"], ["warning", "warning-surface"],
   ["danger", "danger-surface"], ["info", "info-surface"]
 ];
@@ -56,3 +59,22 @@ for (const [theme, block] of [["light", lightBlock], ["dark", darkBlock]]) {
     }
   });
 }
+
+test("higher contrast preference keeps muted text, controls and chart marks distinct", () => {
+  assert.ok(highContrastLight, "light high-contrast token block exists");
+  assert.ok(highContrastDark, "dark high-contrast token block exists");
+  for (const [theme, overrides] of [["light", highContrastLight], ["dark", highContrastDark]]) {
+    const base = theme === "light" ? tokens(lightBlock) : { ...tokens(lightBlock), ...tokens(darkBlock) };
+    const palette = { ...base, ...tokens(overrides) };
+    for (const [foreground, background, minimum] of [
+      ["ink-muted", "surface", 4.5], ["focus", "surface-raised", 3], ["line", "surface-raised", 3]
+    ]) {
+      const ratio = contrast(palette[`--${foreground}`], palette[`--${background}`]);
+      assert.ok(ratio >= minimum, `${theme} high-contrast ${foreground} on ${background} is ${ratio.toFixed(2)}:1`);
+    }
+    for (const depth of depthChartPairs) {
+      const ratio = contrast(palette[`--${depth}`], palette["--surface-soft"]);
+      assert.ok(ratio >= 3, `${theme} high-contrast ${depth} on surface-soft is ${ratio.toFixed(2)}:1`);
+    }
+  }
+});

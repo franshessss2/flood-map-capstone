@@ -176,6 +176,9 @@ dialog::backdrop { background: var(--overlay); }
 .site-nav a.p, .site-nav a.p[aria-current="page"] { background: var(--surface-raised); color: var(--accent); border-color: var(--surface-raised); }
 .site-nav .staff-link { min-height: 44px; font-size: 14px; opacity: .9; }
 .site-nav .staff-link svg { flex: none; }
+@media (prefers-color-scheme: dark) {
+  .site-nav a.p, .site-nav a.p[aria-current="page"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+}
 .emergency-bar { display: flex; align-items: center; gap: 6px; padding: 8px max(16px, calc((100vw - 1100px) / 2)); background: var(--warning-surface); color: var(--warning); }
 .emergency-bar a { color: var(--warning); font-weight: 700; }
 .emergency-dismiss { order: 1; min-height: 36px; margin-left: auto; padding: 4px 10px; background: transparent; color: var(--warning); }
@@ -226,6 +229,7 @@ html.motion-paused .skeleton { animation-play-state: paused; }
 .report-step details .field-pair { margin-top: 8px; }
 .pin-status { min-height: 24px; margin: 0; color: var(--danger); }
 .pin-status:empty { min-height: 0; }
+.field-error { margin: 0; color: var(--danger); }
 .depth-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius-md); }
 .depth-options legend { padding: 0 6px; color: var(--ink); font-size: 16px; font-weight: 700; }
 .depth-choice { display: flex; min-height: 64px; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); cursor: pointer; }
@@ -279,6 +283,7 @@ html.motion-paused .skeleton { animation-play-state: paused; }
   #map-reports > summary { position: sticky; top: -12px; z-index: 1; padding: 8px 0; background: var(--surface-raised); }
   #map-list { max-height: none; }
   .emergency-dismiss { min-height: 44px; }
+  #toast-dismiss { min-height: 44px; }
   input[type="checkbox"] { width: 44px; min-width: 44px; height: 44px; }
   .depth-choice input { width: 44px; min-width: 44px; min-height: 44px; height: 44px; }
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
