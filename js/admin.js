@@ -88,12 +88,14 @@ function renderRows() {
     };
     checkboxCell.append(check);
     const place = node("td");
-    place.append(button(row.barangay, () => {
+    const placeButton = button(row.barangay, () => {
       selected = row.id;
       body.querySelector(".sel")?.classList.remove("sel");
       item.classList.add("sel");
       void showDetails(row, true);
-    }, "row-link"));
+    }, "row-link");
+    placeButton.dataset.noTranslate = "";
+    place.append(placeButton);
     const status = node("td");
     status.append(statusTag(row.status));
     item.append(checkboxCell, place, node("td", dd(row.depth)[0]), node("td", fmt(row.created_at)), status);
@@ -135,6 +137,7 @@ async function showDetails(row, focus = false) {
     return;
   }
   const heading = node("h3", "Brgy. " + row.barangay);
+  heading.dataset.noTranslate = "";
   heading.tabIndex = -1;
   const meta = node("p", dd(row.depth)[0] + " · " + fmt(row.created_at));
   const location = node("p", Number(row.lat).toFixed(6) + ", " + Number(row.lng).toFixed(6), "muted");
@@ -145,7 +148,9 @@ async function showDetails(row, focus = false) {
   photoPreview.setAttribute("aria-label", "Open larger flood photo preview");
   photoPreview.hidden = true;
   photoPreview.replaceChildren(photo);
-  panel.replaceChildren(heading, meta, location, photoPreview, node("p", row.note, "notice-body"));
+  const note = node("p", row.note, "notice-body");
+  note.dataset.noTranslate = "";
+  panel.replaceChildren(heading, meta, location, photoPreview, note);
   if (row.status === "pending") {
     const actions = node("div", null, "bar");
     actions.append(button("Verify", () => void review([row.id], "verified"), "p"),

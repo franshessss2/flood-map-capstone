@@ -235,9 +235,13 @@ test("admin photo preview opens larger and returns keyboard focus", async ({ pag
 
 test("mobile map report sheet has three keyboard-operable snap heights", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#map");
+  await page.goto("/");
   const sheet = page.locator("#map-report-sheet");
   const list = page.locator("#map-reports");
+  await expect(page.locator("#sheet-peek")).toBeHidden();
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  await expect(page.locator("body")).toHaveClass(/map-sheet-active/);
+  await expect(page.locator("#sheet-peek")).toBeVisible();
   await expect(sheet).toHaveAttribute("data-snap", "peek");
   await expect(list).not.toHaveAttribute("open", "");
   const peekHeight = (await sheet.boundingBox()).height;

@@ -8,6 +8,9 @@ import { initAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
+import { initI18n } from "./i18n.js";
+
+initI18n();
 
 const views = {
   map: () => { showHome(); return drawMap(); },
@@ -39,6 +42,7 @@ function route(focus = false) {
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
+  if (current !== "map") document.body.classList.remove("map-sheet-active");
   for (const link of $$("nav a, footer a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -101,6 +105,11 @@ document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);
 });
 document.documentElement.classList.toggle("motion-paused", document.hidden);
+const mapSheetObserver = new IntersectionObserver(([entry]) => {
+  const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
+  document.body.classList.toggle("map-sheet-active", active);
+}, { threshold: [0, .5] });
+mapSheetObserver.observe($(".map-shell"));
 function setMapSheetSnap(snap) {
   const sheet = $("#map-report-sheet");
   const details = $("#map-reports");

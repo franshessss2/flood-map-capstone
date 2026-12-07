@@ -126,6 +126,10 @@ Keep `OFFICIAL_PORTAL: false` unless the project owner has written authorization
 
 The [accessibility statement](#accessibility) describes the WCAG 2.1 AA target and known map limitation. The footer links to the published COD-AB source and license, Open-Meteo documentation, OpenStreetMap attribution, the privacy and accessibility views, and the Official Gazette text of Republic Act No. 10173. This project text is not a legal compliance claim.
 
+### Interface language
+
+Choose **Filipino** in the header to translate the interface, then choose **English** to return. English is the default. The choice is stored only in this browser's local storage under `ppfm-language`; it is not sent to the server. The Filipino copy in [js/i18n.js](js/i18n.js) is a draft and needs native-speaker review before public use. User-submitted notes and published advisory text stay in the language in which they were entered.
+
 ## Data flow and security
 
 1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are resized and re-encoded in the browser, then decoded, bounded and re-encoded again by the server to remove metadata.
@@ -228,3 +232,4 @@ Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check
 - Readouts depend on data volume, provider quotas and the currency of the source polygons. Date range and barangay filters have server-side pagination in admin. The prototype public map and statistics page load verified reports in batches and summarize in the browser. Large deployments may need server-side map and chart aggregation.
 - The source boundaries represent the published administrative reference edition. Flood shading reflects reporting patterns. Consult the city's official advisories and hazard maps for emergency and planning decisions.
 - Keyboard and responsive checks cover core flows. A complete WCAG conformance audit and assistive technology testing across browsers remain unverified. Browser installation prompts vary by platform.
+- Filipino interface copy has not been reviewed by a native speaker and may need edits for local terminology and clarity.

@@ -1,0 +1,458 @@
+// Filipino copy is a draft and needs review by a native speaker.
+export const FILIPINO = Object.freeze({
+  "Skip to content": "Lumaktaw sa nilalaman",
+  "Flood reporting and flood-prone area map": "Pag-uulat ng baha at mapa ng mga lugar na madaling bahain",
+  "Capstone prototype. Not an official CDRRMO channel.": "Prototype para sa capstone. Hindi ito opisyal na channel ng CDRRMO.",
+  "Main": "Pangunahing nabigasyon",
+  "Map": "Mapa",
+  "Report flood": "Mag-ulat ng baha",
+  "Statistics": "Mga istatistika",
+  "Advisories": "Mga abiso",
+  "CDRRMO admin": "Admin ng CDRRMO",
+  "Emergency information": "Impormasyong pang-emergency",
+  "Dismiss emergency information": "Isara ang impormasyong pang-emergency",
+  "Dismiss": "Isara",
+  "Demo mode. Sample reports are fictional and changes stay in this browser.": "Demo mode. Kathang-isip ang mga halimbawang ulat at mananatili sa browser na ito ang mga pagbabago.",
+  "Enable JavaScript to use the flood map.": "Paganahin ang JavaScript upang magamit ang mapa ng baha.",
+  "Verified flood reports": "Mga beripikadong ulat ng baha",
+  "Current advisory": "Kasalukuyang abiso",
+  "Current advisory could not be loaded.": "Hindi ma-load ang kasalukuyang abiso.",
+  "Open advisories": "Buksan ang mga abiso",
+  "View all advisories": "Tingnan ang lahat ng abiso",
+  "Rainfall in the past 24 hours": "Pag-ulan sa nakalipas na 24 oras",
+  "Loading estimate": "Nilo-load ang pagtataya",
+  "Model estimate for the city reference point from Open-Meteo.": "Pagtataya ng modelo mula sa Open-Meteo para sa reference point ng lungsod.",
+  "Retry estimate": "Subukang muli ang pagtataya",
+  "Verified reports could not be loaded.": "Hindi ma-load ang mga beripikadong ulat.",
+  "Retry map": "Subukang muli ang mapa",
+  "Skip map, jump to report list": "Laktawan ang mapa at pumunta sa listahan ng mga ulat",
+  "Period": "Panahon",
+  "Today": "Ngayong araw",
+  "Last 7 days": "Nakaraang 7 araw",
+  "Last 30 days": "Nakaraang 30 araw",
+  "All time": "Lahat ng panahon",
+  "Barangay": "Barangay",
+  "All barangays": "Lahat ng barangay",
+  "Depth": "Lalim",
+  "All depths": "Lahat ng lalim",
+  "Ankle": "Bukong-bukong",
+  "Knee": "Tuhod",
+  "Waist": "Baywang",
+  "Chest or higher": "Dibdib o mas mataas",
+  "Map of verified flood reports": "Mapa ng mga beripikadong ulat ng baha",
+  "Report a flood": "Mag-ulat ng baha",
+  "Map legend": "Legend ng mapa",
+  "Numbered circles group nearby reports": "Pinagsasama ng mga numeradong bilog ang magkakalapit na ulat",
+  "Verified reports": "Mga beripikadong ulat",
+  "Barangays affected": "Mga apektadong barangay",
+  "Most reported barangay": "Barangay na may pinakamaraming ulat",
+  "Report list height": "Taas ng listahan ng ulat",
+  "Show a peek of the report list": "Ipakita ang silip sa listahan ng ulat",
+  "Show half-height report list": "Ipakita ang kalahati ng taas ng listahan ng ulat",
+  "Show full-height report list": "Ipakita ang buong taas ng listahan ng ulat",
+  "Peek": "Silip",
+  "Half": "Kalahati",
+  "Full": "Buong taas",
+  "Reports in this view": "Mga ulat sa tanawing ito",
+  "Loading reports": "Nilo-load ang mga ulat",
+  "No verified flood reports match these filters.": "Walang beripikadong ulat ng baha na tumutugma sa mga filter na ito.",
+  "Clear filters": "I-clear ang mga filter",
+  "Reports could not be loaded. Retry the map.": "Hindi ma-load ang mga ulat. Subukang muli ang mapa.",
+  "Showing the 50 most recent. Narrow the filters to see a different set.": "Ipinapakita ang 50 pinakabago. Higpitan ang mga filter upang makakita ng ibang resulta.",
+  "Reports are reviewed before they appear on the public map.": "Sinusuri muna ang mga ulat bago lumabas sa pampublikong mapa.",
+  "Saved reports": "Mga naka-save na ulat",
+  "Retry saved reports": "Subukang ipadala muli ang mga naka-save na ulat",
+  "Report steps": "Mga hakbang sa pag-uulat",
+  "Location": "Lokasyon",
+  "Details": "Mga detalye",
+  "Review and send": "Suriin at ipadala",
+  "1. Choose the flood location": "1. Piliin ang lokasyon ng baha",
+  "Tap the map, use your location, or enter coordinates manually.": "Pindutin ang mapa, gamitin ang lokasyon mo, o ilagay nang mano-mano ang mga coordinate.",
+  "Choose flood location": "Piliin ang lokasyon ng baha",
+  "Use my location": "Gamitin ang lokasyon ko",
+  "Use map center": "Gamitin ang gitna ng mapa",
+  "Enter coordinates manually": "Mano-manong ilagay ang mga coordinate",
+  "Latitude": "Latitud",
+  "Longitude": "Longhitud",
+  "Next: Details": "Susunod: Mga detalye",
+  "2. Add flood details": "2. Idagdag ang mga detalye ng baha",
+  "Choose the highest water level you observed.": "Piliin ang pinakamataas na lebel ng tubig na nakita mo.",
+  "Photo (optional)": "Larawan (opsyonal)",
+  "JPEG, PNG, or WebP up to 12 MB. The browser resizes the image and sends a re-encoded JPEG up to 500 KB. Avoid faces or identifying details.": "JPEG, PNG, o WebP na hanggang 12 MB. Babaguhin ng browser ang laki at iko-convert ang larawan sa JPEG na hanggang 500 KB. Iwasang magsama ng mukha o impormasyong makakakilala sa tao.",
+  "Notes (optional)": "Mga tala (opsyonal)",
+  "Do not include names, phone numbers, or other identifying details.": "Huwag magsama ng mga pangalan, numero ng telepono, o iba pang impormasyong makakakilala sa tao.",
+  "Back: Location": "Bumalik: Lokasyon",
+  "3. Review your report": "3. Suriin ang ulat mo",
+  "Check the details before sending.": "Suriin ang mga detalye bago ipadala.",
+  "Coordinates": "Mga coordinate",
+  "Water depth": "Lalim ng tubig",
+  "Notes": "Mga tala",
+  "Photo": "Larawan",
+  "No photo attached": "Walang kalakip na larawan",
+  "Selected flood report photo": "Piniling larawan para sa ulat ng baha",
+  "Connect to complete the security check.": "Kumonekta upang makumpleto ang pagsusuring pangseguridad.",
+  "Back: Details": "Bumalik: Mga detalye",
+  "Submit report": "Ipadala ang ulat",
+  "Report received": "Natanggap ang ulat",
+  "Pending CDRRMO verification. It appears on the public map only after review.": "Naghihintay ng beripikasyon ng CDRRMO. Lalabas lamang ito sa pampublikong mapa matapos suriin.",
+  "Reference ID: ": "Reference ID: ",
+  "Copy reference ID": "Kopyahin ang reference ID",
+  "Report another": "Mag-ulat muli",
+  "Back to map": "Bumalik sa mapa",
+  "Flood statistics": "Mga istatistika ng baha",
+  "Print this page": "I-print ang pahinang ito",
+  "Verification rate (all submissions)": "Bahagdan ng beripikasyon (lahat ng ipinasa)",
+  "Average time to verify": "Karaniwang oras ng beripikasyon",
+  "Statistics could not be loaded.": "Hindi ma-load ang mga istatistika.",
+  "Retry statistics": "Subukang muli ang mga istatistika",
+  "Verified floods per barangay (last 30 days)": "Mga beripikadong baha kada barangay (nakaraang 30 araw)",
+  "Verified floods per month": "Mga beripikadong baha kada buwan",
+  "Verified reports by water depth": "Mga beripikadong ulat ayon sa lalim ng tubig",
+  "Verified reports (count)": "Mga beripikadong ulat (dami)",
+  "Email": "Email",
+  "Password": "Password",
+  "Log in": "Mag-log in",
+  "Pending": "Naghihintay",
+  "Verified": "Beripikado",
+  "Rejected": "Tinanggihan",
+  "Rainfall (24h, model estimate)": "Pag-ulan (24 oras, tantiya ng modelo)",
+  "On this page: Loading pending review details…": "Sa pahinang ito: Nilo-load ang mga detalye ng nakabinbing pagsusuri…",
+  "Refresh reports": "I-refresh ang mga ulat",
+  "Export filtered CSV": "I-export ang na-filter na CSV",
+  "Log out": "Mag-log out",
+  "Status": "Katayuan",
+  "All statuses": "Lahat ng katayuan",
+  "From date": "Mula sa petsa",
+  "Through date": "Hanggang sa petsa",
+  "The end date must be on or after the start date.": "Dapat kapareho o mas huli sa petsa ng simula ang petsa ng pagtatapos.",
+  "Apply filters": "Ilapat ang mga filter",
+  "Verify selected": "Beripikahin ang mga napili",
+  "Reject selected": "Tanggihan ang mga napili",
+  "0 selected": "0 ang napili",
+  "Flood reports table": "Talahanayan ng mga ulat ng baha",
+  "Select all pending reports on this page": "Piliin ang lahat ng nakabinbing ulat sa pahinang ito",
+  "Time (Manila)": "Oras (Maynila)",
+  "Swipe or scroll sideways to see every column.": "I-swipe o mag-scroll nang pahalang upang makita ang lahat ng column.",
+  "Previous": "Nakaraan",
+  "Next": "Susunod",
+  "Report details": "Mga detalye ng ulat",
+  "Confirm review action": "Kumpirmahin ang pagkilos sa pagsusuri",
+  "Continue": "Magpatuloy",
+  "Cancel": "Kanselahin",
+  "Reject reports": "Tanggihan ang mga ulat",
+  "Common reasons": "Mga karaniwang dahilan",
+  "Duplicate": "Dobleng ulat",
+  "Outside the city": "Nasa labas ng lungsod",
+  "Not a flood": "Hindi baha",
+  "Unclear photo": "Malabong larawan",
+  "Reject reason": "Dahilan ng pagtanggi",
+  "Confirm rejection": "Kumpirmahin ang pagtanggi",
+  "Flood report photo": "Larawan sa ulat ng baha",
+  "Close photo preview": "Isara ang preview ng larawan",
+  "Close": "Isara",
+  "Larger resident-submitted flood photo": "Pinalaking larawang ipinasa ng residente kasama ng ulat ng baha",
+  "Manage advisories": "Pamahalaan ang mga abiso",
+  "Title": "Pamagat",
+  "Message": "Mensahe",
+  "Severity": "Tindi",
+  "Information": "Impormasyon",
+  "Watch": "Pagbabantay",
+  "Warning": "Babala",
+  "Expires (Manila time)": "Mag-e-expire (oras sa Maynila)",
+  "Publish advisory": "I-publish ang abiso",
+  "Cancel edit": "Kanselahin ang pag-edit",
+  "Privacy notice": "Paunawa sa privacy",
+  "Privacy at a glance": "Buod ng privacy",
+  "What is collected": "Ano ang kinokolekta",
+  "Your chosen location, barangay, water depth, submission time, and any notes or photo you add.": "Ang pinili mong lokasyon, barangay, lalim ng tubig, oras ng pagpapasa, at anumang tala o larawang idagdag mo.",
+  "Who can see it": "Sino ang makakakita nito",
+  "CDRRMO reviewers can see pending and rejected reports. Verified report details can appear on the public map.": "Makikita ng mga tagasuri ng CDRRMO ang mga nakabinbin at tinanggihang ulat. Maaaring lumabas sa pampublikong mapa ang mga detalye ng beripikadong ulat.",
+  "How long": "Gaano katagal",
+  "Local drafts remain until removed or browser data is cleared. The current notice does not specify hosted record retention.": "Mananatili ang mga lokal na draft hanggang alisin o burahin ang data ng browser. Hindi tinutukoy ng kasalukuyang paunawa kung gaano katagal itinatago ang mga rekord sa server.",
+  "Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.": "Hindi kailangan ng resident account para mag-ulat. Nilalaman ng ulat ang pinili mong lokasyon, barangay, lalim ng tubig, oras ng pagpapasa, at anumang tala o larawang idagdag mo. Hihingi muna ng pahintulot ang browser bago ibahagi ang lokasyon ng device mo. Iwasang magsama ng pangalan, numero ng telepono, mukha, numero ng bahay, plaka ng sasakyan, o iba pang impormasyong makakakilala sa tao.",
+  "CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.": "Makikita ng mga tagasuri ng CDRRMO ang mga nakabinbin at tinanggihang ulat. Maaaring lumabas sa pampublikong mapa ang mga beripikadong lokasyon, tala, at larawan. Binabago ng browser ang laki at kino-convert sa JPEG ang mga larawan upang alisin ang naka-embed na EXIF metadata. Maaaring makakilala ng tao o lugar mula sa mga detalye sa larawan.",
+  "In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.": "Sa live mode, sinusuri ng Cloudflare Turnstile ang mga ipinapasang ulat. Gumagamit ang server ng keyed hash ng IP ng koneksyon para pansamantalang limitahan ang dami ng kahilingan. Humihingi ang browser ng mga tile ng mapa mula sa itinakdang provider. Humihingi ang admin dashboard ng pagtataya ng panahon mula sa Open-Meteo.",
+  "Offline drafts and demo data stay in this browser. Manage drafts on the Report flood page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.": "Mananatili sa browser na ito ang mga offline na draft at demo data. Pamahalaan ang mga draft sa pahina ng pag-uulat o burahin ang data ng site upang alisin ang mga lokal na kopya. Kapag binura ang data ng browser, matatanggal din ang mga ulat na naghihintay ipadala.",
+  "Accessibility statement": "Pahayag sa accessibility",
+  "This capstone prototype aims to meet WCAG 2.1 Level AA. This is a target, not a certification.": "Layunin ng prototype na ito ng capstone na matugunan ang WCAG 2.1 Level AA. Target ito, hindi sertipikasyon.",
+  "Known limitations": "Mga kilalang limitasyon",
+  "The interactive map is visual. The report list on the Map page provides a text alternative for the reports currently shown.": "Biswal ang interactive na mapa. Nagbibigay ang listahan ng mga ulat sa pahina ng Mapa ng tekstuwal na alternatibo para sa mga ulat na kasalukuyang ipinapakita.",
+  "Report an accessibility barrier": "Mag-ulat ng hadlang sa accessibility",
+  "No barrier-reporting contact has been configured for this prototype.": "Wala pang itinakdang contact para sa pag-uulat ng hadlang sa accessibility sa prototype na ito.",
+  "Dismiss message": "Isara ang mensahe",
+  "Quick report": "Mabilis na pag-uulat",
+  "About": "Tungkol dito",
+  "A capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.": "Prototype ito ng capstone para sa pampublikong pag-uulat ng baha, beripikadong obserbasyon, mga abiso, at pagmamapa ng mga lugar na madaling bahain sa Puerto Princesa City.",
+  "Data sources": "Mga pinagmulan ng datos",
+  "HDX COD-AB v03 boundary data": "Datos ng hangganan ng HDX COD-AB v03",
+  "Open-Meteo forecast API": "Forecast API ng Open-Meteo",
+  "OpenStreetMap contributors": "Mga nag-ambag sa OpenStreetMap",
+  "Contact": "Contact",
+  "Contact details have not been provided for this prototype.": "Walang ibinigay na detalye ng contact para sa prototype na ito.",
+  "Legal": "Legal",
+  "Data Privacy Act of 2012 (Republic Act No. 10173)": "Data Privacy Act of 2012 (Republic Act No. 10173)",
+  "Puerto Princesa Flood Map": "Mapa ng Baha sa Puerto Princesa",
+  "Filipino": "Filipino",
+  "English": "Ingles",
+  "Map filters applied.": "Inilapat ang mga filter ng mapa.",
+  "Map filters cleared.": "Inalis ang mga filter ng mapa.",
+  "Flood-prone zone: {minimum} or more verified reports within about {radius} m in {days} days": "Lugar na madaling bahain: {minimum} o higit pang beripikadong ulat sa loob ng humigit-kumulang {radius} m at {days} araw",
+  "No reports match these filters.": "Walang ulat na tumutugma sa mga filter na ito.",
+  "Select a report to review its location, photo, and notes.": "Pumili ng ulat upang suriin ang lokasyon, larawan, at mga tala nito.",
+  "Photo unavailable.": "Hindi available ang larawan.",
+  "No active advisories.": "Walang aktibong abiso.",
+  "Expires {date} (Manila time)": "Mag-e-expire sa {date} (oras sa Maynila)",
+  "Expired": "Nag-expire na",
+  "Edit": "I-edit",
+  "Delete": "Burahin",
+  "Save advisory": "I-save ang abiso",
+  "Advisory deleted.": "Binura ang abiso.",
+  "Enter a title and message of at least three characters, and an expiry in the future.": "Maglagay ng pamagat at mensaheng may hindi bababa sa tatlong character, at petsa ng pag-expire sa hinaharap.",
+  "Advisory updated.": "Na-update ang abiso.",
+  "Advisory published.": "Na-publish ang abiso.",
+  "No verified reports yet.": "Wala pang beripikadong ulat.",
+  "Loading chart": "Nilo-load ang chart",
+  "Loading summary": "Nilo-load ang buod",
+  "Summary unavailable.": "Hindi available ang buod.",
+  "Estimate unavailable": "Hindi available ang pagtataya",
+  "Printed ": "Nai-print noong ",
+  "Last updated: ": "Huling na-update: ",
+  "Last content review: {date}. Manual assistive technology review is pending.": "Huling pagsusuri ng nilalaman: {date}. Nakabinbin pa ang manu-manong pagsusuri gamit ang assistive technology.",
+  "Life-threatening flooding?": "Banta sa buhay ang baha?",
+  "Boundary match: {barangay}. You can change the barangay.": "Tugma sa hangganan: {barangay}. Maaari mong palitan ang barangay.",
+  "Choose a location inside the Puerto Princesa reporting area.": "Pumili ng lokasyon sa loob ng lugar ng pag-uulat ng Puerto Princesa.",
+  "Choose a location on the map or enter latitude and longitude.": "Pumili ng lokasyon sa mapa o ilagay ang latitud at longhitud.",
+  "Pin set. Choose the barangay manually if you know the location is within the city.": "Itinakda ang pin. Piliin nang mano-mano ang barangay kung alam mong nasa loob ng lungsod ang lokasyon.",
+  "Choose a JPEG, PNG, or WebP photo up to 12 MB.": "Pumili ng JPEG, PNG, o WebP na larawan na hanggang 12 MB.",
+  "The selected image could not be opened.": "Hindi mabuksan ang napiling larawan.",
+  "The processed JPEG is too large. Try another photo.": "Masyadong malaki ang naprosesong JPEG. Subukan ang ibang larawan.",
+  "Complete the security check to send a saved report.": "Kumpletuhin ang pagsusuring pangseguridad upang maipadala ang naka-save na ulat.",
+  "Saved reports retry while this app is open.": "Muling susubukan ipadala ang mga naka-save na ulat habang bukas ang app na ito.",
+  "Offline. Reports can be saved on this device.": "Offline. Maaaring i-save sa device na ito ang mga ulat.",
+  "Discard saved report": "Itapon ang naka-save na ulat",
+  "Discard this saved report from this device?": "Itatapon ba ang naka-save na ulat na ito mula sa device na ito?",
+  "Send or discard a saved report before adding another.": "Ipadala o itapon muna ang naka-save na ulat bago magdagdag ng panibago.",
+  "Select report in {barangay}": "Piliin ang ulat sa barangay na {barangay}",
+  "Resident-submitted flood photo": "Larawang ipinasa ng residente kasama ng ulat ng baha",
+  "Open photo preview": "Buksan ang preview ng larawan",
+  "Open larger flood photo preview": "Buksan ang pinalaking preview ng larawan ng baha",
+  "Verify": "Beripikahin",
+  "Reject": "Tanggihan",
+  "Reviewed": "Sinuri",
+  "Reviewer": "Tagasuri",
+  "Location is outside Puerto Princesa City. Move the pin or enter coordinates in the city.": "Nasa labas ng Puerto Princesa City ang lokasyon. Ilipat ang pin o maglagay ng mga coordinate sa loob ng lungsod.",
+  "Location is unavailable. Use the map or enter coordinates.": "Hindi available ang lokasyon. Gamitin ang mapa o maglagay ng mga coordinate.",
+  "This browser does not support geolocation.": "Hindi sinusuportahan ng browser na ito ang geolocation.",
+  "Choose a water depth before continuing.": "Pumili ng lalim ng tubig bago magpatuloy.",
+  "Live submissions need a Turnstile site key.": "Kailangan ng Turnstile site key para sa live na pagpapasa.",
+  "Security check complete.": "Kumpleto na ang pagsusuring pangseguridad.",
+  "The security check expired. Complete it again.": "Nag-expire ang pagsusuring pangseguridad. Kumpletuhin itong muli.",
+  "Security check unavailable. Reconnect or reload to try again.": "Hindi available ang pagsusuring pangseguridad. Kumonekta muli o i-reload ang pahina at subukang muli.",
+  "Report sent. CDRRMO will review it.": "Naipadala ang ulat. Susuriin ito ng CDRRMO.",
+  "Could not copy the reference ID. Try again in a secure browser tab.": "Hindi makopya ang reference ID. Subukang muli sa secure na tab ng browser.",
+  "Reference ID copied.": "Nakopya ang reference ID.",
+  "Complete the security check before submitting.": "Kumpletuhin ang pagsusuring pangseguridad bago ipadala.",
+  "Saved on this device. Your report is waiting to send.": "Naka-save sa device na ito. Naghihintay ipadala ang ulat mo.",
+  "Admin filters applied.": "Inilapat ang mga filter ng admin.",
+  "Enter a reason for rejecting the report.": "Maglagay ng dahilan sa pagtanggi sa ulat.",
+  "The selected reports were already reviewed.": "Nasuri na ang mga napiling ulat.",
+  "On this page: No pending reports on this page.": "Sa pahinang ito: Walang nakabinbing ulat sa pahinang ito.",
+  "Waiting to send": "Naghihintay ipadala",
+  "Security check": "Pagsusuring pangseguridad",
+  "Hours": "Oras",
+  "minutes old": "minuto na ang tanda",
+  "{count} selected": "{count} ang napili",
+  "{count} report selected for rejection.": "Napili ang {count} ulat para tanggihan.",
+  "{count} reports selected for rejection.": "Napili ang {count} ulat para tanggihan.",
+  "Verify selected reports?": "Beripikahin ang mga napiling ulat?",
+  "Continue to rejection?": "Magpatuloy sa pagtanggi?",
+  "Verify {count} selected reports? This publishes them on the public map.": "Beripikahin ang {count} napiling ulat? Ilalathala ang mga ito sa pampublikong mapa.",
+  "Reject {count} selected reports? You will enter one shared reason before submitting.": "Tanggihan ang {count} napiling ulat? Maglalagay ka muna ng iisang dahilan para sa lahat bago isumite.",
+  "Confirm verification": "Kumpirmahin ang beripikasyon",
+  "Continue to rejection": "Magpatuloy sa pagtanggi",
+  "No advisories yet.": "Wala pang mga abiso.",
+  "n/a": "Wala",
+  "Unavailable": "Hindi available",
+  "Loading": "Nilo-load",
+  "Loading report": "Nilo-load ang ulat",
+  "On this page: ": "Sa pahinang ito: ",
+  " reports ": " ulat ",
+  " report ": " ulat ",
+  " new report": " bagong ulat",
+  " new reports": " bagong ulat",
+  " of ": " sa ",
+  " hours": " oras",
+  " report(s)": " ulat",
+  "Save reports": "I-save ang mga ulat",
+  "Pending review": "Naghihintay ng pagsusuri",
+  "Page": "Pahina",
+  "of": "sa",
+  "Not selected": "Hindi napili",
+  "Number of verified reports": "Bilang ng mga beripikadong ulat"
+});
+
+const FILIPINO_TO_ENGLISH = new Map(Object.entries(FILIPINO).map(([english, filipino]) => [filipino, english]));
+const STORAGE_KEY = "ppfm-language";
+const originalText = new WeakMap();
+const originalAttributes = new WeakMap();
+let currentLocale = "en";
+let observer;
+
+function dynamicFilipino(source) {
+  let match = source.match(/^(\d+) selected$/);
+  if (match) return match[1] + " ang napili";
+  match = source.match(/^Reports in this view \((\d+)\)$/);
+  if (match) return "Mga ulat sa tanawing ito (" + match[1] + ")";
+  match = source.match(/^(\d+) flood reports?\. Activate to zoom in\.$/);
+  if (match) return match[1] + " ulat ng baha. Piliin upang mag-zoom in.";
+  match = source.match(/^(\d+) verified reports? within (\d+) days?$/);
+  if (match) return match[1] + " beripikadong ulat sa loob ng " + match[2] + " araw";
+  match = source.match(/^Select report in (.+)$/);
+  if (match) return "Piliin ang ulat sa barangay na " + match[1];
+  match = source.match(/^(\d+) reports?$/);
+  if (match) return match[1] + " ulat";
+  match = source.match(/^(\d+)–(\d+) of (\d+)$/);
+  if (match) return match[1] + "–" + match[2] + " sa " + match[3];
+  match = source.match(/^(\d+) of 500 characters( used)?$/);
+  if (match) return match[1] + " sa 500 character" + (match[2] ? " ang nagamit" : "");
+  match = source.match(/^Expires (.+) \(Manila time\)$/);
+  if (match) return "Mag-e-expire sa " + match[1] + " (oras sa Maynila)";
+  match = source.match(/^Last updated: (.+)$/);
+  if (match) return "Huling na-update: " + match[1];
+  match = source.match(/^Printed (.+)$/);
+  if (match) return "Nai-print noong " + match[1];
+  match = source.match(/^Last content review: (.+)\. Manual assistive technology review is pending\.$/);
+  if (match) return "Huling pagsusuri ng nilalaman: " + match[1] + ". Nakabinbin pa ang manu-manong pagsusuri gamit ang assistive technology.";
+  match = source.match(/^Boundary match: (.+?)\. You can change the barangay\.$/);
+  if (match) return "Tugma sa hangganan: " + match[1] + ". Maaari mong palitan ang barangay.";
+  match = source.match(/^Flood-prone zone: (\d+) or more verified reports within about (\d+) m in (\d+) days$/);
+  if (match) return "Lugar na madaling bahain: " + match[1] + " o higit pang beripikadong ulat sa loob ng humigit-kumulang " + match[2] + " m at " + match[3] + " araw";
+  match = source.match(/^Most reports in the past 30 days: (.+) \((\d+) reports?\)\.$/);
+  if (match) return "Pinakamaraming ulat sa nakaraang 30 araw: " + match[1] + " (" + match[2] + " ulat).";
+  match = source.match(/^Month with the most verified reports: (.+) \((\d+) reports?\)\.$/);
+  if (match) return "Buwan na may pinakamaraming beripikadong ulat: " + match[1] + " (" + match[2] + " ulat).";
+  match = source.match(/^Most reported water depth: (.+) \((\d+) reports?\)\.$/);
+  if (match) return "Lalim ng tubig na may pinakamaraming ulat: " + translate(match[1], "fil") + " (" + match[2] + " ulat).";
+  match = source.match(/^Flood report in (.+)$/);
+  if (match) return "Ulat ng baha sa " + match[1];
+  match = source.match(/^(\d+) new reports?$/);
+  if (match) return match[1] + " bagong ulat";
+  match = source.match(/^(\d+) report selected for rejection\.$/);
+  if (match) return "Napili ang " + match[1] + " ulat para tanggihan.";
+  match = source.match(/^(\d+) reports selected for rejection\.$/);
+  if (match) return "Napili ang " + match[1] + " ulat para tanggihan.";
+  match = source.match(/^On this page: (\d+) pending reports? on this page; oldest is (.+) old\.$/);
+  if (match) return "Sa pahinang ito: " + match[1] + " nakabinbing ulat; " + filipinoAge(match[2]) + " na ang pinakamatanda.";
+  match = source.match(/^(\d+) reports? (verified|rejected)\.$/);
+  if (match) return match[1] + " ulat ang " + (match[2] === "verified" ? "beripikado" : "tinanggihan") + ".";
+  match = source.match(/^You are about to (verify|reject) (\d+) selected reports?\.?( You will enter a reason next\.)?$/);
+  if (match) return (match[1] === "verify" ? "Beripikahin" : "Tanggihan") + " ang " + match[2] + " napiling ulat." +
+    (match[3] ? " Maglalagay ka muna ng dahilan." : "");
+  match = source.match(/^Verify (\d+) selected reports\? This publishes them on the public map\.$/);
+  if (match) return "Beripikahin ang " + match[1] + " napiling ulat? Lalabas ang mga ito sa pampublikong mapa.";
+  match = source.match(/^Reject (\d+) selected reports\? You will enter one shared reason before submitting\.$/);
+  if (match) return "Tanggihan ang " + match[1] + " napiling ulat? Maglalagay ka muna ng iisang dahilan bago isumite.";
+  return null;
+}
+
+function filipinoAge(age) {
+  if (age === "under a minute") return "wala pang isang minuto";
+  const match = age.match(/^(\d+) (minute|minutes|hour|hours|day|days)$/);
+  if (!match) return age;
+  const units = { minute: "minuto", minutes: "minuto", hour: "oras", hours: "oras", day: "araw", days: "araw" };
+  return match[1] + " " + units[match[2]];
+}
+
+export function translate(message, locale = currentLocale, values = {}) {
+  const source = String(message);
+  const template = locale === "fil" ? (FILIPINO[source] ?? dynamicFilipino(source) ?? source) : (FILIPINO_TO_ENGLISH.get(source) ?? source);
+  return template.replace(/\{([a-zA-Z][\w]*)\}/g, (match, name) =>
+    Object.hasOwn(values, name) ? String(values[name]) : match);
+}
+
+export function getLocale() { return currentLocale; }
+
+function protectedText(textNode) {
+  return textNode.parentElement?.closest("[data-no-translate], input, textarea, [contenteditable='true']");
+}
+
+function localizeText(textNode) {
+  if (protectedText(textNode)) return;
+  const raw = textNode.nodeValue ?? "";
+  const content = raw.trim();
+  if (!content) return;
+  const prior = originalText.get(textNode);
+  const english = prior?.output === content ? prior.english : content;
+  const translated = translate(english);
+  originalText.set(textNode, { english, output: translated });
+  if (translated !== content) textNode.nodeValue = raw.replace(content, translated);
+}
+
+function localizeElement(element) {
+  if (!(element instanceof Element) || element.closest("[data-no-translate]")) return;
+  for (const name of ["aria-label", "title", "placeholder", "alt"]) {
+    const value = element.getAttribute(name);
+    if (value) {
+      let prior = originalAttributes.get(element);
+      if (!prior) {
+        prior = new Map();
+        originalAttributes.set(element, prior);
+      }
+      const saved = prior.get(name);
+      const english = saved?.output === value ? saved.english : value;
+      const translated = translate(english);
+      prior.set(name, { english, output: translated });
+      if (translated !== value) element.setAttribute(name, translated);
+    }
+  }
+}
+
+function localizeTree(root) {
+  if (root instanceof Text) localizeText(root);
+  else if (root instanceof Element) localizeElement(root);
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) localizeText(walker.currentNode);
+  if (root instanceof Element && root.querySelectorAll) {
+    for (const element of root.querySelectorAll("[aria-label], [title], [placeholder], [alt]")) localizeElement(element);
+  }
+}
+
+function languageButton() {
+  const button = document.querySelector("#language-toggle");
+  if (!button) return;
+  button.textContent = currentLocale === "en" ? "Filipino" : "English";
+  button.setAttribute("aria-pressed", String(currentLocale === "fil"));
+}
+
+function applyLocale() {
+  document.documentElement.lang = currentLocale;
+  document.title = translate("Puerto Princesa Flood Map");
+  localizeTree(document.body);
+  languageButton();
+  document.dispatchEvent(new CustomEvent("ppfm:localechange", { detail: { locale: currentLocale } }));
+}
+
+function saveLocale() {
+  try { localStorage.setItem(STORAGE_KEY, currentLocale); } catch { /* Continue with this-tab preference. */ }
+}
+
+export function initI18n() {
+  try { currentLocale = localStorage.getItem(STORAGE_KEY) === "fil" ? "fil" : "en"; } catch { currentLocale = "en"; }
+  const button = document.querySelector("#language-toggle");
+  button?.addEventListener("click", () => {
+    currentLocale = currentLocale === "en" ? "fil" : "en";
+    saveLocale();
+    applyLocale();
+  });
+  observer?.disconnect();
+  observer = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "characterData") localizeText(record.target);
+      for (const added of record.addedNodes) localizeTree(added);
+      if (record.type === "attributes") localizeElement(record.target);
+    }
+  });
+  observer.observe(document.body, { childList: true, characterData: true, subtree: true, attributes: true,
+    attributeFilter: ["aria-label", "title", "placeholder", "alt"] });
+  applyLocale();
+}

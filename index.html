@@ -43,6 +43,7 @@
           <span>CDRRMO admin</span><span id="admin-badge" class="badge" hidden></span>
         </a>
       </div>
+      <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
     </nav>
   </header>
   <aside id="emergency-bar" class="emergency-bar" aria-label="Emergency information" hidden>
@@ -55,8 +56,8 @@
       <h2 id="map-title">Verified flood reports</h2>
       <section id="home-advisory" class="home-advisory pan" aria-labelledby="home-advisory-title" hidden>
         <p class="eyebrow">Current advisory</p>
-        <h3 id="home-advisory-title"></h3>
-        <p id="home-advisory-body" class="notice-body"></p>
+        <h3 id="home-advisory-title" data-no-translate></h3>
+        <p id="home-advisory-body" class="notice-body" data-no-translate></p>
         <p id="home-advisory-error" role="status" hidden>Current advisory could not be loaded. <a href="#advisories">Open advisories</a></p>
         <a href="#advisories">View all advisories</a>
       </section>
@@ -100,7 +101,7 @@
           <p id="map-list-empty" hidden>No verified flood reports match these filters.</p>
           <button id="clear-map-filters" type="button" hidden>Clear filters</button>
           <p id="map-list-error" class="error-state" role="alert" hidden>Reports could not be loaded. Retry the map.</p>
-          <ul id="map-list"></ul>
+          <ul id="map-list" data-no-translate></ul>
           <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
         </details>
       </div>
@@ -156,10 +157,10 @@
           <h3 id="report-review-title" tabindex="-1">3. Review your report</h3>
           <p>Check the details before sending.</p>
           <dl id="report-summary" class="report-summary">
-            <dt>Barangay</dt><dd id="summary-barangay"></dd>
-            <dt>Coordinates</dt><dd id="summary-location"></dd>
+            <dt>Barangay</dt><dd id="summary-barangay" data-no-translate></dd>
+            <dt>Coordinates</dt><dd id="summary-location" data-no-translate></dd>
             <dt>Water depth</dt><dd id="summary-depth"></dd>
-            <dt>Notes</dt><dd id="summary-note"></dd>
+            <dt>Notes</dt><dd id="summary-note" data-no-translate></dd>
             <dt>Photo</dt><dd id="summary-photo-text">No photo attached</dd>
           </dl>
           <img id="summary-photo" class="summary-photo" alt="Selected flood report photo" hidden>

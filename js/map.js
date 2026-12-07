@@ -45,8 +45,11 @@ function addReportMarker(row) {
   const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle"), iconSize: [18, 18] });
   const marker = L.marker([row.lat, row.lng], { icon, alt: title, title });
   const content = node("div", null, "map-popup");
-  content.append(node("strong", "Brgy. " + row.barangay), node("span", dd(row.depth)[0]),
-    node("small", fmt(row.created_at)), node("p", row.note));
+  const place = node("strong", "Brgy. " + row.barangay);
+  place.dataset.noTranslate = "";
+  const note = node("p", row.note);
+  note.dataset.noTranslate = "";
+  content.append(place, node("span", dd(row.depth)[0]), node("small", fmt(row.created_at)), note);
   const photo = node("img");
   photo.alt = "Resident-submitted flood photo";
   photo.hidden = true;

@@ -4,6 +4,8 @@
 
 Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A banner identifies the demo. Demo entries are stored on the current browser. This capstone prototype is not monitored as an emergency channel. For urgent situations, follow local official emergency instructions; the [national emergency hotline directory](https://ehotlines.e.gov.ph/) is an official reference.
 
+Choose **Filipino** in the header to translate the interface. Choose **English** to return. The current browser remembers this choice. Report notes and published advisory content are shown as entered.
+
 ## View the map
 
 1. Open **Map**. Read the current advisory and rainfall estimate if available, then choose a period, barangay or water depth.

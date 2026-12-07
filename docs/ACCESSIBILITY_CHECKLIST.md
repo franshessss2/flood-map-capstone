@@ -35,8 +35,8 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | 2.5.2 Pointer Cancellation | Manual pending | Verify touch and mouse cancellation behavior on devices. |
 | 2.5.3 Label in Name | Passed | Axe test scans accessible names and form labels across all public views. |
 | 2.5.4 Motion Actuation | Not applicable | The app does not use device motion or motion-based controls. |
-| 3.1.1 Language of Page | Passed | Axe scans the document language attribute; the root HTML declares English. |
-| 3.1.2 Language of Parts | Manual pending | Review any Filipino text added by the optional language feature and add language annotations where needed. |
+| 3.1.1 Language of Page | Passed | The root `lang` changes between `en` and `fil`; Playwright checks the document language and axe scans both interface languages. |
+| 3.1.2 Language of Parts | Manual pending | User-authored advisories and report content remain in their submitted language. Review mixed-language content with assistive technology and add language annotations where needed. |
 | 3.2.1 On Focus | Manual pending | Confirm focusing any control does not unexpectedly change context. |
 | 3.2.2 On Input | Manual pending | Filters refresh results in place. Confirm other inputs never trigger an unexpected context change. |
 | 3.2.3 Consistent Navigation | Manual pending | The public navigation is shared across views; verify consistency in the live responsive layout. |

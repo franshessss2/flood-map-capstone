@@ -39,7 +39,7 @@ Bars now show their count next to each named row, chart axes state that the valu
 
 ## Mobile layout
 
-The mobile report CTA is fixed outside the Map and Report routes and reserves page-end space so the footer stays reachable. The map report list uses a small CSS height state with Peek, Half and Full buttons; the disclosure summary also opens or closes it for keyboard users. Marker hit areas expand to 44 px while a centered pseudo-element keeps the visible pin small. The sheet transition is 150 ms and is disabled for reduced-motion users. Playwright checked the five main views at 320, 390, 768 and 1280 px in light and dark modes, and measured visible touch targets at 390 px.
+The mobile report CTA is fixed outside the Map and Report routes and reserves page-end space so the footer stays reachable. The map report list uses a small CSS height state with Peek, Half and Full buttons; it stays in the page flow until the map is at least half visible, then becomes a bottom sheet. The disclosure summary also opens or closes it for keyboard users. Marker hit areas expand to 44 px while a centered pseudo-element keeps the visible pin small. The sheet transition is 150 ms and is disabled for reduced-motion users. Playwright checked the five main views at 320, 390, 768 and 1280 px in light and dark modes, and measured visible touch targets at 390 px.
 
 ## Motion
 
@@ -47,9 +47,13 @@ Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and repor
 
 ## Accessibility audit
 
-`@axe-core/playwright` is pinned to 4.14.1 (MPL-2.0; package source and verification date are linked above). Axe runs against Map, Report, Statistics, Advisories, Privacy and Accessibility at 390 px and 1280 px in both color schemes after route fades finish. The test fails for serious or critical violations. Human review, physical devices and screen readers are not represented by that scan; see [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for criterion-by-criterion results and remaining work. Report location and depth validation now exposes `aria-invalid` and keeps the related live error referenced by `aria-describedby`. Native modal dialogs provide modality and are tested for Escape and focus return.
+`@axe-core/playwright` is pinned to 4.14.1 (MPL-2.0; package source and verification date are linked above). Axe runs against Map, Report, Statistics, Advisories, Privacy and Accessibility at 390 px and 1280 px in both color schemes and both interface languages after route fades finish. The test fails for serious or critical violations. Human review, physical devices and screen readers are not represented by that scan; see [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for criterion-by-criterion results and remaining work. Report location and depth validation now exposes `aria-invalid` and keeps the related live error referenced by `aria-describedby`. Native modal dialogs provide modality and are tested for Escape and focus return.
 
-Latest axe run: 24 public-view combinations scanned, zero serious or critical violations and zero lesser findings. The scan waits for the 150 ms view fade to finish. It does not include the authenticated admin dashboard or live Turnstile frame. The latest demo Map CLS measurement is 0.0028 in Chromium Playwright.
+Latest axe run: 48 public-view combinations scanned, zero serious or critical violations and zero lesser findings. The scan waits for the 150 ms view fade to finish. It does not include the authenticated admin dashboard or live Turnstile frame. The latest demo Map CLS measurement is 0.0028 in Chromium Playwright.
+
+## Language support
+
+The header switch translates static interface text and common generated counts into Filipino. A `MutationObserver` applies translations to controls and content created after navigation, while original English text is retained so toggling back restores the exact label. User-entered notes, report details, and published advisory copy are marked to remain unchanged. The preference stays in local storage on the device. Filipino strings are a draft and require native-speaker review; server error details and user-authored copy remain in their submitted language.
 
 ## Assumptions and limitations
 
