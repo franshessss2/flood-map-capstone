@@ -8,7 +8,8 @@ const dataCache = `${prefix}data-${version}`;
 const index = new URL("./index.html", scope).href;
 const boundaries = new URL("./data/puerto-princesa-barangays.geojson", scope).href;
 const shell = new Set([
-  "./index.html", "./manifest.webmanifest", "./css/styles.css",
+  "./index.html", "./manifest.webmanifest", "./css/tokens.css", "./css/styles.css",
+  "./css/fonts/PublicSans-Regular.woff2",
   "./js/app.js", "./js/api.js", "./js/config.js", "./js/dom.js", "./js/domain.js",
   "./js/map.js", "./js/report.js", "./js/admin.js", "./js/stats.js",
   "./js/advisories.js", "./js/geo.js", "./js/queue.js",

@@ -1,0 +1,36 @@
+# UI polish notes
+
+## Design system
+
+The interface keeps the existing teal as the operational color and uses deep navy for the header band, primary actions, and focus accents. Navy has a strong white-text contrast in both color schemes. Teal remains the map and chart accent. Spacing tokens use 8 px steps; radii, shadows, typography, and z-index layers are centralized in `css/tokens.css`.
+
+| Role | Light token | Dark token | Use |
+| --- | --- | --- | --- |
+| Surface | `--surface` | `--surface` | Page background |
+| Raised surface | `--surface-raised` | `--surface-raised` | Cards, forms, dialogs |
+| Main text | `--ink` | `--ink` | Headings and body |
+| Muted text | `--ink-muted` | `--ink-muted` | Supporting text |
+| Primary teal | `--primary` | `--primary` | Map, links, data marks |
+| Deep navy | `--accent` | `--accent` | Main actions, header, focus |
+| Depth | `--depth-ankle` through `--depth-chest` | same fixed values | Map, legend, charts |
+| Status | `--success`, `--warning`, `--danger`, `--info` | same roles | Status text and surfaces |
+
+Public Sans Regular 2.001 is vendored from the official repository at commit `c7923167a592d941646f99fb7b5fba17aa7d69e1`. The upstream project describes it as Latin-only, which covers Filipino orthography; all Filipino copy still needs native-speaker review. The included license file is SIL Open Font License 1.1.
+
+The contrast unit tests read light and dark values from the CSS token blocks and check all text pairs against 4.5:1 and focus/control borders against 3:1. Public Sans is static Regular; the system stack handles heavier weights. The app adds no icon, animation, or UI library.
+
+## Verification sources (checked 7 December 2026)
+
+- WCAG 2.1 Recommendation and latest published version: <https://www.w3.org/TR/WCAG21/>
+- `@axe-core/playwright` 4.14.1 package and MPL-2.0 license: <https://www.npmjs.com/package/@axe-core/playwright>
+- Public Sans upstream, version and language coverage: <https://github.com/uswds/public-sans>
+- Public Sans license: <https://github.com/uswds/public-sans/blob/develop/LICENSE.md>
+- Pasted motion references are used for ideas only: <https://designspells.com>, <https://animista.net>, <https://uiverse.io>, <https://hyperui.dev>, and <https://footer.design>. No markup or code is copied.
+
+## Assumptions and limitations
+
+- The app remains a capstone prototype until its owner obtains written city authorization. No hotline, official seal, office contact, or endorsement has been supplied.
+- `APP_UPDATED` will be a project-maintained date, not an automated deployment timestamp.
+- Public Sans has no non-Latin glyphs. Filipino copy here uses Latin characters; a native speaker still needs to review it.
+- Color contrast tests cover declared token pairs. They do not prove full WCAG conformance or replace testing with assistive technology.
+- Screenshot files in `docs/screenshots/` use fictional local demo data only. They do not represent hosted production records.

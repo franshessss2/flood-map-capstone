@@ -209,6 +209,10 @@ test("local preview serves the strict CSP header and required PWA assets", async
   expect(csp).toContain("default-src 'none'");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).not.toMatch(/unsafe-inline|unsafe-eval/);
+  expect((await request.get("/css/tokens.css")).ok()).toBeTruthy();
+  const font = await request.get("/css/fonts/PublicSans-Regular.woff2");
+  expect(font.ok()).toBeTruthy();
+  expect(font.headers()["content-type"]).toBe("font/woff2");
   expect((await request.get("/.git/config")).status()).toBe(404);
   expect((await request.get("/.env.example")).status()).toBe(404);
   const manifest = await (await request.get("/manifest.webmanifest")).json();
