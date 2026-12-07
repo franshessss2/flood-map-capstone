@@ -20,40 +20,45 @@
 <body>
   <header class="site-header">
     <a href="#main" id="skip">Skip to content</a>
-    <div class="identity">
-      <img id="site-seal" class="site-seal" alt="" hidden>
-      <div class="identity-copy">
-        <p id="organization-name" class="organization-name" hidden></p>
-        <h1>Puerto Princesa Flood Map</h1>
-        <p class="site-subtitle">Flood reporting and flood-prone area map</p>
-        <time id="print-date" class="print-date"></time>
+    <div class="header-bar">
+      <div class="identity">
+        <img id="site-seal" class="site-seal" alt="" hidden>
+        <div class="identity-copy">
+          <p id="organization-name" class="organization-name" hidden></p>
+          <h1>Puerto Princesa Flood Map</h1>
+          <p class="site-subtitle">Community flood reports, water depth tracking, and advisories for Puerto Princesa City</p>
+          <time id="print-date" class="print-date"></time>
+        </div>
+        <p id="portal-status" class="portal-status" role="status">Capstone prototype. Not an official CDRRMO channel.</p>
       </div>
-      <p id="portal-status" class="portal-status" role="status">Capstone prototype. Not an official CDRRMO channel.</p>
+      <nav class="site-nav" aria-label="Main">
+        <div class="public-links">
+          <a href="#map">Map</a>
+          <a href="#stats">Statistics</a>
+          <a href="#advisories">Advisories</a>
+          <a class="staff-link" href="#admin">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Zm5 4v3m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>CDRRMO admin</span><span id="admin-badge" class="badge" hidden></span>
+          </a>
+        </div>
+        <div class="nav-actions">
+          <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
+          <a class="p" href="#report">Report flood<span id="queue-count"></span></a>
+        </div>
+      </nav>
     </div>
-    <nav class="site-nav" aria-label="Main">
-      <div class="public-links">
-        <a href="#map">Map</a>
-        <a class="p" href="#report">Report flood<span id="queue-count"></span></a>
-        <a href="#stats">Statistics</a>
-        <a href="#advisories">Advisories</a>
-      </div>
-      <div class="staff-links">
-        <a class="staff-link" href="#admin">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Zm5 4v3m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span>CDRRMO admin</span><span id="admin-badge" class="badge" hidden></span>
-        </a>
-      </div>
-      <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
-    </nav>
   </header>
   <aside id="emergency-bar" class="emergency-bar" aria-label="Emergency information" hidden>
     <button id="emergency-dismiss" type="button" class="emergency-dismiss" aria-label="Dismiss emergency information">Dismiss</button>
   </aside>
   <main id="main" tabindex="-1">
-    <div class="demo" id="demo" hidden>Demo mode. Sample reports are fictional and changes stay in this browser.</div>
+    <div class="demo" id="demo" hidden>Practice mode: sample reports are fictional and changes stay in this browser.</div>
     <noscript><p>Enable JavaScript to use the flood map.</p></noscript>
     <section id="v-map" aria-labelledby="map-title">
-      <h2 id="map-title">Verified flood reports</h2>
+      <div class="view-header">
+        <h2 id="map-title">Verified flood reports</h2>
+        <p class="section-lead">Verified resident flood observations and recurring flood-prone areas across Puerto Princesa City.</p>
+      </div>
       <section id="home-advisory" class="home-advisory pan" aria-labelledby="home-advisory-title" hidden>
         <p class="eyebrow">Current advisory</p>
         <h3 id="home-advisory-title" data-no-translate></h3>
@@ -62,18 +67,30 @@
         <a href="#advisories">View all advisories</a>
       </section>
       <section id="home-rainfall" class="home-rainfall pan" aria-labelledby="home-rainfall-title">
-        <div>
-          <h3 id="home-rainfall-title">Rainfall in the past 24 hours</h3>
+        <div class="rainfall-metric">
+          <div class="rainfall-head">
+            <svg class="rainfall-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+              <path class="rain-cloud" d="M6 17a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.8-1 4.2 4.2 0 0 1 3.7 4.2A4.2 4.2 0 0 1 20 17H6z"/>
+              <line class="rain-drop drop-1" x1="9" y1="20" x2="8" y2="24"/>
+              <line class="rain-drop drop-2" x1="14" y1="20" x2="13" y2="24"/>
+              <line class="rain-drop drop-3" x1="19" y1="20" x2="18" y2="24"/>
+            </svg>
+            <h3 id="home-rainfall-title">Rainfall in the past 24 hours</h3>
+          </div>
           <p id="home-rainfall-value" class="skeleton" role="status">Loading estimate</p>
         </div>
-        <small>Model estimate for the city reference point from Open-Meteo.</small>
-        <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
+        <div class="rainfall-meta">
+          <small>24-hour Open-Meteo weather model estimate for central Puerto Princesa.</small>
+          <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
+        </div>
       </section>
       <div id="map-error" class="error-state pan" role="alert" hidden>
         <p id="map-error-message">Verified reports could not be loaded.</p>
         <button id="retry-map" type="button">Retry map</button>
       </div>
-      <a id="skip-map" class="skip-map" href="#map-list-heading">Skip map, jump to report list</a>
+      <div class="map-toolbar">
+        <a id="skip-map" class="skip-map" href="#map-list-heading">Skip map, jump to report list</a>
+      </div>
       <div class="bar map-filters">
         <label>Period<select id="per"><option value="day">Today</option><option value="week">Last 7 days</option><option value="month" selected>Last 30 days</option><option value="all">All time</option></select></label>
         <label>Barangay<select id="brg"><option value="">All barangays</option></select></label>
@@ -90,6 +107,7 @@
         <div><small>Most reported barangay</small><b id="k3" class="skeleton">Loading</b></div>
       </div>
       <div id="map-report-sheet" class="map-report-sheet" data-snap="peek">
+        <div class="sheet-handle" aria-hidden="true"><span></span></div>
         <div class="map-sheet-controls" role="group" aria-label="Report list height">
           <button id="sheet-peek" type="button" aria-label="Show a peek of the report list" aria-pressed="true">Peek</button>
           <button id="sheet-half" type="button" aria-label="Show half-height report list" aria-pressed="false">Half</button>
@@ -102,14 +120,16 @@
           <button id="clear-map-filters" type="button" hidden>Clear filters</button>
           <p id="map-list-error" class="error-state" role="alert" hidden>Reports could not be loaded. Retry the map.</p>
           <ul id="map-list" data-no-translate></ul>
-          <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
+          <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent reports. Narrow the period, barangay, or depth filters above to inspect other entries.</p>
         </details>
       </div>
     </section>
 
     <section id="v-report" aria-labelledby="report-title" hidden>
-      <h2 id="report-title">Report a flood</h2>
-      <p>Reports are reviewed before they appear on the public map.</p>
+      <div class="view-header">
+        <h2 id="report-title">Report a flood</h2>
+        <p class="section-lead">Share where flooding is happening and how deep the water is. CDRRMO reviewers check every report before it appears on the public map.</p>
+      </div>
       <section id="queue-panel" class="pan" aria-labelledby="queue-title" hidden>
         <h3 id="queue-title">Saved reports</h3>
         <p id="queue-connection" role="status"></p>
@@ -121,10 +141,10 @@
         <li data-step="2"><span>2</span> Details</li>
         <li data-step="3"><span>3</span> Review and send</li>
       </ol>
-      <form id="f">
+      <form id="f" class="pan report-form">
         <section id="report-step-1" class="report-step" aria-labelledby="report-location-title">
           <h3 id="report-location-title" tabindex="-1">1. Choose the flood location</h3>
-          <p id="pin-help" class="muted">Tap the map, use your location, or enter coordinates manually.</p>
+          <p id="pin-help" class="muted">Tap anywhere on the map to drop a pin, use your device location, or enter coordinates below.</p>
           <div id="pin" role="region" aria-label="Choose flood location" aria-describedby="pin-help pin-status"></div>
           <p id="pin-status" class="pin-status" role="status" aria-live="polite" tabindex="-1"></p>
           <div class="bar">
@@ -144,10 +164,10 @@
           <h3 id="report-details-title" tabindex="-1">2. Add flood details</h3>
           <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
           <fieldset id="fd" class="depth-options" aria-describedby="depth-help depth-error"></fieldset>
-          <small id="depth-help" class="muted">Choose the highest water level you observed.</small>
+          <small id="depth-help" class="muted">Select the deepest water level observed here. Only take a photo if it is safe to do so.</small>
           <p id="depth-error" class="field-error" role="status" aria-live="polite" hidden></p>
-          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. The browser resizes the image and sends a re-encoded JPEG up to 500 KB. Avoid faces or identifying details.</small></label>
-          <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Do not include names, phone numbers, or other identifying details.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
+          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small></label>
+          <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Mention landmarks, road passability, or drainage. Omit names, phone numbers, or house numbers.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
           <div class="bar step-actions">
             <button id="back-details" type="button">Back: Location</button>
             <button id="next-review" type="button" class="p">Review and send</button>
@@ -155,7 +175,7 @@
         </section>
         <section id="report-step-3" class="report-step" aria-labelledby="report-review-title" hidden>
           <h3 id="report-review-title" tabindex="-1">3. Review your report</h3>
-          <p>Check the details before sending.</p>
+          <p>Confirm the barangay, location, and depth before sending.</p>
           <dl id="report-summary" class="report-summary">
             <dt>Barangay</dt><dd id="summary-barangay" data-no-translate></dd>
             <dt>Coordinates</dt><dd id="summary-location" data-no-translate></dd>
@@ -175,7 +195,7 @@
       <section id="report-confirmation" class="confirmation-card pan" aria-labelledby="confirmation-title" role="status" hidden>
         <svg class="confirmation-check" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M6 17l7 7L27 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <h3 id="confirmation-title">Report received</h3>
-        <p id="confirmation-message">Pending CDRRMO verification. It appears on the public map only after review.</p>
+        <p id="confirmation-message">Your report is waiting for CDRRMO review and will appear on the public map once verified. Keep your reference ID below.</p>
         <p>Reference ID: <strong id="report-reference"></strong></p>
         <div class="bar">
           <button id="copy-report-reference" type="button">Copy reference ID</button>
@@ -187,12 +207,15 @@
 
     <section id="v-stats" aria-labelledby="stats-title" hidden>
       <div class="page-heading">
-        <h2 id="stats-title">Flood statistics</h2>
+        <div>
+          <h2 id="stats-title">Flood statistics</h2>
+          <p class="section-lead">Aggregated counts across verified flood reports and verification turnaround.</p>
+        </div>
         <button id="print-stats" type="button">Print this page</button>
       </div>
       <div class="kp">
-        <div><small>Verification rate (all submissions)</small><b id="sv" class="skeleton">Loading</b></div>
-        <div><small>Average time to verify</small><b id="st" class="skeleton">Loading</b></div>
+        <div><small>Verified share of submissions</small><b id="sv" class="skeleton">Loading</b></div>
+        <div><small>Average verification time</small><b id="st" class="skeleton">Loading</b></div>
       </div>
       <div id="stats-error" class="error-state pan" role="alert" hidden>
         <p>Statistics could not be loaded.</p>
@@ -206,13 +229,18 @@
     </section>
 
     <section id="v-advisories" aria-labelledby="notices-title" hidden>
-      <h2 id="notices-title">Advisories</h2>
+      <div class="view-header">
+        <h2 id="notices-title">Advisories</h2>
+        <p class="section-lead">Active flood watches, warnings, and municipal updates published by CDRRMO.</p>
+      </div>
       <div id="notices" class="notices" aria-live="polite"></div>
     </section>
 
     <section id="v-admin" aria-labelledby="admin-title" hidden>
-      <h2 id="admin-title">CDRRMO admin</h2>
-      <form id="lf" hidden>
+      <div class="view-header">
+        <h2 id="admin-title">CDRRMO admin</h2>
+      </div>
+      <form id="lf" class="pan admin-login" hidden>
         <label id="le">Email<input id="lem" type="email" autocomplete="username"></label>
         <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
         <div><button class="p" type="submit">Log in</button></div>
@@ -316,29 +344,37 @@
     </section>
 
     <section id="v-privacy" class="prose" aria-labelledby="privacy-title" hidden>
-      <h2 id="privacy-title">Privacy notice</h2>
-      <section class="privacy-summary" aria-labelledby="privacy-summary-title">
+      <div class="view-header">
+        <h2 id="privacy-title">Privacy notice</h2>
+        <p class="section-lead">How submitted flood locations, descriptions, and browser data are handled.</p>
+      </div>
+      <section class="privacy-summary pan" aria-labelledby="privacy-summary-title">
         <h3 id="privacy-summary-title">Privacy at a glance</h3>
         <dl>
           <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
           <dt>Who can see it</dt><dd>CDRRMO reviewers can see pending and rejected reports. Verified report details can appear on the public map.</dd>
-          <dt>How long</dt><dd>Local drafts remain until removed or browser data is cleared. The current notice does not specify hosted record retention.</dd>
+          <dt>How long</dt><dd>Local drafts remain until removed or browser data is cleared. Hosted retention is set once a municipal backend is configured.</dd>
         </dl>
       </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.</p>
       <p>In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
-      <p>Offline drafts and demo data stay in this browser. Manage drafts on the Report flood page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
+      <p>Offline drafts and demo data stay in this browser. Manage drafts on the <a href="#report">Report flood</a> page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
+      <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>
-      <h2 id="accessibility-title">Accessibility statement</h2>
+      <div class="view-header">
+        <h2 id="accessibility-title">Accessibility statement</h2>
+        <p class="section-lead">Design standards, keyboard access, and non-visual map alternatives.</p>
+      </div>
       <p>This capstone prototype aims to meet WCAG 2.1 Level AA. This is a target, not a certification.</p>
       <h3>Known limitations</h3>
-      <p>The interactive map is visual. The report list on the Map page provides a text alternative for the reports currently shown.</p>
+      <p>The interactive map canvas is visual. Use the <a href="#map">Reports in this view list</a> on the Map page for a keyboard-navigable text alternative showing currently filtered reports.</p>
       <h3>Report an accessibility barrier</h3>
       <p id="accessibility-contact-empty">No barrier-reporting contact has been configured for this prototype.</p>
       <ul id="accessibility-contact" hidden></ul>
       <p id="accessibility-reviewed"></p>
+      <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <div id="toast" role="status" aria-live="polite" aria-atomic="true">
       <span id="toast-message"></span>
@@ -351,28 +387,37 @@
   <footer class="site-footer">
     <div class="footer-grid">
       <section aria-labelledby="footer-about-title">
-        <h2 id="footer-about-title">About</h2>
-        <p>A capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.</p>
+        <h2 id="footer-about-title">About this portal</h2>
+        <p>Capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.</p>
+        <ul class="footer-links">
+          <li><a href="#map">Verified flood map</a></li>
+          <li><a href="#report">Submit a flood report</a></li>
+          <li><a href="#stats">Flood statistics</a></li>
+          <li><a href="#advisories">Active advisories</a></li>
+        </ul>
       </section>
       <section aria-labelledby="footer-data-title">
         <h2 id="footer-data-title">Data sources</h2>
-        <ul>
-          <li><a href="https://data.humdata.org/dataset/cod-ab-phl">HDX COD-AB v03 boundary data</a>, source features valid 13 February 2025, retrieved 7 December 2026; <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>.</li>
-          <li><a href="https://open-meteo.com/en/docs">Open-Meteo forecast API</a>.</li>
-          <li><a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</li>
+        <ul class="footer-links">
+          <li>
+            <a href="https://data.humdata.org/dataset/cod-ab-phl" rel="noopener noreferrer">HDX COD-AB v03 boundary data</a>
+            <small class="footer-note">Source features valid 13 February 2025, retrieved 7 December 2026 (<a href="https://creativecommons.org/licenses/by/3.0/igo/" rel="noopener noreferrer">CC BY 3.0 IGO</a>).</small>
+          </li>
+          <li><a href="https://open-meteo.com/en/docs" rel="noopener noreferrer">Open-Meteo forecast API</a></li>
+          <li><a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap contributors</a></li>
         </ul>
       </section>
       <section aria-labelledby="footer-contact-title">
-        <h2 id="footer-contact-title">Contact</h2>
-        <p id="footer-contact-empty">Contact details have not been provided for this prototype.</p>
-        <ul id="footer-contact" hidden></ul>
+        <h2 id="footer-contact-title">CDRRMO contact</h2>
+        <p id="footer-contact-empty">Official emergency contact details have not been configured for this prototype.</p>
+        <ul id="footer-contact" class="footer-links" hidden></ul>
       </section>
       <section aria-labelledby="footer-legal-title">
-        <h2 id="footer-legal-title">Legal</h2>
-        <ul>
+        <h2 id="footer-legal-title">Privacy &amp; legal</h2>
+        <ul class="footer-links">
           <li><a href="#privacy">Privacy notice</a></li>
           <li><a href="#accessibility">Accessibility statement</a></li>
-          <li><a href="https://officialgazette.gov.ph/2012/15/republic-act-no-10173/">Data Privacy Act of 2012 (Republic Act No. 10173)</a></li>
+          <li><a href="https://officialgazette.gov.ph/2012/15/republic-act-no-10173/" rel="noopener noreferrer">Data Privacy Act of 2012 (RA 10173)</a></li>
         </ul>
       </section>
     </div>

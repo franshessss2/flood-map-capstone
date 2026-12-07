@@ -126,6 +126,38 @@ $("#map-reports").addEventListener("toggle", () => {
   const sheet = $("#map-report-sheet");
   setMapSheetSnap($("#map-reports").open ? (sheet.dataset.snap === "peek" ? "half" : sheet.dataset.snap) : "peek");
 });
+const sheetHandle = $(".sheet-handle");
+if (sheetHandle) {
+  let dragStartY = null;
+  let dragged = false;
+  const order = ["peek", "half", "full"];
+  sheetHandle.addEventListener("pointerdown", event => {
+    dragStartY = event.clientY;
+    dragged = false;
+    sheetHandle.setPointerCapture?.(event.pointerId);
+  });
+  sheetHandle.addEventListener("pointermove", event => {
+    if (dragStartY == null) return;
+    const delta = event.clientY - dragStartY;
+    if (Math.abs(delta) < 28) return;
+    dragged = true;
+    const current = $("#map-report-sheet").dataset.snap || "peek";
+    const index = order.indexOf(current);
+    if (delta < 0 && index < order.length - 1) setMapSheetSnap(order[index + 1]);
+    else if (delta > 0 && index > 0) setMapSheetSnap(order[index - 1]);
+    dragStartY = event.clientY;
+  });
+  const endDrag = () => {
+    if (dragStartY != null && !dragged) {
+      const current = $("#map-report-sheet").dataset.snap || "peek";
+      setMapSheetSnap(current === "peek" ? "half" : current === "half" ? "full" : "peek");
+    }
+    dragStartY = null;
+    dragged = false;
+  };
+  sheetHandle.addEventListener("pointerup", endDrag);
+  sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
+}
 $("#demo").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
 initIdentity();
