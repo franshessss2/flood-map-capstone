@@ -160,6 +160,27 @@ dialog::backdrop { background: var(--overlay); }
 .privacy-summary dl { display: grid; grid-template-columns: minmax(120px, .35fr) 1fr; gap: 8px 16px; margin: 0; }
 .privacy-summary dd { margin: 0; }
 #accessibility-contact { padding-inline-start: 20px; }
+.home-advisory { margin-bottom: 12px; border-left: 4px solid var(--warning); }
+.home-advisory .eyebrow { margin: 0; color: var(--ink-muted); font-size: 13px; font-weight: 700; text-transform: uppercase; }
+.home-advisory h3, .home-advisory p { margin-block: 8px; }
+.home-rainfall { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.home-rainfall h3 { margin: 0; }
+.home-rainfall p { margin: 4px 0 0; font-size: 20px; font-weight: 700; }
+.skip-map { display: inline-flex; min-height: 44px; align-items: center; margin: 0 0 8px; }
+.map-filters { padding: 8px 0; }
+.legend-zone { display: inline-flex; align-items: center; gap: 4px; }
+.legend-zone i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; background: var(--danger); }
+.skeleton { min-height: 22px; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-soft); color: transparent !important; }
+.kp b.skeleton { width: 5rem; min-height: 28px; }
+#map-list .skeleton { width: 82%; margin-block: 8px; }
+#map-list .skeleton:nth-child(2) { width: 68%; }
+#map-list .skeleton:nth-child(3) { width: 74%; }
+.chart-loading .skeleton { min-height: 96px; }
+.error-state { border-left: 4px solid var(--danger); color: var(--danger); }
+.error-state p { margin-top: 0; }
+.error-state button { color: var(--ink); }
+.map-reports #map-list-empty { margin: 8px 0; color: var(--ink); }
+.map-reports #clear-map-filters { margin-top: 4px; }
 @media (max-width: 760px) {
   header { position: static; padding: 12px 16px; }
   .identity { grid-template-columns: minmax(0, 1fr); }
@@ -169,6 +190,8 @@ dialog::backdrop { background: var(--overlay); }
   .site-nav .public-links { gap: 2px 6px; }
   .site-nav .public-links a { padding-inline: 3px; font-size: 14px; }
   .emergency-bar { flex-wrap: wrap; padding: 8px 12px; }
+  .home-rainfall { align-items: flex-start; flex-direction: column; }
+  .map-filters { padding: 4px 0; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
   main { padding: 12px; }
   .adm, .stats-grid { grid-template-columns: 1fr; }

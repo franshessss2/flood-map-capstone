@@ -52,7 +52,27 @@
     <noscript><p>Enable JavaScript to use the flood map.</p></noscript>
     <section id="v-map" aria-labelledby="map-title">
       <h2 id="map-title">Verified flood reports</h2>
-      <div class="bar">
+      <section id="home-advisory" class="home-advisory pan" aria-labelledby="home-advisory-title" hidden>
+        <p class="eyebrow">Current advisory</p>
+        <h3 id="home-advisory-title"></h3>
+        <p id="home-advisory-body" class="notice-body"></p>
+        <p id="home-advisory-error" role="status" hidden>Current advisory could not be loaded. <a href="#advisories">Open advisories</a></p>
+        <a href="#advisories">View all advisories</a>
+      </section>
+      <section id="home-rainfall" class="home-rainfall pan" aria-labelledby="home-rainfall-title">
+        <div>
+          <h3 id="home-rainfall-title">Rainfall in the past 24 hours</h3>
+          <p id="home-rainfall-value" class="skeleton" role="status">Loading estimate</p>
+        </div>
+        <small>Model estimate for the city reference point from Open-Meteo.</small>
+        <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
+      </section>
+      <div id="map-error" class="error-state pan" role="alert" hidden>
+        <p id="map-error-message">Verified reports could not be loaded.</p>
+        <button id="retry-map" type="button">Retry map</button>
+      </div>
+      <a id="skip-map" class="skip-map" href="#map-list-heading">Skip map, jump to report list</a>
+      <div class="bar map-filters">
         <label>Period<select id="per"><option value="day">Today</option><option value="week">Last 7 days</option><option value="month" selected>Last 30 days</option><option value="all">All time</option></select></label>
         <label>Barangay<select id="brg"><option value="">All barangays</option></select></label>
         <label>Depth<select id="dep"><option value="">All depths</option></select></label>
@@ -62,14 +82,17 @@
         <a class="p map-action" href="#report">Report a flood</a>
       </div>
       <div class="lg" id="lg" aria-label="Map legend"></div>
-      <div class="kp">
-        <div><small>Verified reports</small><b id="k1">0</b></div>
-        <div><small>Barangays affected</small><b id="k2">0</b></div>
-        <div><small>Most reported barangay</small><b id="k3">—</b></div>
+      <div id="map-kpis" class="kp" aria-busy="true">
+        <div><small>Verified reports</small><b id="k1" class="skeleton">Loading</b></div>
+        <div><small>Barangays affected</small><b id="k2" class="skeleton">Loading</b></div>
+        <div><small>Most reported barangay</small><b id="k3" class="skeleton">Loading</b></div>
       </div>
       <details class="pan map-reports">
         <summary id="map-list-heading">Reports in this view</summary>
-        <p id="map-list-empty" hidden>No reports match these filters.</p>
+        <p id="map-list-loading" class="skeleton" role="status">Loading reports</p>
+        <p id="map-list-empty" hidden>No verified flood reports match these filters.</p>
+        <button id="clear-map-filters" type="button" hidden>Clear filters</button>
+        <p id="map-list-error" class="error-state" role="alert" hidden>Reports could not be loaded. Retry the map.</p>
         <ul id="map-list"></ul>
         <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent. Narrow the filters to see a different set.</p>
       </details>
@@ -109,13 +132,17 @@
     <section id="v-stats" aria-labelledby="stats-title" hidden>
       <h2 id="stats-title">Flood statistics</h2>
       <div class="kp">
-        <div><small>Verification rate (all submissions)</small><b id="sv">n/a</b></div>
-        <div><small>Average time to verify</small><b id="st">n/a</b></div>
+        <div><small>Verification rate (all submissions)</small><b id="sv" class="skeleton">Loading</b></div>
+        <div><small>Average time to verify</small><b id="st" class="skeleton">Loading</b></div>
       </div>
-      <div class="stats-grid">
-        <section class="pan"><h3>Verified floods per barangay (last 30 days)</h3><div id="sb"></div></section>
-        <section class="pan"><h3>Verified floods per month</h3><div id="sm"></div></section>
-        <section class="pan"><h3>Verified reports by water depth</h3><div id="sd"></div></section>
+      <div id="stats-error" class="error-state pan" role="alert" hidden>
+        <p>Statistics could not be loaded.</p>
+        <button id="retry-stats" type="button">Retry statistics</button>
+      </div>
+      <div class="stats-grid" id="stats-grid" aria-busy="true">
+        <section class="pan"><h3>Verified floods per barangay (last 30 days)</h3><div id="sb" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
+        <section class="pan"><h3>Verified floods per month</h3><div id="sm" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
+        <section class="pan"><h3>Verified reports by water depth</h3><div id="sd" class="chart-loading"><p class="skeleton">Loading chart</p></div></section>
       </div>
     </section>
 

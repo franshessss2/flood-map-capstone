@@ -252,3 +252,54 @@ test("official identity renders only with explicit test configuration", async ({
   await expect(page.locator("#emergency-bar a")).toHaveAttribute("href", "tel:0000000000");
   await expect(page.locator("#footer-contact a")).toHaveCount(3);
 });
+
+test("the map screen orders its advisory, rainfall, filters, map and KPIs", async ({ page }) => {
+  await page.goto("/#admin");
+  await openAdmin(page);
+  await page.locator("#at").fill("Map order test advisory");
+  await page.locator("#ab").fill("This test notice confirms the map screen order.");
+  await page.locator("#ae").fill(new Date(Date.now() + 48 * 3_600_000).toISOString().slice(0, 16));
+  await page.getByRole("button", { name: "Publish advisory" }).click();
+  await page.locator("nav a[href='#map']").click();
+  await expect(page.locator("#home-advisory")).toBeVisible();
+  const order = await page.locator("#v-map").evaluate(section => {
+    const visible = [...section.children].filter(child => !child.hidden);
+    return ["#home-advisory", "#home-rainfall", ".map-filters", ".map-shell", "#map-kpis"]
+      .map(selector => visible.indexOf(section.querySelector(selector)));
+  });
+  expect(order.every((position, index) => index === 0 || order[index - 1] < position)).toBeTruthy();
+  const skip = page.getByRole("link", { name: "Skip map, jump to report list" });
+  await skip.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#map-list-heading")).toBeFocused();
+});
+
+test("zero results show the requested clear-filters action", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ppfm", "[]");
+    localStorage.setItem("ppfm-seeded", "1");
+  });
+  await page.goto("/");
+  await page.locator("#per").selectOption("all");
+  await page.locator("#map-list-heading").click();
+  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
+  await expect(page.locator("#clear-map-filters")).toBeVisible();
+  await page.locator("#clear-map-filters").click();
+  await expect(page.locator("#per")).toHaveValue("all");
+});
+
+test("demo map layout shift stays below 0.1", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__layoutShift = 0;
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.__layoutShift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await page.goto("/");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+  const cls = await page.evaluate(() => window.__layoutShift);
+  console.log("Demo map CLS: " + cls.toFixed(4));
+  expect(cls).toBeLessThan(0.1);
+});

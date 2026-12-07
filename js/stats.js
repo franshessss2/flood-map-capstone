@@ -28,21 +28,47 @@ const monthKey = value => month.formatToParts(new Date(value)).filter(part => pa
 const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
 
 export async function drawStats() {
-  const [verified, metrics] = await Promise.all([API.listPublic(), API.metrics().catch(() => null)]);
-  const names = new Map((await barangayNames(verified.map(row => row.barangay))).map(name => [name.toLowerCase(), name]));
-  const now = cutoff("month");
-  bars("#sb", groupCount(verified.filter(row => Date.parse(row.created_at) >= now), row => names.get(row.barangay.toLowerCase())).sort(byCount));
-  bars("#sm", groupCount(verified, row => monthKey(row.created_at)).sort((a, b) => a[0].localeCompare(b[0])));
-  const depths = new Map(groupCount(verified, row => row.depth));
-  bars("#sd", Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0]));
-  $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
-  $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
+  const chartContainers = ["#sb", "#sm", "#sd"];
+  $("#stats-error").hidden = true;
+  $("#stats-grid").setAttribute("aria-busy", "true");
+  for (const selector of chartContainers) {
+    const loading = node("p", "Loading chart", "skeleton");
+    loading.setAttribute("role", "status");
+    $(selector).replaceChildren(loading);
+  }
+  for (const id of ["sv", "st"]) {
+    $("#" + id).classList.add("skeleton");
+    $("#" + id).textContent = "Loading";
+  }
+  try {
+    const [verified, metrics] = await Promise.all([API.listPublic(), API.metrics().catch(() => null)]);
+    const names = new Map((await barangayNames(verified.map(row => row.barangay))).map(name => [name.toLowerCase(), name]));
+    const now = cutoff("month");
+    bars("#sb", groupCount(verified.filter(row => Date.parse(row.created_at) >= now), row => names.get(row.barangay.toLowerCase())).sort(byCount));
+    bars("#sm", groupCount(verified, row => monthKey(row.created_at)).sort((a, b) => a[0].localeCompare(b[0])));
+    const depths = new Map(groupCount(verified, row => row.depth));
+    bars("#sd", Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0]));
+    $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
+    $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
+  } catch (error) {
+    $("#stats-error p").textContent = error?.message
+      ? "Statistics could not be loaded: " + error.message
+      : "Statistics could not be loaded.";
+    $("#stats-error").hidden = false;
+    for (const selector of chartContainers) $(selector).replaceChildren();
+    $("#sv").textContent = "Unavailable";
+    $("#st").textContent = "Unavailable";
+  } finally {
+    for (const id of ["sv", "st"]) $("#" + id).classList.remove("skeleton");
+    $("#stats-grid").setAttribute("aria-busy", "false");
+  }
 }
 
 let rainCache;
 let rainRequest;
 
-export async function rain() {
+export async function rain(force = false) {
+  if (force) rainCache = null;
   if (rainCache?.expires > Date.now()) return rainCache.value;
   if (rainRequest) return rainRequest;
   rainRequest = (async () => {

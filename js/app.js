@@ -7,9 +7,10 @@ import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
+import { initHome, showHome } from "./home.js";
 
 const views = {
-  map: drawMap,
+  map: () => { showHome(); return drawMap(); },
   report: showReport,
   stats: drawStats,
   advisories: showAdvisories,
@@ -44,14 +45,34 @@ const legend = depths.map(([key, [name]]) => {
   item.append(dot, name);
   return item;
 });
-$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"),
-  node("span", "Red shading: " + CFG.PRONE_MIN + "+ verified reports in " + CFG.PRONE_DAYS + " days"));
+const prone = node("span", null, "legend-zone");
+const proneDot = node("i");
+proneDot.setAttribute("aria-hidden", "true");
+prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified reports within about " +
+  CFG.PRONE_RADIUS + " m in " + CFG.PRONE_DAYS + " days");
+$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone);
 
-for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => drawMap().catch(error => toast(error.message));
+for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => void drawMap();
+$("#retry-map").onclick = () => void drawMap();
+$("#clear-map-filters").onclick = () => {
+  $("#per").value = "all";
+  $("#brg").value = "";
+  $("#dep").value = "";
+  void drawMap();
+};
+$("#retry-stats").onclick = () => void drawStats();
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
+$("#skip-map").onclick = event => {
+  event.preventDefault();
+  const summary = $("#map-list-heading");
+  summary.parentElement.open = true;
+  summary.focus();
+  summary.scrollIntoView({ block: "start", behavior: "auto" });
+};
 $("#demo").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
 initIdentity();
+initHome();
 initReport();
 initAdmin();
 initAdvisories();
