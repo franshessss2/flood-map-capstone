@@ -1,0 +1,10 @@
+project_id = "flood-map-capstone"
+
+[auth]
+enable_signup = false
+
+[functions.submit-report]
+verify_jwt = false
+
+[functions.admin-alert]
+verify_jwt = false

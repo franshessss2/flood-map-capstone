@@ -1,0 +1,12 @@
+{
+  "nodeModulesDir": "none",
+  "lock": true,
+  "tasks": {
+    "check": "deno check submit-report/index.ts admin-alert/index.ts",
+    "test": "deno test --no-prompt",
+    "lint": "deno lint"
+  },
+  "fmt": {
+    "lineWidth": 110
+  }
+}
