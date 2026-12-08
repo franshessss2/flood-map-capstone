@@ -392,7 +392,7 @@ test("local preview serves the strict CSP header and required PWA assets", async
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).not.toMatch(/unsafe-inline|unsafe-eval/);
   expect((await request.get("/css/tokens.css")).ok()).toBeTruthy();
-  const font = await request.get("/css/fonts/PublicSans-Regular.woff2");
+  const font = await request.get("/css/fonts/PublicSans-Variable.woff2");
   expect(font.ok()).toBeTruthy();
   expect(font.headers()["content-type"]).toBe("font/woff2");
   expect((await request.get("/.git/config")).status()).toBe(404);

@@ -9,6 +9,8 @@
   --primary: #144d63;
   --on-primary: #ffffff;
   --accent: #0f3042;
+  --accent-glow: #17546b;
+  --surface-tint: #e8f1f4;
   --on-accent: #ffffff;
   --focus: #0f3042;
   --success: #1b5936;
@@ -37,11 +39,15 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-xl: 20px;
   --radius-pill: 999px;
+  --text-xs: 12px;
   --text-sm: 14px;
   --text-md: 16px;
   --text-lg: 20px;
   --text-xl: 26px;
+  --text-2xl: clamp(28px, 3.4vw, 36px);
+  --leading-snug: 1.35;
   --leading-tight: 1.2;
   --leading-normal: 1.5;
   --z-header: 1000;
@@ -66,6 +72,7 @@
     --surface: #0f171d;
     --surface-raised: #17232c;
     --surface-soft: #1f2d37;
+    --surface-tint: #182b35;
     --ink: #e9eff3;
     --ink-muted: #b4c2cb;
     --line: #687a85;
