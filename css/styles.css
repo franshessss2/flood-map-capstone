@@ -447,6 +447,12 @@ body.demo-mode .map-shell::after {
   box-shadow: var(--shadow-card);
 }
 .lg > span { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.lg .legend-scope {
+  flex-basis: 100%;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: var(--leading-normal);
+}
 .lg i {
   display: inline-block;
   width: 13px;

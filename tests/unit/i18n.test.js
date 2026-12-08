@@ -14,6 +14,10 @@ test("Filipino UI copy has a value and matching interpolation keys", () => {
 
 test("translation helper covers fixed and changing UI text and keeps English fallback", () => {
   assert.equal(translate("Verified flood reports", "fil"), "Mga beripikadong ulat ng baha");
+  assert.equal(translate("Depth markers show reported water depth, not PAGASA warning levels.", "fil"),
+    "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
+  assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),
+    "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.");
   assert.equal(translate("On this page: 4 pending reports on this page; oldest is 2 minutes old.", "fil"),
     "Sa pahinang ito: 4 nakabinbing ulat; 2 minuto na ang pinakamatanda.");
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");

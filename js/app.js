@@ -91,7 +91,8 @@ const proneDot = node("i");
 proneDot.setAttribute("aria-hidden", "true");
 prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified reports within about " +
   CFG.PRONE_RADIUS + " m in " + CFG.PRONE_DAYS + " days");
-$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone);
+const legendScope = node("small", "Depth markers show reported water depth, not PAGASA warning levels.", "legend-scope");
+$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone, legendScope);
 
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
   void drawMap();
