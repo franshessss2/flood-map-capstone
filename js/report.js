@@ -25,6 +25,37 @@ function clearLocationError(clearMessage = false) {
   if (clearMessage) $("#pin-status").textContent = "";
 }
 
+function clearBarangayError() {
+  const field = $("#fb");
+  field.setCustomValidity("");
+  field.removeAttribute("aria-invalid");
+  $("#barangay-error").textContent = "";
+  $("#barangay-error").hidden = true;
+}
+
+function canonicalBarangay(value) {
+  const normalized = value.trim().toLocaleLowerCase("en-PH");
+  const choices = Array.from($("#bl").options);
+  if (!choices.length) return normalized.length >= 2 ? value.trim() : null;
+  return choices.find(option => option.value.toLocaleLowerCase("en-PH") === normalized)?.value ?? null;
+}
+
+function validateBarangay() {
+  const field = $("#fb");
+  const match = canonicalBarangay(field.value);
+  if (match) {
+    field.value = match;
+    clearBarangayError();
+    return true;
+  }
+  const message = "Choose a barangay from the city boundary list. Check the spelling or return to the location step.";
+  field.setCustomValidity(message);
+  field.setAttribute("aria-invalid", "true");
+  $("#barangay-error").textContent = message;
+  $("#barangay-error").hidden = false;
+  return false;
+}
+
 function setLocationError(message, invalidFields = []) {
   $("#pin-status").textContent = message;
   $("#pin").setAttribute("aria-invalid", "true");
@@ -57,6 +88,7 @@ async function setPin(lat, lng) {
   const detected = geometry ? lookupBarangay(geometry, lat, lng) : null;
   if (detected && field.value === before) field.value = detected;
   if (!detected && field.value === lastDetected) field.value = "";
+  if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
   lastDetected = detected;
@@ -305,6 +337,7 @@ function resetReport() {
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
   clearLocationError(true);
+  clearBarangayError();
 }
 
 function validateLocationStep() {
@@ -383,6 +416,10 @@ export function initReport() {
       if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
     };
   }
+  $("#fb").oninput = clearBarangayError;
+  $("#fb").onchange = () => {
+    if (canonicalBarangay($("#fb").value)) validateBarangay();
+  };
   $("#gps").onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
       () => { $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates."; },
@@ -393,7 +430,10 @@ export function initReport() {
   };
   $("#next-review").onclick = () => {
     const barangay = $("#fb");
-    if (!barangay.reportValidity()) return;
+    if (!validateBarangay() || !barangay.reportValidity()) {
+      barangay.focus();
+      return;
+    }
     const firstDepth = $('#fd input[name="depth"]');
     if (!$('#fd input[name="depth"]:checked')) {
       $("#depth-error").textContent = "Choose a water depth before continuing.";

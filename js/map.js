@@ -126,6 +126,31 @@ function renderMarkers() {
   }
 }
 
+function setMapDataStatus(message, stale = false) {
+  const status = $("#map-data-status");
+  status.textContent = message;
+  status.classList.toggle("is-stale", stale);
+}
+
+function renderMapFreshness() {
+  if (!live) {
+    setMapDataStatus("Demo data only—sample reports stay in this browser.");
+    return;
+  }
+  const sources = [API.freshness("reports"), API.freshness("prone-cells")].filter(Boolean);
+  if (!sources.length) {
+    setMapDataStatus("Map data is available.");
+    return;
+  }
+  const cached = sources.filter(source => source.cached);
+  const timestamp = Math.min(...(cached.length ? cached : sources).map(source => source.updatedAt));
+  if (cached.length) {
+    setMapDataStatus("Offline view—showing map data last saved " + fmt(timestamp) + ".", true);
+    return;
+  }
+  setMapDataStatus("Map data updated " + fmt(timestamp) + ".");
+}
+
 function renderReportList() {
   const locale = getLocale();
   const shown = drawn.slice(0, 50);
@@ -149,6 +174,7 @@ function renderReportList() {
 export async function drawMap() {
   const request = ++sequence;
   hasDrawn = false;
+  setMapDataStatus(live ? "Loading latest map data…" : "Loading demo sample data…");
   const loading = $("#map-list-loading");
   loading.hidden = false;
   $("#map-error").hidden = true;
@@ -187,6 +213,7 @@ export async function drawMap() {
     });
     renderMarkers();
     renderReportList();
+    renderMapFreshness();
     hasDrawn = true;
     const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
     const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
@@ -202,6 +229,7 @@ export async function drawMap() {
       : "Verified reports could not be loaded.";
     $("#map-error").hidden = false;
     $("#map-list-error").hidden = false;
+    setMapDataStatus("Map data could not be loaded. Reconnect and try again.", true);
     $("#map-list").replaceChildren();
     $("#map-list-loading").hidden = true;
     for (const id of ["k1", "k2", "k3"]) {

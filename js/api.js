@@ -10,6 +10,16 @@ const pageSize = 250;
 let sdkPromise;
 let session = false;
 const localEvents = new EventTarget();
+const publicFreshness = new Map();
+
+function rememberFreshness(key, response) {
+  if (!key) return;
+  const cachedAt = Number(response.headers.get("x-ppfm-cached-at"));
+  publicFreshness.set(key, {
+    cached: Number.isFinite(cachedAt) && cachedAt > 0,
+    updatedAt: Number.isFinite(cachedAt) && cachedAt > 0 ? cachedAt : Date.now()
+  });
+}
 
 function localRead(key) {
   try {
@@ -68,11 +78,12 @@ async function request(path, init = {}, allowPublicCache = false) {
   return response;
 }
 
-async function publicRows(table, params) {
+async function publicRows(table, params, freshnessKey) {
   const rows = [];
   for (let offset = 0; ; ) {
     const query = new URLSearchParams({ ...params, limit: String(pageSize), offset: String(offset) });
     const response = await request("/rest/v1/" + table + "?" + query, { headers: { Prefer: "count=exact" } }, true);
+    rememberFreshness(freshnessKey, response);
     const batch = await response.json();
     rows.push(...batch);
     offset += batch.length;
@@ -110,6 +121,10 @@ export function seedDemo() {
 }
 
 export const API = {
+  freshness(key) {
+    return publicFreshness.get(key) ?? null;
+  },
+
   async listPublic(bounds) {
     if (!live) return localRead("ppfm").filter(row => row.status === "verified" && (!bounds ||
       (row.lat >= bounds.south && row.lat <= bounds.north && row.lng >= bounds.west && row.lng <= bounds.east)));
@@ -117,7 +132,7 @@ export const API = {
     if (bounds) {
       params.and = `(lat.gte.${bounds.south},lat.lte.${bounds.north},lng.gte.${bounds.west},lng.lte.${bounds.east})`;
     }
-    return publicRows("reports", params);
+    return publicRows("reports", params, "reports");
   },
 
   async proneCells() {
@@ -125,7 +140,10 @@ export const API = {
     const params = new URLSearchParams({
       min_reports: String(CFG.PRONE_MIN), days: String(CFG.PRONE_DAYS), cell_size: String(CFG.CELL)
     });
-    return request("/rest/v1/rpc/prone_cells?" + params, {}, true).then(response => response.json());
+    return request("/rest/v1/rpc/prone_cells?" + params, {}, true).then(response => {
+      rememberFreshness("prone-cells", response);
+      return response.json();
+    });
   },
 
   async publicStats() {
@@ -140,7 +158,10 @@ export const API = {
         by_day: groupCount(rows, row => dayKey(row.created_at)).sort(([a], [b]) => a.localeCompare(b))
       };
     }
-    return request("/rest/v1/rpc/public_stats", {}, true).then(response => response.json());
+    return request("/rest/v1/rpc/public_stats", {}, true).then(response => {
+      rememberFreshness("stats", response);
+      return response.json();
+    });
   },
 
   async add(report, token) {
@@ -275,7 +296,7 @@ export const API = {
   async advisories(admin = false) {
     const active = row => Date.parse(row.expires_at) > Date.now();
     if (!live) return localRead("ppfm-advisories").filter(row => admin || active(row));
-    if (!admin) return (await publicRows("advisories", { select: advisoryFields, order: "created_at.desc,id.desc" })).filter(active);
+    if (!admin) return (await publicRows("advisories", { select: advisoryFields, order: "created_at.desc,id.desc" }, "advisories")).filter(active);
     const sdk = await adminSdk();
     const rows = [];
     for (let offset = 0; ; ) {

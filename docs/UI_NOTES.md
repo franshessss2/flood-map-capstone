@@ -29,6 +29,12 @@ The contrast unit tests read light, dark and increased-contrast values from the 
 - COD-AB dataset, resource metadata, and license links are recorded in [data/BOUNDARIES.md](../data/BOUNDARIES.md).
 - Pasted motion references are used for ideas only: <https://designspells.com>, <https://animista.net>, <https://uiverse.io>, <https://hyperui.dev>, and <https://footer.design>. No markup or code is copied.
 
+## Safety and trust
+
+A persistent safety panel keeps the emergency instruction above the application content: it directs life-threatening emergencies in the Philippines to 911 and links to PAGASA's public flood guidance. It explicitly says the capstone is not a dispatch service and does not replace an official warning. This is intentionally separate from the configurable CDRRMO identity: the prototype still does not claim a local hotline, endorsement, or official status. The demo banner is now visually unambiguous with a dedicated `DEMO` label and says that sample reports remain in the current browser. The weather card labels Open-Meteo rainfall as a model estimate, not a gauge reading or official warning.
+
+The report flow now explains the review criteria and asks users to select a canonical barangay from the sourced boundary list. A matching boundary result remains suggested after the user pins a location; a non-matching typed value receives an adjacent error before the report can proceed. Depth choices retain their illustrations and now state that their body-height references are only a safe approximation.
+
 ## Admin review
 
 The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. Hosted Storage access is still covered by staging case STG-03.

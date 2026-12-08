@@ -46,6 +46,16 @@ async function tabTo(page, locator, maxTabs = 40) {
   throw new Error("Keyboard could not reach the requested control.");
 }
 
+test("safety guidance and demo state are visible without presenting the prototype as a dispatch service", async ({ page }) => {
+  await page.goto("/");
+  const safety = page.locator("#safety-panel");
+  await expect(safety.getByRole("heading", { name: "For immediate danger, call 911" })).toBeVisible();
+  await expect(safety.getByRole("link", { name: "Call 911" })).toHaveAttribute("href", "tel:911");
+  await expect(safety.getByRole("link", { name: "Official PAGASA flood guidance" })).toHaveAttribute("href", /pagasa\.dost\.gov\.ph/);
+  await expect(safety).toContainText("does not dispatch responders");
+  await expect(page.locator("#demo")).toContainText("DEMO");
+});
+
 test("a demo report stays pending until admin verification and appears on the map", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
@@ -114,6 +124,22 @@ test("an administrator publishes, edits and deletes a demo advisory", async ({ p
   await page.locator("#admin-notices").getByRole("button", { name: "Delete" }).click();
   await page.locator("nav.site-nav a[href='#advisories']").click();
   await expect(page.locator("#notices")).toContainText("No active advisories");
+});
+
+test("report details require a barangay from the sourced city boundary list", async ({ page }) => {
+  await page.goto("/");
+  await openReportForm(page);
+  await page.waitForFunction(() => document.querySelectorAll("#bl option").length >= 66);
+  await page.locator("#fb").fill("San ManueI");
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#barangay-error")).toBeVisible();
+  await expect(page.locator("#barangay-error")).toContainText("Choose a barangay from the city boundary list");
+  await expect(page.locator("#report-step-2")).toBeVisible();
+  await page.locator("#fb").fill("san manuel");
+  await page.locator("#fd input[value='ankle']").check();
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await expect(page.locator("#summary-barangay")).toHaveText("San Manuel");
 });
 
 test("offline app reload keeps the draft and reconnecting sends it once", async ({ page, context }) => {
@@ -397,6 +423,9 @@ test("local preview serves the strict CSP header and required PWA assets", async
   expect(font.headers()["content-type"]).toBe("font/woff2");
   expect((await request.get("/.git/config")).status()).toBe(404);
   expect((await request.get("/.env.example")).status()).toBe(404);
+  const missing = await request.get("/not-a-real-page");
+  expect(missing.status()).toBe(404);
+  expect(await missing.text()).toContain("That page could not be found.");
   const manifest = await (await request.get("/manifest.webmanifest")).json();
   expect(manifest.display).toBe("standalone");
   const icons = await Promise.all(manifest.icons.map(icon => request.get(icon.src)));

@@ -15,7 +15,7 @@ const types = new Map([
   [".webmanifest", "application/manifest+json; charset=utf-8"],
   [".woff2", "font/woff2"]
 ]);
-const route = /^\/(?:index\.html|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|assets|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const route = /^\/(?:index\.html|404\.html|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|assets|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
 
 const args = process.argv.slice(2);
 const port = args.length === 0 ? 4173 : Number(args[1]);
@@ -41,6 +41,16 @@ for (const line of headersFile.split(/\r?\n/)) {
   if (matchAll && header) defaultHeaders[header[1]] = header[2];
 }
 
+async function notFound(response, method) {
+  const bytes = await readFile(new URL("404.html", root)).catch(() => Buffer.from("Not found"));
+  response.writeHead(404, {
+    ...defaultHeaders,
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Length": bytes.length,
+    "Cache-Control": "no-cache"
+  }).end(method === "HEAD" ? undefined : bytes);
+}
+
 const server = createServer(async (request, response) => {
   if (!["GET", "HEAD"].includes(request.method)) {
     response.writeHead(405, { Allow: "GET, HEAD" }).end("Method not allowed");
@@ -51,7 +61,7 @@ const server = createServer(async (request, response) => {
   const asset = path === "/" ? "/index.html" : path;
   const type = types.get(extname(asset));
   if (!type || !route.test(asset) || asset.split("/").some(segment => segment.startsWith("."))) {
-    response.writeHead(404).end("Not found");
+    await notFound(response, request.method);
     return;
   }
 
@@ -65,7 +75,7 @@ const server = createServer(async (request, response) => {
     }).end(request.method === "HEAD" ? undefined : bytes);
   } catch (error) {
     if (!["ENOENT", "EISDIR"].includes(error.code)) console.error(error);
-    response.writeHead(404).end("Not found");
+    await notFound(response, request.method);
   }
 });
 

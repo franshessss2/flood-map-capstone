@@ -62,7 +62,21 @@
     <button id="emergency-dismiss" type="button" class="emergency-dismiss" aria-label="Dismiss emergency information">Dismiss</button>
   </aside>
   <main id="main" tabindex="-1">
-    <div class="demo" id="demo" hidden>Practice mode: sample reports are fictional and changes stay in this browser.</div>
+    <div class="demo" id="demo" role="status" hidden>
+      <strong class="demo-kicker">DEMO</strong>
+      <span>Practice mode: sample reports are fictional and changes stay in this browser.</span>
+    </div>
+    <section id="safety-panel" class="safety-panel" aria-labelledby="safety-title">
+      <div class="safety-copy">
+        <p class="eyebrow">Emergency safety</p>
+        <h2 id="safety-title">For immediate danger, call 911</h2>
+        <p>This capstone prototype does not dispatch responders or replace official warnings. If flooding threatens life or safety, call the nationwide emergency hotline first.</p>
+      </div>
+      <div class="safety-actions">
+        <a class="p" href="tel:911">Call 911</a>
+        <a href="https://pagasa.dost.gov.ph/learnings/legend" rel="noopener noreferrer">Official PAGASA flood guidance</a>
+      </div>
+    </section>
     <noscript><p>Enable JavaScript to use the flood map.</p></noscript>
     <section id="v-map" aria-labelledby="map-title">
       <div class="view-header">
@@ -91,6 +105,7 @@
         </div>
         <div class="rainfall-meta">
           <small>24-hour Open-Meteo weather model estimate for central Puerto Princesa.</small>
+          <small class="weather-disclaimer">Model estimate—not a rain gauge or an official warning.</small>
           <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
         </div>
       </section>
@@ -106,6 +121,7 @@
         <label>Barangay<select id="brg"><option value="">All barangays</option></select></label>
         <label>Depth<select id="dep"><option value="">All depths</option></select></label>
       </div>
+      <p id="map-data-status" class="data-freshness" role="status">Loading latest map data…</p>
       <div class="map-shell">
         <div id="map" role="region" aria-label="Map of verified flood reports"></div>
         <a class="p map-action" href="#report">Report a flood</a>
@@ -151,6 +167,14 @@
         <li data-step="2"><span>2</span> Details</li>
         <li data-step="3"><span>3</span> Review and send</li>
       </ol>
+      <details class="verification-guide pan">
+        <summary>How verification works</summary>
+        <div class="verification-guide-copy">
+          <p>Reports are checked before appearing on the public map. Reviewers can reject reports that are outside Puerto Princesa City, duplicates, incomplete, or not about flooding.</p>
+          <p>Help reviewers by placing an accurate pin, choosing the deepest safe estimate, and adding a landmark or road condition when it is safe to do so.</p>
+          <p class="muted">This demo does not have a live review team or a promised verification time.</p>
+        </div>
+      </details>
       <form id="f" class="pan report-form">
         <section id="report-step-1" class="report-step" aria-labelledby="report-location-title">
           <h3 id="report-location-title" tabindex="-1">1. Choose the flood location</h3>
@@ -172,9 +196,11 @@
         </section>
         <section id="report-step-2" class="report-step" aria-labelledby="report-details-title" hidden>
           <h3 id="report-details-title" tabindex="-1">2. Add flood details</h3>
-          <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off"><datalist id="bl"></datalist></label>
+          <label>Barangay<input id="fb" list="bl" required minlength="2" maxlength="60" autocomplete="off" aria-describedby="barangay-help barangay-error"><datalist id="bl"></datalist></label>
+          <small id="barangay-help">Start typing, then choose the matching barangay from the city boundary list.</small>
+          <p id="barangay-error" class="field-error" role="status" aria-live="polite" hidden></p>
           <fieldset id="fd" class="depth-options" aria-describedby="depth-help depth-error"></fieldset>
-          <small id="depth-help" class="muted">Select the deepest water level observed here. Only take a photo if it is safe to do so.</small>
+          <small id="depth-help" class="muted">Select the deepest water level observed here. The illustrated bands are adult body references only—choose the closest safe estimate.</small>
           <p id="depth-error" class="field-error" role="status" aria-live="polite" hidden></p>
           <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>JPEG, PNG, or WebP up to 12 MB. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small></label>
           <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Mention landmarks, road passability, or drainage. Omit names, phone numbers, or house numbers.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
