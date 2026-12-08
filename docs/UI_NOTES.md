@@ -39,6 +39,10 @@ The report flow now explains the review criteria and asks users to select a cano
 
 The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. Hosted Storage access is still covered by staging case STG-03.
 
+## Map utility controls
+
+The Map view has a compact utility row for **My location**, **Barangay boundaries**, and **Legend**. My location uses the browser's permissioned Geolocation API only after an explicit tap; it draws a non-interactive location dot and accuracy circle locally, then centers the map without retaining coordinates. Barangay boundaries reuse the shipped 66-feature GeoJSON only when the user enables the overlay. Boundary lines have hover/tap labels so the barangay filter has visible geographic context. The legend can be collapsed and starts collapsed on narrow screens to preserve map space. Demo mode adds a non-interactive diagonal `DEMO DATA · LOCAL ONLY` watermark over the map canvas so screenshots are less likely to be mistaken for live emergency data.
+
 ## Statistics and print
 
 Bars now show their count next to each named row, chart axes state that the values are report counts, and a short highest-value sentence is derived from the existing chart data. The depth chart uses the shared CSS palette; dark mode gets a brighter depth palette so each bar remains distinguishable from its track. `tests/unit/theme.test.js` computes all eight light/dark depth-to-track ratios and requires at least 3:1. Printing calls the browser's native print dialog and uses print media styles; browser verification used Playwright emulation, not a physical printer.

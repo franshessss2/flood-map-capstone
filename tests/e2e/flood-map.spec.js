@@ -56,6 +56,27 @@ test("safety guidance and demo state are visible without presenting the prototyp
   await expect(page.locator("#demo")).toContainText("DEMO");
 });
 
+test("map tools can locate the resident, show barangay boundaries, and collapse the legend", async ({ page }) => {
+  await page.goto("/");
+  const map = page.locator("#map");
+  await page.getByRole("button", { name: "My location" }).click();
+  await expect.poll(async () => map.locator(".leaflet-overlay-pane svg").count()).toBeGreaterThan(0);
+
+  const boundaries = page.getByRole("button", { name: "Barangay boundaries" });
+  await boundaries.click();
+  await expect(boundaries).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => map.locator(".leaflet-overlay-pane path").count()).toBeGreaterThan(60);
+
+  const legend = page.locator("#lg");
+  const toggle = page.getByRole("button", { name: "Legend" });
+  await toggle.click();
+  await expect(legend).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(legend).toBeVisible();
+  expect(await page.locator(".map-shell").evaluate(element => getComputedStyle(element, "::after").content)).toContain("DEMO DATA");
+});
+
 test("a demo report stays pending until admin verification and appears on the map", async ({ page }) => {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));

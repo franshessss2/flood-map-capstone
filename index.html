@@ -115,6 +115,20 @@
       </div>
       <div class="map-toolbar">
         <a id="skip-map" class="skip-map" href="#map-list-heading">Skip map, jump to report list</a>
+        <div class="map-tools" role="group" aria-label="Map tools">
+          <button id="map-locate" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>My location</span>
+          </button>
+          <button id="map-boundaries" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 6 5-2 6 2 5-2v14l-5 2-6-2-5 2V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14m6-12v14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <span>Barangay boundaries</span>
+          </button>
+          <button id="legend-toggle" type="button" aria-controls="lg" aria-expanded="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6h14M5 12h14M5 18h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span>Legend</span>
+          </button>
+        </div>
       </div>
       <div class="bar map-filters">
         <label>Period<select id="per"><option value="day">Today</option><option value="week">Last 7 days</option><option value="month" selected>Last 30 days</option><option value="all">All time</option></select></label>

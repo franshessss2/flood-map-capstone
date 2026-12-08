@@ -1,6 +1,6 @@
 import { BRGY, CFG, D, live } from "./config.js";
 import { API } from "./api.js";
-import { $, button, dd, fmt, node, options } from "./dom.js";
+import { $, button, dd, fmt, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
@@ -26,12 +26,102 @@ let drawn = [];
 let hasDrawn = false;
 let sequence = 0;
 let selectedMarker;
+let userLocationMarker;
+let userAccuracyCircle;
+let barangayBoundaryLayer;
+let boundariesVisible = false;
+let legendVisible = true;
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
   // Leaflet needs an explicit recalculation after that change for each visible map.
   mainMap.invalidateSize({ pan: false, debounceMoveend: true });
   if (!$("#v-report").hidden) reportMap.invalidateSize({ pan: false, debounceMoveend: true });
+}
+
+function setLegendVisible(value) {
+  legendVisible = value;
+  $("#lg").hidden = !value;
+  const control = $("#legend-toggle");
+  control.setAttribute("aria-expanded", String(value));
+  control.classList.toggle("is-active", value);
+}
+
+function setBoundaryButton() {
+  const control = $("#map-boundaries");
+  control.setAttribute("aria-pressed", String(boundariesVisible));
+  control.classList.toggle("is-active", boundariesVisible);
+}
+
+async function toggleBarangayBoundaries() {
+  boundariesVisible = !boundariesVisible;
+  setBoundaryButton();
+  if (!boundariesVisible) {
+    barangayBoundaryLayer?.remove();
+    return;
+  }
+  if (!barangayBoundaryLayer) {
+    const data = await loadBarangays();
+    if (!data.features?.length) {
+      boundariesVisible = false;
+      setBoundaryButton();
+      toast("Barangay boundary lines are unavailable. Try again when connected.");
+      return;
+    }
+    const line = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+    barangayBoundaryLayer = L.geoJSON({ type: "FeatureCollection", features: data.features }, {
+      style: {
+        color: line,
+        weight: 1.25,
+        opacity: .7,
+        fillColor: line,
+        fillOpacity: .025
+      },
+      onEachFeature: (feature, layer) => {
+        const name = feature.properties?.name;
+        if (!name) return;
+        layer.bindTooltip("Brgy. " + name, { sticky: true, direction: "top" });
+        layer.on("click", () => layer.openTooltip());
+      }
+    });
+  }
+  if (boundariesVisible) barangayBoundaryLayer.addTo(mainMap);
+}
+
+function centerOnUserLocation() {
+  const control = $("#map-locate");
+  if (!navigator.geolocation) {
+    toast("Your browser does not support location. Pan the map or use the report location tools instead.");
+    return;
+  }
+  control.disabled = true;
+  navigator.geolocation.getCurrentPosition(position => {
+    const { latitude, longitude, accuracy } = position.coords;
+    const point = [latitude, longitude];
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+    if (userLocationMarker) userLocationMarker.setLatLng(point);
+    else userLocationMarker = L.circleMarker(point, {
+      radius: 8, color: "#ffffff", weight: 3, fillColor: color, fillOpacity: 1, interactive: false
+    }).addTo(mainMap);
+    if (userAccuracyCircle) userAccuracyCircle.setLatLng(point).setRadius(accuracy);
+    else userAccuracyCircle = L.circle(point, {
+      radius: accuracy, color, weight: 1, opacity: .6, fillColor: color, fillOpacity: .1, interactive: false
+    }).addTo(mainMap);
+    mainMap.setView(point, Math.max(mainMap.getZoom(), 14), { animate: false });
+    toast("Map centered on your device location.");
+    control.disabled = false;
+  }, () => {
+    toast("Location is unavailable. Check permission or use the report location tools instead.");
+    control.disabled = false;
+  }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 });
+}
+
+export function initMapControls() {
+  $("#map-locate").onclick = centerOnUserLocation;
+  $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
+  $("#legend-toggle").onclick = () => setLegendVisible(!legendVisible);
+  setLegendVisible(!matchMedia("(max-width: 540px)").matches);
+  setBoundaryButton();
 }
 
 export async function barangayNames(extra = []) {

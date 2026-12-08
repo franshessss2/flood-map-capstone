@@ -1,7 +1,7 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D, live } from "./config.js";
 import { seedDemo } from "./api.js";
-import { drawMap, initNames, refreshMapLayout } from "./map.js";
+import { drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
@@ -181,12 +181,14 @@ if (sheetHandle) {
   sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
 }
 $("#demo").hidden = live;
+document.body.classList.toggle("demo-mode", !live);
 try { seedDemo(); } catch (error) { toast(error.message); }
 initIdentity();
 initHome();
 initReport();
 initAdmin();
 initAdvisories();
+initMapControls();
 void initNames();
 window.addEventListener("hashchange", () => route(true));
 window.addEventListener("online", () => {

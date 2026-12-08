@@ -13,7 +13,7 @@ export const BARANGAYS = Object.freeze([
 ]);
 
 const boundaryUrl = new URL("../data/puerto-princesa-barangays.geojson", import.meta.url);
-const manualOnly = { names: BARANGAYS, areas: [] };
+const manualOnly = { names: BARANGAYS, areas: [], features: [] };
 let boundaryRequest;
 
 function indexBarangays(geojson) {
@@ -43,7 +43,7 @@ function indexBarangays(geojson) {
   if (new Set(areas.map(area => area.name)).size !== BARANGAYS.length) {
     throw new Error("Duplicate barangay boundaries.");
   }
-  return { names: BARANGAYS, areas };
+  return { names: BARANGAYS, areas, features: geojson.features };
 }
 
 export function loadBarangays() {

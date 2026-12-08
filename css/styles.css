@@ -330,8 +330,23 @@ h2[tabindex="-1"]:focus-visible {
 .rainfall-metric p { margin: 2px 0 0; font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .rainfall-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 24ch; text-align: start; }
 
-.map-toolbar { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 6px; }
+.map-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 6px; }
 .skip-map { display: inline-flex; min-height: 36px; align-items: center; margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.map-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.map-tools button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--ink-muted);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+}
+.map-tools button svg { width: 17px; height: 17px; flex: none; }
+.map-tools button.is-active { border-color: var(--primary); background: var(--surface-tint); color: var(--primary); }
 
 .map-filters {
   display: grid;
@@ -365,6 +380,27 @@ h2[tabindex="-1"]:focus-visible {
   isolation: isolate;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-raised);
+}
+body.demo-mode .map-shell::after {
+  content: "DEMO DATA · LOCAL ONLY";
+  position: absolute;
+  z-index: 650;
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  max-width: 92%;
+  padding: 7px 13px;
+  transform: translate(-50%, -50%) rotate(-19deg);
+  border: 2px solid color-mix(in srgb, var(--warning) 60%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--warning-surface) 90%, transparent);
+  color: var(--warning);
+  font-size: clamp(14px, 2.6vw, 22px);
+  font-weight: 850;
+  letter-spacing: .12em;
+  line-height: 1;
+  opacity: .82;
+  pointer-events: none;
 }
 #map, #pin {
   min-height: 280px;
@@ -1363,9 +1399,15 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .safety-actions { width: 100%; }
   .safety-actions .p { flex: 1 1 9rem; }
   .safety-actions > a:not(.p) { flex: 1 1 14rem; }
+  .map-toolbar { align-items: flex-start; }
+  .map-tools { width: 100%; justify-content: flex-start; }
+  .map-tools button { min-height: 44px; }
 }
 
 @media (max-width: 365px) {
   .safety-actions { display: grid; grid-template-columns: 1fr; }
   .safety-actions > a { width: 100%; }
+  .map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .map-tools button { justify-content: center; padding-inline: 6px; font-size: 0; }
+  .map-tools button svg { width: 19px; height: 19px; }
 }
