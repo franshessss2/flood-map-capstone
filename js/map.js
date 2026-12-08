@@ -27,6 +27,13 @@ let hasDrawn = false;
 let sequence = 0;
 let selectedMarker;
 
+export function refreshMapLayout() {
+  // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
+  // Leaflet needs an explicit recalculation after that change for each visible map.
+  mainMap.invalidateSize({ pan: false, debounceMoveend: true });
+  if (!$("#v-report").hidden) reportMap.invalidateSize({ pan: false, debounceMoveend: true });
+}
+
 export async function barangayNames(extra = []) {
   const data = await loadBarangays().catch(() => null);
   const names = new Map();

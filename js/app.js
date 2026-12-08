@@ -1,7 +1,7 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D, live } from "./config.js";
 import { seedDemo } from "./api.js";
-import { drawMap, initNames } from "./map.js";
+import { drawMap, initNames, refreshMapLayout } from "./map.js";
 import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
@@ -11,6 +11,27 @@ import { initHome, showHome } from "./home.js";
 import { initI18n } from "./i18n.js";
 
 initI18n();
+
+let viewportFrame;
+function syncAdaptiveViewport() {
+  const viewport = window.visualViewport;
+  const height = Math.round(viewport?.height ?? window.innerHeight);
+  const usableHeight = Math.max(1, height);
+  const halfHeight = Math.max(1, Math.min(Math.max(180, Math.round(usableHeight * .48)), usableHeight - 92));
+  const fullHeight = Math.max(1, Math.min(Math.max(250, Math.round(usableHeight * .82)), usableHeight - 52));
+  const root = document.documentElement.style;
+  root.setProperty("--sheet-half-height", halfHeight + "px");
+  root.setProperty("--sheet-full-height", fullHeight + "px");
+  refreshMapLayout();
+}
+function scheduleAdaptiveViewport() {
+  cancelAnimationFrame(viewportFrame);
+  viewportFrame = requestAnimationFrame(syncAdaptiveViewport);
+}
+window.addEventListener("resize", scheduleAdaptiveViewport, { passive: true });
+window.addEventListener("orientationchange", scheduleAdaptiveViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", scheduleAdaptiveViewport, { passive: true });
+syncAdaptiveViewport();
 
 const views = {
   map: () => { showHome(); return drawMap(); },
@@ -52,6 +73,7 @@ function route(focus = false) {
     heading.tabIndex = -1;
     heading.focus();
   }
+  scheduleAdaptiveViewport();
   Promise.resolve(views[current]()).catch(error => toast(error.message));
 }
 

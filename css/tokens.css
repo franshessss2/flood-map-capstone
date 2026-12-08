@@ -64,6 +64,8 @@
   --dur-view: 150ms;
   --dur-map: 280ms;
   --dur-data: 420ms;
+  --sheet-half-height: 48dvh;
+  --sheet-full-height: 82dvh;
 }
 
 @media (prefers-color-scheme: dark) {
