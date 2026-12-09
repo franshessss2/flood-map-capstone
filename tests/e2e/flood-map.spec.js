@@ -217,7 +217,7 @@ test("admin bulk rejection preserves review details and exports only filtered ro
   const rejected = page.locator("#tb tr").filter({ hasText: "rejected" });
   await expect(rejected).toHaveCount(filtered);
   await rejected.first().getByRole("button").click();
-  await expect(page.locator("#dt")).toContainText("Demo admin");
+  await expect(page.locator("#dt")).toContainText("Practice admin");
   await expect(page.locator("#dt")).toContainText(reason);
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export filtered CSV" }).click();
