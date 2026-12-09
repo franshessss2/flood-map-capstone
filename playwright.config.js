@@ -6,7 +6,8 @@ const localURL = "http://127.0.0.1:" + port;
 export default defineConfig({
   testDir: "./tests/e2e",
   forbidOnly: Boolean(process.env.CI),
-  reporter: "list",
+  // Keep local output concise while surfacing the failed test and stack in GitHub check annotations.
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list",
   use: {
     baseURL: localURL,
     trace: "retain-on-failure"
