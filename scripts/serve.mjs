@@ -15,7 +15,7 @@ const types = new Map([
   [".webmanifest", "application/manifest+json; charset=utf-8"],
   [".woff2", "font/woff2"]
 ]);
-const route = /^\/(?:index\.html|404\.html|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|assets|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const route = /^\/(?:index\.html|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|assets|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
 
 const args = process.argv.slice(2);
 const port = args.length === 0 ? 4173 : Number(args[1]);
@@ -42,7 +42,7 @@ for (const line of headersFile.split(/\r?\n/)) {
 }
 
 async function notFound(response, method) {
-  const bytes = await readFile(new URL("404.html", root)).catch(() => Buffer.from("Not found"));
+  const bytes = Buffer.from("Not found");
   response.writeHead(404, {
     ...defaultHeaders,
     "Content-Type": "text/html; charset=utf-8",

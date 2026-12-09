@@ -182,11 +182,11 @@ Do not enable official mode or insert a city seal until the owner has written au
 
 ### Publish the static site
 
-Create a publish directory containing only `index.html`, `404.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. For example, in PowerShell from the repository root:
+Create a publish directory containing only `index.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. For example, in PowerShell from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Path publish -Force | Out-Null
-Copy-Item -Path index.html,404.html,_headers,manifest.webmanifest,sw.js,css,js,data,icons,vendor -Destination publish -Recurse -Force
+Copy-Item -Path index.html,_headers,manifest.webmanifest,sw.js,css,js,data,icons,vendor -Destination publish -Recurse -Force
 ```
 
 - **Cloudflare Pages** serves the static output from `publish` with no build command required for Direct Upload. It applies `_headers` and enforces `frame-ancestors` over HTTP. [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [custom headers](https://developers.cloudflare.com/pages/configuration/headers/).

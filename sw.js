@@ -1,14 +1,14 @@
 import { CFG } from "./js/config.js";
 
 const scope = new URL(self.registration.scope);
-const version = "v7";
+const version = "v8";
 const prefix = `ppfm:${scope.pathname}:`;
 const shellCache = `${prefix}shell-${version}`;
 const dataCache = `${prefix}data-${version}`;
 const index = new URL("./index.html", scope).href;
 const boundaries = new URL("./data/puerto-princesa-barangays.geojson", scope).href;
 const shell = new Set([
-  "./index.html", "./404.html", "./manifest.webmanifest", "./css/tokens.css", "./css/styles.css",
+  "./index.html", "./manifest.webmanifest", "./css/tokens.css", "./css/styles.css",
   "./css/fonts/PublicSans-Variable.woff2",
   "./js/app.js", "./js/api.js", "./js/config.js", "./js/dom.js", "./js/domain.js", "./js/i18n.js",
   "./js/map.js", "./js/report.js", "./js/admin.js", "./js/stats.js",
