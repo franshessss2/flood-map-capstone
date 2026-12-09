@@ -18,6 +18,10 @@ test("translation helper covers fixed and changing UI text and keeps English fal
     "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
   assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),
     "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.");
+  assert.equal(translate("Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.", "fil"),
+    "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.");
+  assert.equal(translate("Map data fetched at 8 Dec 2026, 6:00 PM.", "fil"),
+    "Nakuha ang data ng mapa noong 8 Dec 2026, 6:00 PM.");
   assert.equal(translate("On this page: 4 pending reports on this page; oldest is 2 minutes old.", "fil"),
     "Sa pahinang ito: 4 nakabinbing ulat; 2 minuto na ang pinakamatanda.");
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");

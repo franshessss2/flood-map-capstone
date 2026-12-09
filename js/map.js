@@ -238,7 +238,7 @@ function renderMapFreshness() {
     setMapDataStatus("Offline view—showing map data last saved " + fmt(timestamp) + ".", true);
     return;
   }
-  setMapDataStatus("Map data updated " + fmt(timestamp) + ".");
+  setMapDataStatus("Map data fetched at " + fmt(timestamp) + ".");
 }
 
 function renderReportList() {

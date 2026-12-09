@@ -91,7 +91,7 @@ export const FILIPINO = Object.freeze({
   "Next: Details": "Susunod: Mga detalye",
   "How verification works": "Paano isinasagawa ang beripikasyon",
   "Reports are checked before appearing on the public map. Reviewers can reject reports that are outside Puerto Princesa City, duplicates, incomplete, or not about flooding.": "Sinusuri ang mga ulat bago lumabas sa pampublikong mapa. Maaaring tanggihan ng mga tagasuri ang mga ulat na nasa labas ng Puerto Princesa City, doble, kulang ang detalye, o hindi tungkol sa baha.",
-  "Help reviewers by placing an accurate pin, choosing the deepest safe estimate, and adding a landmark or road condition when it is safe to do so.": "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalalim na ligtas na tantiya, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.",
+  "Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.": "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.",
   "This demo does not have a live review team or a promised verification time.": "Walang aktibong review team o ipinangakong oras ng beripikasyon ang demo na ito.",
   "2. Add flood details": "2. Idagdag ang mga detalye ng baha",
   "Start typing, then choose the matching barangay from the city boundary list.": "Mag-type, pagkatapos ay piliin ang katugmang barangay mula sa listahan ng hangganan ng lungsod.",
@@ -351,6 +351,8 @@ function dynamicFilipino(source) {
   if (match) return match[1] + " sa 500 character" + (match[2] ? " ang nagamit" : "");
   match = source.match(/^Expires (.+) \(Manila time\)$/);
   if (match) return "Mag-e-expire sa " + match[1] + " (oras sa Maynila)";
+  match = source.match(/^Map data fetched at (.+)\.$/);
+  if (match) return "Nakuha ang data ng mapa noong " + match[1] + ".";
   match = source.match(/^Last updated: (.+)$/);
   if (match) return "Huling na-update: " + match[1];
   match = source.match(/^Printed (.+)$/);
