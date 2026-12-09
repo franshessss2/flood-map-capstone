@@ -224,7 +224,7 @@ function setMapDataStatus(message, stale = false) {
 
 function renderMapFreshness() {
   if (!live) {
-    setMapDataStatus("Demo data only—sample reports stay in this browser.");
+    setMapDataStatus("Practice data only—sample reports stay in this browser.");
     return;
   }
   const sources = [API.freshness("reports"), API.freshness("prone-cells")].filter(Boolean);
@@ -264,7 +264,7 @@ function renderReportList() {
 export async function drawMap() {
   const request = ++sequence;
   hasDrawn = false;
-  setMapDataStatus(live ? "Loading latest map data…" : "Loading demo sample data…");
+  setMapDataStatus(live ? "Loading latest map data…" : "Loading practice sample data…");
   const loading = $("#map-list-loading");
   loading.hidden = false;
   $("#map-error").hidden = true;

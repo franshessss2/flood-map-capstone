@@ -31,7 +31,7 @@ The contrast unit tests read light, dark and increased-contrast values from the 
 
 ## Safety and trust
 
-A persistent safety panel keeps the emergency instruction above the application content: it directs life-threatening emergencies in the Philippines to 911 and links to PAGASA's public flood guidance. It explicitly says the capstone is not a dispatch service and does not replace an official warning. This is intentionally separate from the configurable CDRRMO identity: the prototype still does not claim a local hotline, endorsement, or official status. The demo banner is now visually unambiguous with a dedicated `DEMO` label and says that sample reports remain in the current browser. The weather card labels Open-Meteo rainfall as a model estimate, not a gauge reading or official warning.
+A persistent safety panel keeps the emergency instruction above the application content: it directs life-threatening emergencies in the Philippines to 911 and links to PAGASA's public flood guidance. It explicitly says the capstone is not a dispatch service and does not replace an official warning. This is intentionally separate from the configurable CDRRMO identity: the prototype still does not claim a local hotline, endorsement, or official status. A practice-mode notice says that sample reports are fictional and changes remain in the current browser. The weather card labels Open-Meteo rainfall as a model estimate, not a gauge reading or official warning.
 
 The report flow now explains the review criteria and asks users to select a canonical barangay from the sourced boundary list. A matching boundary result remains suggested after the user pins a location; a non-matching typed value receives an adjacent error before the report can proceed. Depth choices retain their illustrations, state that their body-height references are only a safe approximation, and remind users not to enter or wade through floodwater to measure it. The map legend also states that depth markers show reported water depth, not PAGASA warning levels.
 
@@ -41,7 +41,7 @@ The admin queue summary uses only the already loaded page rows and explicitly la
 
 ## Map utility controls
 
-The Map view has a compact utility row for **My location**, **Barangay boundaries**, and **Legend**. My location uses the browser's permissioned Geolocation API only after an explicit tap; it draws a non-interactive location dot and accuracy circle for the current map session, then centers the map without saving coordinates to PPFM storage or sending them to the PPFM backend. Barangay boundaries reuse the shipped 66-feature GeoJSON only when the user enables the overlay. Boundary lines have hover/tap labels so the barangay filter has visible geographic context. The legend can be collapsed and starts collapsed on narrow screens to preserve map space. Demo mode adds a non-interactive diagonal `DEMO DATA · LOCAL ONLY` watermark over the map canvas so screenshots are less likely to be mistaken for live emergency data.
+The Map view has a compact utility row for **My location**, **Barangay boundaries**, and **Legend**. My location uses the browser's permissioned Geolocation API only after an explicit tap; it draws a non-interactive location dot and accuracy circle for the current map session, then centers the map without saving coordinates to PPFM storage or sending them to the PPFM backend. Barangay boundaries reuse the shipped 66-feature GeoJSON only when the user enables the overlay. Boundary lines have hover/tap labels so the barangay filter has visible geographic context. The legend can be collapsed and starts collapsed on narrow screens to preserve map space. Practice mode is disclosed above the map and in its data-status line without covering the map canvas.
 
 ## Statistics and print
 
@@ -59,7 +59,7 @@ Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and repor
 
 `@axe-core/playwright` is pinned to 4.14.1 (MPL-2.0; package source and verification date are linked above). Axe runs against Map, Report, Statistics, Advisories, Privacy and Accessibility at 390 px and 1280 px in both color schemes and both interface languages after route fades finish. The test fails for serious or critical violations. Human review, physical devices and screen readers are not represented by that scan; see [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for criterion-by-criterion results and remaining work. Report location and depth validation now exposes `aria-invalid` and keeps the related live error referenced by `aria-describedby`. Native modal dialogs provide modality and are tested for Escape and focus return.
 
-Latest axe run: 48 public-view combinations scanned, zero serious or critical violations and zero lesser findings. The scan waits for the 150 ms view fade to finish. It does not include the authenticated admin dashboard or live Turnstile frame. The latest demo Map CLS measurement is 0.0028 in Chromium Playwright.
+Latest axe run: 48 public-view combinations scanned, zero serious or critical violations and zero lesser findings. The scan waits for the 150 ms view fade to finish. It does not include the authenticated admin dashboard or live Turnstile frame. The latest practice-map CLS measurement is 0.0028 in Chromium Playwright.
 
 ## Language support
 
@@ -68,7 +68,7 @@ The header switch translates static interface text and common generated counts i
 ## Assumptions and limitations
 
 - The Map view uses the existing advisory and weather endpoints; it shows only the newest active advisory returned by the current API. Rainfall can be unavailable when Open-Meteo is offline or blocked.
-- The first-screen Playwright performance observer measured demo CLS at 0.0028 in the latest local Chromium run. This result is specific to the test browser and fixture.
+- The first-screen Playwright performance observer measured practice-map CLS at 0.0028 in the latest local Chromium run. This result is specific to the test browser and fixture.
 - The photo helper reflects `js/report.js`: JPEG, PNG and WebP inputs are capped at 12 MB, resized to 800 px maximum dimension, converted to JPEG and bounded to 500 KB before queuing.
 - Reports now show a local receipt after the existing submit path succeeds. Offline queue entries remain saved drafts until delivery succeeds.
 - The app remains a capstone prototype until its owner obtains written city authorization. No hotline, official seal, office contact, or endorsement has been supplied.
@@ -79,4 +79,4 @@ The header switch translates static interface text and common generated counts i
 - The axe e2e audit covers the six public views, not the authenticated admin dashboard or live third-party Turnstile frame. Admin dialogs have targeted keyboard tests; hosted and assistive-technology review remains pending.
 - Axe scans run after the 150 ms route fade settles. They do not audit transient colors during the fade or serve as a manual visual review.
 - Playwright admin photo behavior was tested with a local stub URL. It does not verify a hosted Supabase photo download or authorization policy.
-- Screenshot files in `docs/screenshots/` use fictional local demo data only. They do not represent hosted production records.
+- Screenshot files in `docs/screenshots/` use fictional local practice data only. They do not represent hosted production records.

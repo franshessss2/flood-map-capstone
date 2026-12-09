@@ -14,6 +14,11 @@ test("Filipino UI copy has a value and matching interpolation keys", () => {
 
 test("translation helper covers fixed and changing UI text and keeps English fallback", () => {
   assert.equal(translate("Verified flood reports", "fil"), "Mga beripikadong ulat ng baha");
+  assert.equal(translate("Practice mode: sample reports are fictional and changes stay in this browser.", "fil"),
+    "Practice mode: kathang-isip lamang ang mga halimbawang ulat at nananatili sa browser na ito ang mga pagbabago.");
+  assert.equal(translate("Practice data only—sample reports stay in this browser.", "fil"),
+    "Practice data lamang—nananatili sa browser na ito ang mga halimbawang ulat.");
+  assert.equal(translate("Loading practice sample data…", "fil"), "Nilo-load ang mga halimbawang data para sa practice mode…");
   assert.equal(translate("Depth markers show reported water depth, not PAGASA warning levels.", "fil"),
     "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
   assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),

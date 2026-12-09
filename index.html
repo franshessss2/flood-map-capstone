@@ -62,8 +62,7 @@
     <button id="emergency-dismiss" type="button" class="emergency-dismiss" aria-label="Dismiss emergency information">Dismiss</button>
   </aside>
   <main id="main" tabindex="-1">
-    <div class="demo" id="demo" role="status" hidden>
-      <strong class="demo-kicker">DEMO</strong>
+    <div class="practice-notice" id="practice-notice" role="status" hidden>
       <span>Practice mode: sample reports are fictional and changes stay in this browser.</span>
     </div>
     <section id="safety-panel" class="safety-panel" aria-labelledby="safety-title">
@@ -114,7 +113,6 @@
         <button id="retry-map" type="button">Retry map</button>
       </div>
       <div class="map-toolbar">
-        <a id="skip-map" class="skip-map" href="#map-list-heading">Skip map, jump to report list</a>
         <div class="map-tools" role="group" aria-label="Map tools">
           <button id="map-locate" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -186,7 +184,7 @@
         <div class="verification-guide-copy">
           <p>Reports are checked before appearing on the public map. Reviewers can reject reports that are outside Puerto Princesa City, duplicates, incomplete, or not about flooding.</p>
           <p>Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.</p>
-          <p class="muted">This demo does not have a live review team or a promised verification time.</p>
+          <p class="muted">Practice mode does not have a live review team or a promised verification time.</p>
         </div>
       </details>
       <form id="f" class="pan report-form">
@@ -409,7 +407,7 @@
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.</p>
       <p>In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
-      <p>Offline drafts and demo data stay in this browser. Manage drafts on the <a href="#report">Report flood</a> page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
+      <p>Offline drafts and practice data stay in this browser. Manage drafts on the <a href="#report">Report flood</a> page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
       <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>

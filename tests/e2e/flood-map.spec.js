@@ -46,14 +46,14 @@ async function tabTo(page, locator, maxTabs = 40) {
   throw new Error("Keyboard could not reach the requested control.");
 }
 
-test("safety guidance and demo state are visible without presenting the prototype as a dispatch service", async ({ page }) => {
+test("safety guidance and practice mode are visible without presenting the prototype as a dispatch service", async ({ page }) => {
   await page.goto("/");
   const safety = page.locator("#safety-panel");
   await expect(safety.getByRole("heading", { name: "For immediate danger, call 911" })).toBeVisible();
   await expect(safety.getByRole("link", { name: "Call 911" })).toHaveAttribute("href", "tel:911");
   await expect(safety.getByRole("link", { name: "Official PAGASA flood guidance" })).toHaveAttribute("href", /pagasa\.dost\.gov\.ph/);
   await expect(safety).toContainText("does not dispatch responders");
-  await expect(page.locator("#demo")).toContainText("DEMO");
+  await expect(page.locator("#practice-notice")).toContainText("Practice mode: sample reports are fictional");
 });
 
 test("map tools can locate the resident, show barangay boundaries, and collapse the legend", async ({ page }) => {
@@ -74,7 +74,7 @@ test("map tools can locate the resident, show barangay boundaries, and collapse 
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
   await expect(legend).toBeVisible();
-  expect(await page.locator(".map-shell").evaluate(element => getComputedStyle(element, "::after").content)).toContain("DEMO DATA");
+  expect(await page.locator(".map-shell").evaluate(element => getComputedStyle(element, "::after").content)).toBe("none");
 });
 
 test("a demo report stays pending until admin verification and appears on the map", async ({ page }) => {
@@ -83,7 +83,7 @@ test("a demo report stays pending until admin verification and appears on the ma
   const note = 'Playwright report with <strong>literal markup</strong>';
 
   await page.goto("/");
-  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#practice-notice")).toBeVisible();
   await page.locator("#per").selectOption("all");
   await expect(page.locator("#toast-message")).toHaveText("Map filters applied.");
   await expect(page.locator("#k1")).toHaveText(/[1-9]\d*/);
@@ -165,7 +165,7 @@ test("report details require a barangay from the sourced city boundary list", as
 
 test("offline app reload keeps the draft and reconnecting sends it once", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#practice-notice")).toBeVisible();
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await openReportForm(page);
   await context.setOffline(true);
@@ -176,7 +176,7 @@ test("offline app reload keeps the draft and reconnecting sends it once", async 
   await expect(page.locator("#queue-count")).toHaveText("(1)");
 
   await page.reload();
-  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#practice-notice")).toBeVisible();
   await expect(page.locator("#queue-count")).toHaveText("(1)");
   await context.setOffline(false);
   await expect(page.locator("#queue-count")).toHaveText("");
@@ -408,7 +408,7 @@ test("mobile dark mode has a keyboard skip link, visible focus and readable prim
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect(page.locator("#demo")).toBeVisible();
+  await expect(page.locator("#practice-notice")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.keyboard.press("Tab");
   const skip = page.getByRole("link", { name: "Skip to content" });
@@ -500,10 +500,6 @@ test("the map screen orders its advisory, rainfall, filters, map and KPIs", asyn
       .map(selector => visible.indexOf(section.querySelector(selector)));
   });
   expect(order.every((position, index) => index === 0 || order[index - 1] < position)).toBeTruthy();
-  const skip = page.getByRole("link", { name: "Skip map, jump to report list" });
-  await skip.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#map-list-heading")).toBeFocused();
 });
 
 test("statistics charts expose values, names, axes and data-based takeaways", async ({ page }) => {

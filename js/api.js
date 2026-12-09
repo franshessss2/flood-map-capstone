@@ -106,14 +106,14 @@ function matches(report, filters) {
 
 export function seedDemo() {
   if (live || localRead("ppfm").length || localStorage.getItem("ppfm-seeded")) return;
-  // Original starter fixtures, presented only as synthetic demo records.
+  // Original starter fixtures, presented only as synthetic practice records.
   const fixtures = [["San Manuel",9.7612,118.7421],["Sicsican",9.792,118.727],["Bancao-Bancao",9.733,118.748],["Mandaragat",9.748,118.751],["Tiniguiban",9.745,118.739],["San Pedro",9.755,118.733]];
   const weights = [6, 4, 1, 3, 2, 1];
   let state = 7;
   const random = () => (state = state * 16807 % 2147483647) / 2147483647;
   const rows = fixtures.flatMap(([barangay, lat, lng], index) => Array.from({ length: weights[index] }, () => ({
     id: crypto.randomUUID(), barangay, lat: lat + (random() - .5) * .004, lng: lng + (random() - .5) * .004,
-    depth: Object.keys(D)[Math.floor(random() * 4)], note: "Synthetic demo report", photo: null,
+    depth: Object.keys(D)[Math.floor(random() * 4)], note: "Synthetic practice report", photo: null,
     status: random() < .8 ? "verified" : "pending", created_at: new Date(Date.now() - random() * 60 * 86_400_000).toISOString()
   })));
   localWrite("ppfm", rows);
@@ -191,7 +191,7 @@ export const API = {
 
   async login(email, password) {
     if (!live) {
-      if (password !== CFG.DEMO_ADMIN_PASSWORD) throw new Error("Wrong demo password.");
+      if (password !== CFG.DEMO_ADMIN_PASSWORD) throw new Error("Wrong practice password.");
     } else {
       const sdk = await adminSdk();
       result(await sdk.auth.signInWithPassword({ email, password }));
@@ -265,7 +265,7 @@ export const API = {
     localWrite("ppfm", rows.map(row => {
       if (!ids.includes(row.id) || row.status !== "pending") return row;
       changed++;
-      return { ...row, status, reviewed_by: "Demo admin", reviewed_at: new Date().toISOString(), reject_reason: reason };
+      return { ...row, status, reviewed_by: "Practice admin", reviewed_at: new Date().toISOString(), reject_reason: reason };
     }));
     return changed;
   },

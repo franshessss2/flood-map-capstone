@@ -2,7 +2,7 @@
 
 ## Start the website
 
-Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A banner identifies the demo. Demo entries are stored on the current browser. This capstone prototype is not monitored as an emergency channel. For urgent situations, follow local official emergency instructions; the [national emergency hotline directory](https://ehotlines.e.gov.ph/) is an official reference.
+Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A practice-mode notice explains that sample entries are fictional and stored only in the current browser. This capstone prototype is not monitored as an emergency channel. For urgent situations, follow local official emergency instructions; the [national emergency hotline directory](https://ehotlines.e.gov.ph/) is an official reference.
 
 Choose **Filipino** in the header to translate the interface. Choose **English** to return. The current browser remembers this choice. Report notes and published advisory content are shown as entered.
 
@@ -26,7 +26,7 @@ Open **Advisories** for notices that are still active. The website shows expiry 
 
 ## Review reports as CDRRMO admin
 
-1. Open **CDRRMO admin**. Use your authorized email and password in live mode, or `cdrrmo-demo` in the demo.
+1. Open **CDRRMO admin**. Use your authorized email and password in live mode, or `cdrrmo-demo` in the local practice environment.
 2. Review the pending total and new-report badge. The queue summary shows the pending count and age of the oldest item on the currently loaded page. Choose **Refresh reports** if live notifications are unavailable. The rainfall tile reports the most recent 24 completed hours of model data at the city reference point, when available.
 3. Apply status, barangay and date filters. The through-date includes the whole date in Manila. Use **Previous** or **Next** to move across pages.
 4. Select a report's barangay name in the table to open its location, note and photo. Select the photo to open a larger preview. Select **Verify** to publish the report on the map or **Reject** and enter a reason. For several pending reports on the current page, use the checkboxes and one of the bulk actions; confirm the affected count before proceeding. Rejection reason presets can be edited before submission.

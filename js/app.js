@@ -181,8 +181,7 @@ if (sheetHandle) {
   sheetHandle.addEventListener("pointerup", endDrag);
   sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
 }
-$("#demo").hidden = live;
-document.body.classList.toggle("demo-mode", !live);
+$("#practice-notice").hidden = live;
 try { seedDemo(); } catch (error) { toast(error.message); }
 initIdentity();
 initHome();
