@@ -116,13 +116,6 @@ $("#print-stats").onclick = () => {
   window.print();
 };
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
-$("#skip-map").onclick = event => {
-  event.preventDefault();
-  const summary = $("#map-list-heading");
-  summary.parentElement.open = true;
-  summary.focus();
-  summary.scrollIntoView({ block: "start", behavior: "auto" });
-};
 $("#toast-dismiss").onclick = dismissToast;
 document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);
