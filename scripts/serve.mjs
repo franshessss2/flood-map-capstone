@@ -80,5 +80,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, "0.0.0.0", () => {
-  console.log(`Flood Map is available at http://127.0.0.1:${port}/`);
+  console.log(`Flood Map is listening on 0.0.0.0:${port}. Open the workspace preview to view it.`);
 });

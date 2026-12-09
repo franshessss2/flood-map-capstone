@@ -41,7 +41,7 @@ The admin queue summary uses only the already loaded page rows and explicitly la
 
 ## Map utility controls
 
-The Map view has a compact utility row for **My location**, **Barangay boundaries**, and **Legend**. My location uses the browser's permissioned Geolocation API only after an explicit tap; it draws a non-interactive location dot and accuracy circle locally, then centers the map without retaining coordinates. Barangay boundaries reuse the shipped 66-feature GeoJSON only when the user enables the overlay. Boundary lines have hover/tap labels so the barangay filter has visible geographic context. The legend can be collapsed and starts collapsed on narrow screens to preserve map space. Demo mode adds a non-interactive diagonal `DEMO DATA · LOCAL ONLY` watermark over the map canvas so screenshots are less likely to be mistaken for live emergency data.
+The Map view has a compact utility row for **My location**, **Barangay boundaries**, and **Legend**. My location uses the browser's permissioned Geolocation API only after an explicit tap; it draws a non-interactive location dot and accuracy circle for the current map session, then centers the map without saving coordinates to PPFM storage or sending them to the PPFM backend. Barangay boundaries reuse the shipped 66-feature GeoJSON only when the user enables the overlay. Boundary lines have hover/tap labels so the barangay filter has visible geographic context. The legend can be collapsed and starts collapsed on narrow screens to preserve map space. Demo mode adds a non-interactive diagonal `DEMO DATA · LOCAL ONLY` watermark over the map canvas so screenshots are less likely to be mistaken for live emergency data.
 
 ## Statistics and print
 
