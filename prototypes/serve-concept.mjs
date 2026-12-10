@@ -31,7 +31,7 @@ createServer((request, response) => {
       'X-Content-Type-Options': 'nosniff'
     });
     createReadStream(file).pipe(response);
-  } catch (_) {
+  } catch {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }
 }).listen(port, '0.0.0.0', () => {

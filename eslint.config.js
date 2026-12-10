@@ -5,7 +5,7 @@ export default [
   { ignores: ["vendor/**", "publish/**", "playwright-report/**", "test-results/**", "coverage/**", ".playwright-cli/**"] },
   js.configs.recommended,
   {
-    files: ["js/**/*.js"],
+    files: ["js/**/*.js", "prototypes/**/*.js"],
     languageOptions: { globals: { ...globals.browser, L: "readonly" } }
   },
   {
@@ -13,7 +13,7 @@ export default [
     languageOptions: { globals: globals.serviceworker }
   },
   {
-    files: ["scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
+    files: ["scripts/**/*.mjs", "prototypes/**/*.mjs", "tests/**/*.js", "*.config.js"],
     languageOptions: { globals: globals.node }
   },
   {
