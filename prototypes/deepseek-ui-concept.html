@@ -1746,11 +1746,16 @@
   <style id="friendly-motion-system">
     /* Friendly map motion: finite, user-triggered feedback with a static final state. */
     :root {
-      --motion-short: 140ms;
-      --motion-settle: 180ms;
-      --motion-select: 260ms;
+      /* Standard motion: a soft landing for civic work, never a playful bounce. */
+      --motion-quick: 160ms;
+      --motion-short: 180ms;
+      --motion-press: 180ms;
+      --motion-surface: 220ms;
+      --motion-settle: 240ms;
+      --motion-select: 280ms;
       --motion-distance: 4px;
-      --motion-ease: cubic-bezier(.2, .8, .2, 1);
+      --motion-ease: cubic-bezier(.22, 1, .36, 1);
+      --motion-ease-standard: cubic-bezier(.2, 0, 0, 1);
     }
 
     /* The base interface is complete without motion; these override legacy entry loops. */
@@ -1781,15 +1786,112 @@
       html[data-motion="ok"] .compact-nav summary .icon { transition: transform var(--motion-short) var(--motion-ease); }
     }
 
+    /* Gentle state changes make every normal control feel deliberate instead of instant. */
+    @media (prefers-reduced-motion: no-preference) {
+      html[data-motion="ok"] :where(
+        .btn:not(.btn-danger):not(.btn-danger-quiet):not(#clearLocalDataBtn):not([href^="tel:"]):not([href*="pagasa"]),
+        .icon-btn,
+        .nav-link,
+        .admin-link,
+        .compact-nav summary,
+        .mobile-nav a,
+        .map-action,
+        .layer-btn,
+        .legend-head,
+        .report-map-btn,
+        .admin-case-open,
+        .footer-col a:not([href^="tel:"]):not([href*="pagasa"])
+      ) {
+        transition:
+          transform var(--motion-press) var(--motion-ease),
+          background-color var(--motion-surface) var(--motion-ease-standard),
+          border-color var(--motion-surface) var(--motion-ease-standard),
+          box-shadow var(--motion-surface) var(--motion-ease-standard),
+          color var(--motion-quick) var(--motion-ease-standard),
+          opacity var(--motion-quick) var(--motion-ease-standard);
+      }
+      html[data-motion="ok"] :where(
+        .field-control,
+        .filter-select select,
+        .depth-choice,
+        .upload-box,
+        .report-card,
+        .admin-case-row,
+        .statistics-matrix-depth-cell,
+        .method-notes-side-card,
+        .advisory-fieldboard-signal,
+        .method-notes-card details > summary
+      ) {
+        transition:
+          transform var(--motion-surface) var(--motion-ease),
+          background-color var(--motion-surface) var(--motion-ease-standard),
+          border-color var(--motion-surface) var(--motion-ease-standard),
+          box-shadow var(--motion-surface) var(--motion-ease-standard),
+          color var(--motion-quick) var(--motion-ease-standard);
+      }
+      /* Boundaries stay sober: color feedback only, never lift, scale, or ripple. */
+      html[data-motion="ok"] :where(
+        .btn-danger,
+        .btn-danger-quiet,
+        #clearLocalDataBtn,
+        a[href^="tel:"],
+        a[href*="pagasa"]
+      ) {
+        transition:
+          background-color var(--motion-surface) var(--motion-ease-standard),
+          border-color var(--motion-surface) var(--motion-ease-standard),
+          color var(--motion-quick) var(--motion-ease-standard),
+          box-shadow var(--motion-surface) var(--motion-ease-standard);
+      }
+    }
+
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-      html[data-motion="ok"] .report-card:hover { transform: translateY(-2px); }
+      html[data-motion="ok"] .report-card:hover { transform: translateY(-1px); }
+      html[data-motion="ok"] :where(
+        .btn:not(.btn-danger):not(.btn-danger-quiet):not(#clearLocalDataBtn):not([href^="tel:"]):not([href*="pagasa"]),
+        .icon-btn,
+        .nav-link,
+        .admin-link,
+        .compact-nav summary,
+        .mobile-nav a,
+        .map-action,
+        .layer-btn,
+        .legend-head,
+        .report-map-btn,
+        .admin-case-open,
+        .footer-col a:not([href^="tel:"]):not([href*="pagasa"])
+      ):hover:not(:disabled) { transform: translateY(-1px); }
       html[data-motion="ok"] .map-actions .map-action:hover .icon,
       html[data-motion="ok"] .layer-btn:hover .icon { transform: translateY(-1px); }
-      html[data-motion="ok"] .btn:active { transform: translateY(1px); }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      html[data-motion="ok"] :where(
+        .btn:not(.btn-danger):not(.btn-danger-quiet):not(#clearLocalDataBtn):not([href^="tel:"]):not([href*="pagasa"]),
+        .icon-btn,
+        .nav-link,
+        .admin-link,
+        .compact-nav summary,
+        .mobile-nav a,
+        .map-action,
+        .layer-btn,
+        .legend-head,
+        .report-map-btn,
+        .admin-case-open,
+        .footer-col a:not([href^="tel:"]):not([href*="pagasa"])
+      ):active:not(:disabled) { transform: translateY(1px) scale(.985); }
     }
 
     @media (max-width: 700px) {
-      :root { --motion-settle: 140ms; --motion-select: 180ms; --motion-distance: 2px; }
+      :root {
+        --motion-quick: 140ms;
+        --motion-short: 160ms;
+        --motion-press: 160ms;
+        --motion-surface: 180ms;
+        --motion-settle: 180ms;
+        --motion-select: 220ms;
+        --motion-distance: 2px;
+      }
     }
 
     @keyframes friendly-settle {
@@ -1834,6 +1936,30 @@
     html[data-motion="reduce"] .motion-popup-in,
     html[data-motion="reduce"] .motion-toast-in,
     html[data-motion="reduce"] .motion-refresh-turn .icon { animation: none !important; }
+    html[data-motion="reduce"] :where(
+      .btn,
+      .icon-btn,
+      .nav-link,
+      .admin-link,
+      .compact-nav summary,
+      .mobile-nav a,
+      .map-action,
+      .layer-btn,
+      .legend-head,
+      .report-map-btn,
+      .admin-case-open,
+      .footer-col a,
+      .field-control,
+      .filter-select select,
+      .depth-choice,
+      .upload-box,
+      .report-card,
+      .admin-case-row,
+      .statistics-matrix-depth-cell,
+      .method-notes-side-card,
+      .advisory-fieldboard-signal,
+      .method-notes-card details > summary
+    ) { transition: none !important; }
   </style>
   <style id="friendly-flood-notebook-motion">
     /* Friendly Flood Notebook: finite paper, pin, and ripple feedback. Safety and emergency controls remain static. */
