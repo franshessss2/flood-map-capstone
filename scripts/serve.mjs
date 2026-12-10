@@ -42,7 +42,7 @@ for (const line of headersFile.split(/\r?\n/)) {
 }
 
 async function notFound(response, method) {
-  const bytes = Buffer.from("Not found");
+  const bytes = Buffer.from("That page could not be found.");
   response.writeHead(404, {
     ...defaultHeaders,
     "Content-Type": "text/html; charset=utf-8",
