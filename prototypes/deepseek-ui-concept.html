@@ -1968,10 +1968,7 @@
       html[data-motion="ok"] .map-hero.motion-notebook-map-entry .rain-card { animation: notebook-rain-card 400ms var(--motion-ease) both; }
       html[data-motion="ok"] .sample-marker-wrap.motion-notebook-pin-arrive .pin-body { animation: notebook-pin-drop 300ms var(--motion-ease) both; animation-delay:var(--notebook-delay,0ms); }
       html[data-motion="ok"] .report-card.motion-notebook-card-arrive { animation: notebook-card-tuck 330ms var(--motion-ease) both; animation-delay:var(--notebook-delay,0ms); }
-      html[data-motion="ok"] #mapFrame.motion-notebook-ripple::after,
-      html[data-motion="ok"] #reportPinMap.motion-notebook-ripple::after { content:""; position:absolute; z-index:1; left:var(--notebook-ripple-x,50%); top:var(--notebook-ripple-y,50%); width:14px; height:14px; border:1px solid color-mix(in srgb,var(--primary) 44%,transparent); border-radius:50%; background:color-mix(in srgb,var(--primary) 10%,transparent); transform:translate(-50%,-50%); pointer-events:none; animation:notebook-water-ripple 420ms var(--motion-ease) both; }
-      html[data-motion="ok"] #mapFrame.motion-notebook-ripple::after { z-index:2; }
-      html[data-motion="ok"] .report-pin.motion-notebook-report-pin { animation:notebook-report-pin 280ms var(--motion-ease) both; }
+      html[data-motion="ok"] #mapFrame.motion-notebook-ripple::after { content:""; position:absolute; z-index:2; left:var(--notebook-ripple-x,50%); top:var(--notebook-ripple-y,50%); width:14px; height:14px; border:1px solid color-mix(in srgb,var(--primary) 44%,transparent); border-radius:50%; background:color-mix(in srgb,var(--primary) 10%,transparent); transform:translate(-50%,-50%); pointer-events:none; animation:notebook-water-ripple 420ms var(--motion-ease) both; }
       html[data-motion="ok"] .advisory-fieldboard-hero.motion-notebook-advisory-hero .advisory-fieldboard-hero-top,
       html[data-motion="ok"] .advisory-fieldboard-hero.motion-notebook-advisory-hero h2,
       html[data-motion="ok"] .advisory-fieldboard-hero.motion-notebook-advisory-hero > p,
@@ -2253,6 +2250,66 @@
       #statistics-matrix-merge .statistics-matrix-kpis { grid-template-columns:1fr 1fr; }
       #statistics-matrix-merge .statistics-matrix-kpi:last-child { grid-column:1/-1; }
     }
+  </style>
+
+  <style id="integrated-report-map-first">
+    /* Integrated Map First report flow: local boundaries only, an optional approximate pin, and no dispatch claim. */
+    body[data-view="report"] .report-layout { display: block; }
+    .report-map-first-workspace { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(340px, .86fr); gap: 1rem; align-items: start; }
+    .report-location-map-panel { position: sticky; top: calc(var(--header-h) + 18px); overflow: hidden; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .report-location-map-head { padding: .9rem .95rem .78rem; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--surface-muted) 58%, var(--surface)), var(--surface)); }
+    .report-location-map-head .eyebrow { margin: 0; }
+    .report-location-map-head h2 { margin: .34rem 0 0; font-size: 1.04rem; letter-spacing: -.02em; }
+    .report-location-map-head > p:last-child { margin: .3rem 0 0; color: var(--ink-muted); font-size: .72rem; line-height: 1.48; }
+    .report-location-map-frame { position: relative; min-height: 480px; overflow: hidden; background: #dce7df; }
+    .report-location-map { width: 100%; min-height: 480px; background: #dce7df; }
+    .report-location-map.is-local-boundary-base { background-color: #dce7df; background-image: linear-gradient(28deg, rgba(53,116,106,.07) 1px, transparent 1px), linear-gradient(118deg, rgba(53,116,106,.05) 1px, transparent 1px), radial-gradient(circle at 76% 24%, rgba(104,168,187,.23), transparent 32%); background-size: 38px 38px, 62px 62px, auto; }
+    [data-theme="dark"] .report-location-map, [data-theme="dark"] .report-location-map.is-local-boundary-base { background-color: #17342e; background-image: linear-gradient(28deg, rgba(138,209,190,.09) 1px, transparent 1px), linear-gradient(118deg, rgba(138,209,190,.05) 1px, transparent 1px), radial-gradient(circle at 76% 24%, rgba(95,157,177,.22), transparent 32%); }
+    .report-location-map .leaflet-control-attribution { display: none; }
+    .report-location-map .leaflet-control-zoom { margin: .68rem; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 9px; box-shadow: var(--shadow-sm); }
+    .report-location-map .leaflet-control-zoom a { width: 32px; height: 32px; border: 0; border-bottom: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); font: 700 20px/30px system-ui, sans-serif; }
+    .report-location-map .leaflet-control-zoom a:last-child { border-bottom: 0; }
+    .report-location-map .leaflet-control-zoom a:hover { background: var(--surface-muted); color: var(--primary); }
+    .report-location-map .leaflet-overlay-pane path { vector-effect: non-scaling-stroke; }
+    .report-location-map .leaflet-overlay-pane path.leaflet-interactive:focus, .report-location-map .leaflet-overlay-pane path.leaflet-interactive:focus-visible { outline: none; }
+    .report-location-map .leaflet-container { font: inherit; }
+    .report-location-map .report-location-boundary-tooltip { padding: .28rem .42rem; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-xs); font: 700 .65rem/1.2 system-ui, sans-serif; }
+    .report-location-map .report-location-boundary-tooltip::before { border-top-color: var(--surface-raised); }
+    .report-location-map-pin { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--primary); box-shadow: 0 2px 11px rgba(0,0,0,.38), 0 0 0 5px color-mix(in srgb, var(--primary) 25%, transparent); }
+    .report-location-map-actions { display: flex; flex-wrap: wrap; gap: .42rem; padding: .68rem .82rem 0; }
+    .report-location-map-actions .btn { min-height: 34px; padding: .38rem .55rem; font-size: .67rem; }
+    .report-location-status { min-height: 24px; margin: .42rem .82rem 0; font-size: .68rem; line-height: 1.42; }
+    .report-location-status.is-error { color: var(--danger); }
+    .report-location-map-foot { display: flex; justify-content: space-between; gap: .45rem .8rem; flex-wrap: wrap; padding: .58rem .82rem .7rem; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .59rem; line-height: 1.4; }
+    .report-location-summary { margin-bottom: 1rem; padding: .62rem .7rem; border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line)); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface)); }
+    .report-location-summary .field-hint { margin-bottom: 0; }
+    body[data-view="report"] .report-aside { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; margin-top: .85rem; }
+    body[data-view="report"] .report-aside .aside-emergency { grid-column: auto; }
+    @media (max-width: 1080px) {
+      .report-map-first-workspace { grid-template-columns: minmax(0, 1.06fr) minmax(300px, .94fr); gap: .8rem; }
+      .report-location-map-frame, .report-location-map { min-height: 405px; }
+      .report-location-map-head { padding: .78rem .8rem .68rem; }
+      .report-location-map-head h2 { font-size: .96rem; }
+      .report-location-map-head > p:last-child { font-size: .67rem; }
+      .report-location-map-actions { padding: .58rem .68rem 0; }
+      .report-location-status { margin-inline: .68rem; font-size: .64rem; }
+      .report-location-map-foot { padding-inline: .68rem; font-size: .57rem; }
+      body[data-view="report"] .report-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .report-map-first-workspace { grid-template-columns: 1fr; }
+      .report-location-map-panel { position: static; }
+      .report-location-map-frame, .report-location-map { min-height: 340px; }
+      body[data-view="report"] .report-aside { grid-template-columns: 1fr 1fr; }
+      body[data-view="report"] .report-aside .aside-emergency { grid-column: 1 / -1; }
+    }
+    @media (max-width: 520px) {
+      .report-location-map-frame, .report-location-map { min-height: 290px; }
+      .report-location-map-actions { align-items: stretch; flex-direction: column; }
+      .report-location-map-actions .btn { width: 100%; }
+      body[data-view="report"] .report-aside { grid-template-columns: 1fr; }
+    }
+    @media print { .report-location-map-panel { display: none !important; } }
   </style>
 </head>
 <body data-view="map" class="design-map-first explore-map-command-deck explore-companion-report-cards">
@@ -2613,7 +2670,7 @@
             </a>
             <p class="eyebrow"><span class="dot"></span><span data-en="Community flood report" data-fil="Ulat ng baha sa komunidad">Community flood report</span></p>
             <h1 id="reportHeading"><span data-en="Share what you see—safely." data-fil="Ibahagi ang nakikita—nang ligtas.">Share what you see—safely.</span></h1>
-            <p><span data-en="Four short steps. Choose a barangay, describe the reported depth from a safe place, then review before saving. This practice prototype does not send reports to responders or an official service." data-fil="Apat na maikling hakbang. Pumili ng barangay, ilarawan ang iniulat na lalim mula sa ligtas na lugar, at suriin bago i-save. Hindi nagpapadala ng ulat sa mga tagapagligtas o opisyal na serbisyo ang practice prototype na ito.">Four short steps. Choose a barangay, describe the reported depth from a safe place, then review before saving. This practice prototype does not send reports to responders or an official service.</span></p>
+            <p><span data-en="Four short steps. Start with the sourced local barangay map, describe the reported depth from a safe place, then review before saving. This practice prototype does not send reports to responders or an official service." data-fil="Apat na maikling hakbang. Magsimula sa sourced local barangay map, ilarawan ang iniulat na lalim mula sa ligtas na lugar, at suriin bago i-save. Hindi nagpapadala ng ulat sa mga tagapagligtas o opisyal na serbisyo ang practice prototype na ito.">Four short steps. Start with the sourced local barangay map, describe the reported depth from a safe place, then review before saving. This practice prototype does not send reports to responders or an official service.</span></p>
           </div>
           <div class="row wrap" style="margin-bottom:.2rem">
             <span class="badge badge-practice"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg><span data-en="Local practice" data-fil="Lokal na pagsasanay">Local practice</span></span>
@@ -2622,7 +2679,26 @@
         </div>
 
         <div class="report-layout">
-          <div class="report-card-main">
+          <div class="report-map-first-workspace">
+            <section class="report-location-map-panel" aria-labelledby="reportMapPanelTitle">
+              <header class="report-location-map-head">
+                <p class="eyebrow"><span class="dot"></span><span data-en="Optional location context" data-fil="Opsyonal na konteksto ng lugar">Optional location context</span></p>
+                <h2 id="reportMapPanelTitle" data-en="Place an approximate pin only if it helps." data-fil="Maglagay lamang ng tinatayang pin kung makakatulong ito.">Place an approximate pin only if it helps.</h2>
+                <p data-en="This map uses sourced local barangay boundaries only. It is not a live hazard layer, street-address lookup, routing tool, or responder location service." data-fil="Gumagamit lamang ang map na ito ng sourced local barangay boundaries. Hindi ito live hazard layer, street-address lookup, routing tool, o responder location service.">This map uses sourced local barangay boundaries only. It is not a live hazard layer, street-address lookup, routing tool, or responder location service.</p>
+              </header>
+              <div class="report-location-map-frame">
+                <div id="reportLocationMap" class="report-location-map" role="region" tabindex="0" aria-labelledby="reportMapPanelTitle" aria-describedby="reportLocationMapDescription pinStatus"></div>
+                <p id="reportLocationMapDescription" class="sr-only" data-en="Use the sourced local barangay boundaries of Puerto Princesa to place an optional approximate pin. Click or tap a broad area to place the pin. When the local boundary match is unambiguous, the barangay field is selected automatically. This is not a street address or dispatch location." data-fil="Gamitin ang sourced local barangay boundaries ng Puerto Princesa upang maglagay ng opsyonal na tinatayang pin. I-click o i-tap ang malawak na lugar upang ilagay ang pin. Kapag malinaw ang tugma ng lokal na hangganan, awtomatikong pipiliin ang barangay. Hindi ito street address o dispatch location.">Use the sourced local barangay boundaries of Puerto Princesa to place an optional approximate pin. Click or tap a broad area to place the pin. When the local boundary match is unambiguous, the barangay field is selected automatically. This is not a street address or dispatch location.</p>
+              </div>
+              <div class="report-location-map-actions" role="group" aria-label="Approximate pin controls">
+                <button class="btn btn-secondary btn-sm" id="placeReportPinButton" type="button"><span data-en="Place pin at map centre" data-fil="Ilagay ang pin sa gitna ng mapa">Place pin at map centre</span></button>
+                <button class="btn btn-ghost btn-sm" id="clearPinBtn" type="button" hidden><span data-en="Clear pin" data-fil="Alisin ang pin">Clear pin</span></button>
+                <button class="btn btn-ghost btn-sm" id="resetReportMapBtn" type="button"><span data-en="Reset map view" data-fil="I-reset ang view ng mapa">Reset map view</span></button>
+              </div>
+              <p class="pin-status report-location-status" id="pinStatus" aria-live="polite"></p>
+              <footer class="report-location-map-foot"><span data-en="Optional · approximate · browser-local practice only" data-fil="Opsyonal · tinataya · browser-local practice lamang">Optional · approximate · browser-local practice only</span><span data-en="Local barangay boundaries: NAMRIA and PSA via OCHA HDX" data-fil="Lokal na barangay boundaries: NAMRIA at PSA sa pamamagitan ng OCHA HDX">Local barangay boundaries: NAMRIA and PSA via OCHA HDX</span></footer>
+            </section>
+            <div class="report-card-main">
             <ol class="stepper" id="stepper" aria-label="Report steps">
               <li class="step-item" data-step-label="1" data-state="active" aria-current="step">
                 <span class="step-num">1</span><span class="step-label" data-en="Location" data-fil="Lokasyon">Location</span>
@@ -2649,12 +2725,12 @@
                 <div class="step-heading">
                   <p class="eyebrow"><span data-en="Step 1 of 4" data-fil="Hakbang 1 ng 4">Step 1 of 4</span></p>
                   <h2 id="step1Title" tabindex="-1" data-en="Where did you see the flooding?" data-fil="Saan mo nakita ang baha?">Where did you see the flooding?</h2>
-                  <p data-en="Choose the barangay from the list. A pin is optional and approximate; do not move through floodwater to place it." data-fil="Pumili ng barangay sa listahan. Opsyonal at tinatayang pin lamang ito; huwag lumusong sa baha para ilagay ito.">Choose the barangay from the list. A pin is optional and approximate; do not move through floodwater to place it.</p>
+                  <p data-en="Start with the sourced local barangay map beside this form, or choose a barangay manually. A pin is optional and approximate; do not move through floodwater to place it." data-fil="Magsimula sa sourced local barangay map sa tabi ng form, o pumili ng barangay nang manu-mano. Opsyonal at tinatayang pin lamang ito; huwag lumusong sa baha para ilagay ito.">Start with the sourced local barangay map beside this form, or choose a barangay manually. A pin is optional and approximate; do not move through floodwater to place it.</p>
                 </div>
 
                 <div class="field">
                   <label for="barangaySelect"><span data-en="Barangay" data-fil="Barangay">Barangay</span> <span aria-hidden="true">*</span></label>
-                  <p class="field-hint" id="barangayHint" data-en="Use the official barangay name shown here. If yours is missing, choose the nearest listed barangay and describe the landmark below." data-fil="Gamitin ang opisyal na pangalan ng barangay na nakalagay dito. Kung wala ang sa inyo, piliin ang pinakamalapit na nakalista at ilarawan ang palatandaan sa ibaba.">Use the official barangay name shown here. No account, GPS, or street address is required.</p>
+                  <p class="field-hint" id="barangayHint" data-en="Use the official barangay name shown here. A clear local-boundary match from the optional map can fill this for you; you can always change it manually." data-fil="Gamitin ang opisyal na pangalan ng barangay na nakalagay dito. Maaaring punan ito ng malinaw na local-boundary match mula sa opsyonal na mapa; maaari mo pa rin itong baguhin nang manu-mano.">Use the official barangay name shown here. A clear local-boundary match from the optional map can fill this for you; you can always change it manually.</p>
                   <select class="field-control" id="barangaySelect" name="barangay" required aria-describedby="barangayHint barangayError">
                     <option value="">Select a barangay</option>
                   </select>
@@ -2664,48 +2740,9 @@
                   </p>
                 </div>
 
-                <div class="form-section">
+                <div class="form-section report-location-summary">
                   <div class="field-label" id="pinLabel"><span data-en="Approximate pin" data-fil="Tinatayang pin">Approximate pin</span> <span class="muted" style="font-weight:500" data-en="(optional)" data-fil="(opsyonal)">(optional)</span></div>
-                  <p class="field-hint" id="pinHint" data-en="Tap or use the arrow keys to place a rough pin in this report area. It is not a street address or a navigation tool." data-fil="I-tap o gamitin ang arrow keys upang maglagay ng magaspang na pin sa report area. Hindi ito street address o navigation tool.">Tap or use the arrow keys to place a rough pin in this report area. It is not a street address or a navigation tool.</p>
-                  <div class="pin-sketch" id="reportPinMap" role="application" tabindex="0" aria-labelledby="pinLabel" aria-describedby="pinHint pinStatus">
-                    <svg viewBox="0 0 420 154" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                      <rect width="420" height="154" fill="var(--land)"/>
-                      <path d="M300 0h120v154H268c22-34 32-82 32-154Z" fill="var(--sea)"/>
-                      <path d="M0 0h61c17 20 12 41 28 59 15 18 5 43 21 59 11 11 8 24 12 36H0Z" fill="var(--hill)"/>
-                      <path class="sketch-road" d="M-10 29c78 14 137-8 203 25 50 25 91 18 137 45 31 18 49 31 89 41"/>
-                      <path class="sketch-road" d="M111-10c12 43-9 62 11 93 19 30 3 51 22 81"/>
-                      <path class="sketch-road" d="M193-10c-15 37 7 59-9 88-17 31 12 49-2 81"/>
-                      <path class="sketch-river" d="M184 0c-11 23 13 37 1 54-12 18 8 33-3 48-11 16 7 33 0 52"/>
-                      <path d="M314 28c20-9 43-2 49 15 6 16-10 31-30 33-22 2-36-11-31-27 2-9 4-16 12-21Z" fill="var(--flood-zone)" opacity=".38"/>
-                      <path d="M283 104c19-9 39-3 46 13 7 16-7 29-24 30-19 2-32-10-29-24 2-8 2-14 7-19Z" fill="var(--flood-zone)" opacity=".38"/>
-                      <g aria-hidden="true">
-                        <text class="sketch-label" x="120" y="112">Irawan</text>
-                        <text class="sketch-label" x="201" y="75">Poblacion</text>
-                        <text class="sketch-label" x="258" y="128">Coast</text>
-                        <text class="sketch-label" x="352" y="46" fill="#4f8a8b" font-style="italic">Honda Bay</text>
-                      </g>
-                    </svg>
-                    <span class="report-pin" id="reportPin" hidden aria-hidden="true">
-                      <svg viewBox="0 0 24 24"><path d="M12 22s7-7.58 7-13a7 7 0 1 0-14 0c0 5.42 7 13 7 13Z"/><circle cx="12" cy="9" r="2.6" fill="var(--surface-raised)"/></svg>
-                    </span>
-                  </div>
-                  <div class="pin-toolbar">
-                    <p class="pin-status" id="pinStatus">
-                      <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
-                      <span data-en="No pin placed—that is okay." data-fil="Walang nailagay na pin—ayos lang iyon.">No pin placed—that is okay.</span>
-                    </p>
-                    <div class="gps-row">
-                      <button class="btn btn-secondary btn-sm" id="gpsBtn" type="button">
-                        <svg class="icon" aria-hidden="true"><use href="#i-crosshair"></use></svg>
-                        <span data-en="Use my location" data-fil="Gamitin ang aking lokasyon">Use my location</span>
-                      </button>
-                      <button class="btn btn-ghost btn-sm" id="clearPinBtn" type="button" hidden>
-                        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
-                        <span data-en="Clear pin" data-fil="Alisin ang pin">Clear pin</span>
-                      </button>
-                    </div>
-                  </div>
-                  <p class="manual-note" data-en="No GPS? Place the pin manually, or just choose a barangay. Coordinates are optional practice draft data and are not used for live dispatch." data-fil="Walang GPS? Manu-manong ilagay ang pin, o pumili na lang ng barangay. Opsyonal ang coordinates sa practice draft at hindi ginagamit para sa live na dispatch.">No GPS? Place the pin manually, or just choose a barangay. Coordinates are optional practice draft data and are not used for live dispatch.</p>
+                  <p class="field-hint" id="pinHint" data-en="Use the boundary map beside this form to add an optional approximate pin. A clear match can select the barangay for you; you can always change it manually." data-fil="Gamitin ang boundary map sa tabi ng form upang magdagdag ng opsyonal na tinatayang pin. Maaaring pumili ng barangay ang malinaw na tugma; maaari mo pa rin itong baguhin nang manu-mano.">Use the boundary map beside this form to add an optional approximate pin. A clear match can select the barangay for you; you can always change it manually.</p>
                 </div>
 
                 <div class="field" style="margin-top:1.1rem">
@@ -2926,6 +2963,7 @@
                 </div>
               </section>
             </form>
+            </div>
           </div>
 
           <aside class="report-aside" aria-label="Reporting guidance">
@@ -3794,6 +3832,8 @@
           depth: '',
           x: null,
           y: null,
+          pinLat: null,
+          pinLng: null,
           accuracy: null,
           landmark: '',
           notes: '',
@@ -3823,6 +3863,18 @@
         usingLocalBoundaryBase: false,
         tileWarningTimer: 0
       };
+      const reportLocationMap = {
+        instance: null,
+        boundaries: null,
+        boundaryLayers: new Map(),
+        selectedBoundaryLayer: null,
+        marker: null,
+        centers: new Map(),
+        areas: [],
+        statusKey: 'loading',
+        statusParam: ''
+      };
+      const reportBarangays = new Set(BARANGAYS);
 
       const $ = (selector, root = document) => root.querySelector(selector);
       const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -4242,6 +4294,7 @@
             ? 'OpenStreetMap base map ng Puerto Princesa. Ang kathang-isip na practice marker ay tinatayang inilagay ayon sa barangay lamang at hindi beripikadong observation coordinate. Nasa accessible na listahan ng ulat ang parehong record.'
             : 'OpenStreetMap base map of Puerto Princesa. Fictional practice markers are shown approximately by barangay only and are not verified observation coordinates. The accessible report list contains the same records.';
         }
+        refreshReportLocationMapLanguage();
       }
 
       function populateReportOptions() {
@@ -4283,9 +4336,11 @@
         const select = $('#barangaySelect');
         if (!select) return;
         const value = state.report.barangay || select.value || '';
+        const names = [...new Set([...reportBarangays, value].filter(Boolean))]
+          .sort((left, right) => left.localeCompare(right, 'en-PH'));
         select.innerHTML = `<option value="">${escapeHTML(t('opt.barangayPlaceholder'))}</option>` +
-          BARANGAYS.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
-        if (value && BARANGAYS.includes(value)) select.value = value;
+          names.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
+        if (value && names.includes(value)) select.value = value;
       }
 
       function updateDynamicCopy() {
@@ -4885,6 +4940,8 @@
           depth: report.depth,
           x: report.x,
           y: report.y,
+          pinLat: report.pinLat,
+          pinLng: report.pinLng,
           landmark: report.landmark,
           notes: report.notes,
           updatedAt: new Date().toISOString()
@@ -4895,9 +4952,10 @@
         const draft = readJSON(STORE.draft, null);
         if (!draft || typeof draft !== 'object') return;
         const report = state.report;
-        if (typeof draft.barangay === 'string' && BARANGAYS.includes(draft.barangay)) report.barangay = draft.barangay;
+        if (typeof draft.barangay === 'string' && draft.barangay.length <= 120) report.barangay = draft.barangay;
         if (typeof draft.depth === 'string' && DEPTHS[draft.depth]) report.depth = draft.depth;
         if (Number.isFinite(draft.x) && Number.isFinite(draft.y)) { report.x = draft.x; report.y = draft.y; }
+        if (Number.isFinite(draft.pinLat) && Number.isFinite(draft.pinLng)) { report.pinLat = draft.pinLat; report.pinLng = draft.pinLng; }
         if (typeof draft.landmark === 'string') report.landmark = draft.landmark.slice(0, 100);
         if (typeof draft.notes === 'string') report.notes = draft.notes.slice(0, 500);
       }
@@ -4943,116 +5001,297 @@
         if (summary) summary.classList.remove('is-visible');
       }
 
-      function setPinNotice(key, vars = {}, type = 'info') {
-        state.report.pinNotice = key ? { key, vars, type } : null;
-        renderPinView();
+      function hasReportLocationPin(report = state.report) {
+        return (Number.isFinite(report.pinLat) && Number.isFinite(report.pinLng))
+          || (Number.isFinite(report.x) && Number.isFinite(report.y));
       }
 
-      function renderPinView(options = {}) {
-        const report = state.report;
-        const pin = $('#reportPin');
-        if (!pin) return;
-        const hasPin = Number.isFinite(report.x) && Number.isFinite(report.y);
-        pin.hidden = !hasPin;
-        if (hasPin) {
-          pin.style.left = `${report.x}%`;
-          pin.style.top = `${report.y}%`;
-          if (options.notebook === true) {
-            motion.signal(pin, 'motion-notebook-report-pin', 300);
-            motion.ripple($('#reportPinMap'), report.x, report.y, 420);
-          }
+      function legacyReportPinLatLng(report = state.report) {
+        if (!Number.isFinite(report.x) || !Number.isFinite(report.y)) return null;
+        const [[south, west], [north, east]] = MAP_CONFIG.bounds;
+        return {
+          lat: north - ((report.y / 100) * (north - south)),
+          lng: west + ((report.x / 100) * (east - west))
+        };
+      }
+
+      function reportPinLatLng(report = state.report) {
+        if (Number.isFinite(report.pinLat) && Number.isFinite(report.pinLng)) {
+          return { lat: report.pinLat, lng: report.pinLng };
         }
+        return legacyReportPinLatLng(report);
+      }
+
+      function storeReportPinLatLng(latLng) {
+        if (!latLng || !Number.isFinite(latLng.lat) || !Number.isFinite(latLng.lng)) return;
+        const [[south, west], [north, east]] = MAP_CONFIG.bounds;
+        state.report.pinLat = Number(latLng.lat);
+        state.report.pinLng = Number(latLng.lng);
+        // Maintain the existing draft schema for prior local records; the map itself reads pinLat/pinLng.
+        state.report.x = Math.round(Math.min(100, Math.max(0, ((latLng.lng - west) / (east - west)) * 100)) * 10) / 10;
+        state.report.y = Math.round(Math.min(100, Math.max(0, ((north - latLng.lat) / (north - south)) * 100)) * 10) / 10;
+      }
+
+      function reportLocationMapMessage(key, param = '') {
+        const fil = isFilipino();
+        const messages = {
+          loading: fil ? 'Naglo-load ng lokal na barangay boundary map…' : 'Loading the local barangay boundary map…',
+          ready: fil
+            ? 'Handa na ang lokal na barangay boundaries. I-click o i-tap ang malawak na lugar upang maglagay ng opsyonal na tinatayang pin.'
+            : 'Local barangay boundaries are ready. Click or tap a broad area to place an optional approximate pin.',
+          unavailable: fil
+            ? 'Hindi ma-load ang lokal na barangay boundaries sa preview na ito. Maaari mo pa ring piliin ang barangay nang manu-mano.'
+            : 'The local barangay boundaries could not load in this preview. You can still choose the barangay manually.',
+          pinPlaced: fil
+            ? 'Nailagay ang tinatayang pin. Hindi ito street address o dispatch location.'
+            : 'Approximate pin placed. It is not a street address or dispatch location.',
+          pinMatched: fil
+            ? `Nailagay ang tinatayang pin at napili ang ${param} mula sa lokal na hangganan. Maaari mo pa rin itong baguhin.`
+            : `Approximate pin placed and ${param} was selected from the local boundary. You can still change it.`,
+          pinCleared: fil
+            ? 'Inalis ang tinatayang pin. Opsyonal pa rin ito.'
+            : 'Approximate pin cleared. It remains optional.',
+          reset: fil
+            ? 'Na-reset ang view sa Puerto Princesa. Hindi binago ang opsyonal na pin.'
+            : 'Puerto Princesa view reset. The optional pin was not changed.',
+          barangay: fil
+            ? `Nakagitna ang mapa sa ${param}. Opsyonal pa rin ang pin at hindi ito eksaktong location.`
+            : `Map centred on ${param}. The pin remains optional and is not a precise location.`
+        };
+        return messages[key] || messages.ready;
+      }
+
+      function setReportLocationStatus(key, param = '') {
+        reportLocationMap.statusKey = key;
+        reportLocationMap.statusParam = param;
+        const status = $('#pinStatus');
+        if (!status) return;
+        status.className = 'pin-status report-location-status';
+        status.classList.toggle('is-error', key === 'unavailable');
+        const symbol = key === 'unavailable' ? 'alert' : key === 'pinMatched' ? 'check-circle' : 'info';
+        status.innerHTML = `${icon(symbol)}<span>${escapeHTML(reportLocationMapMessage(key, param))}</span>`;
+      }
+
+      function refreshReportLocationMapLanguage() {
+        const container = $('#reportLocationMap');
+        if (container) {
+          container.setAttribute('aria-label', isFilipino()
+            ? 'Interactive lokal na barangay boundary map ng Puerto Princesa para sa opsyonal na tinatayang report pin'
+            : 'Interactive local barangay boundary map of Puerto Princesa for an optional approximate report pin');
+        }
+        if (reportLocationMap.instance) setReportLocationStatus(reportLocationMap.statusKey, reportLocationMap.statusParam);
+      }
+
+      function ringContains(lng, lat, ring) {
+        let inside = false;
+        for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+          const [previousLng, previousLat] = ring[previous];
+          const [currentLng, currentLat] = ring[index];
+          if (previousLng === currentLng && previousLat === currentLat) continue;
+          const cross = (lng - previousLng) * (currentLat - previousLat) - (lat - previousLat) * (currentLng - previousLng);
+          if (Math.abs(cross) < 1e-14 && lng >= Math.min(previousLng, currentLng) && lng <= Math.max(previousLng, currentLng) && lat >= Math.min(previousLat, currentLat) && lat <= Math.max(previousLat, currentLat)) return 0;
+          if ((previousLat > lat) !== (currentLat > lat) && lng < previousLng + ((lat - previousLat) * (currentLng - previousLng) / (currentLat - previousLat))) inside = !inside;
+        }
+        return inside ? 1 : -1;
+      }
+
+      function indexReportLocationAreas(geojson) {
+        return (geojson.features || []).flatMap((feature) => {
+          const name = feature?.properties?.name;
+          const geometry = feature?.geometry;
+          if (!name || !['Polygon', 'MultiPolygon'].includes(geometry?.type)) return [];
+          const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+          return [{
+            name,
+            polygons: polygons.map((rings) => {
+              const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+              (rings[0] || []).forEach(([lng, lat]) => {
+                bounds[0] = Math.min(bounds[0], lng);
+                bounds[1] = Math.min(bounds[1], lat);
+                bounds[2] = Math.max(bounds[2], lng);
+                bounds[3] = Math.max(bounds[3], lat);
+              });
+              return { bounds, rings };
+            })
+          }];
+        });
+      }
+
+      function lookupReportLocationBarangay(lat, lng) {
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+        const matches = reportLocationMap.areas.filter((area) => area.polygons.some(({ bounds, rings }) => {
+          if (lng < bounds[0] || lat < bounds[1] || lng > bounds[2] || lat > bounds[3]) return false;
+          if (ringContains(lng, lat, rings[0]) < 0) return false;
+          return rings.slice(1).every((hole) => ringContains(lng, lat, hole) <= 0);
+        }));
+        // Shared edges are intentionally left to manual choice instead of guessing.
+        return matches.length === 1 ? matches[0].name : null;
+      }
+
+      function clearReportLocationBoundaryHighlight() {
+        if (!reportLocationMap.selectedBoundaryLayer || !reportLocationMap.boundaries) return;
+        reportLocationMap.boundaries.resetStyle(reportLocationMap.selectedBoundaryLayer);
+        reportLocationMap.selectedBoundaryLayer = null;
+      }
+
+      function highlightReportLocationBarangay(name) {
+        const layer = reportLocationMap.boundaryLayers.get(name);
+        if (!layer) return;
+        if (reportLocationMap.selectedBoundaryLayer && reportLocationMap.selectedBoundaryLayer !== layer) {
+          clearReportLocationBoundaryHighlight();
+        }
+        layer.setStyle({ color: '#effff7', weight: 2.4, opacity: 1, fillColor: '#8bd9c6', fillOpacity: 0.18 });
+        reportLocationMap.selectedBoundaryLayer = layer;
+      }
+
+      function renderPinView() {
+        const latLng = reportPinLatLng();
+        const hasPin = Boolean(latLng);
         const clear = $('#clearPinBtn');
         if (clear) clear.hidden = !hasPin;
-        const status = $('#pinStatus');
-        if (status) {
-          status.className = 'pin-status';
-          let key = 'report.pinNone';
-          let vars = {};
-          if (report.pinNotice) {
-            key = report.pinNotice.key;
-            vars = report.pinNotice.vars || {};
-            if (report.pinNotice.type === 'error') status.classList.add('is-error');
-            if (report.pinNotice.type === 'success') status.classList.add('is-success');
-          } else if (hasPin) {
-            key = 'report.pinManual';
+        const map = reportLocationMap.instance;
+        if (!map || !window.L) return;
+        if (hasPin) {
+          if (reportLocationMap.marker) reportLocationMap.marker.setLatLng(latLng);
+          else {
+            reportLocationMap.marker = window.L.circleMarker(latLng, {
+              radius: 8,
+              color: '#ffffff',
+              weight: 3,
+              fillColor: '#5fbfa8',
+              fillOpacity: 1,
+              interactive: false,
+              className: 'report-location-map-pin'
+            }).addTo(map);
           }
-          status.innerHTML = `${icon(state.report.pinNotice?.type === 'error' ? 'alert' : 'info')}<span>${escapeHTML(t(key, vars))}</span>`;
-        }
-        const gps = $('#gpsBtn');
-        if (gps) {
-          const busy = gps.getAttribute('aria-busy') === 'true';
-          gps.disabled = busy;
-          const label = $('span', gps);
-          if (label) label.textContent = busy ? t('report.gpsBusy') : t('report.gps');
+        } else if (reportLocationMap.marker) {
+          map.removeLayer(reportLocationMap.marker);
+          reportLocationMap.marker = null;
         }
       }
 
-      function placeReportPinFromEvent(event) {
-        const target = $('#reportPinMap');
-        if (!target) return;
-        const rect = target.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = Math.min(96, Math.max(4, ((event.clientX - rect.left) / rect.width) * 100));
-        const y = Math.min(92, Math.max(8, ((event.clientY - rect.top) / rect.height) * 100));
-        state.report.x = Math.round(x * 10) / 10;
-        state.report.y = Math.round(y * 10) / 10;
+      function selectReportLocationBarangay(latLng) {
+        const detected = lookupReportLocationBarangay(latLng?.lat, latLng?.lng);
+        if (!detected) return null;
+        reportBarangays.add(detected);
+        state.report.barangay = detected;
+        populateBarangayOptions();
+        const select = $('#barangaySelect');
+        if (select) select.value = detected;
+        clearFieldError('barangaySelect', 'barangayError');
+        highlightReportLocationBarangay(detected);
+        saveDraft();
+        return detected;
+      }
+
+      function placeReportLocationPin(latLng) {
+        if (!latLng || !Number.isFinite(latLng.lat) || !Number.isFinite(latLng.lng)) return;
+        storeReportPinLatLng(latLng);
         state.report.accuracy = null;
         state.report.pinNotice = null;
+        const detected = selectReportLocationBarangay(latLng);
         saveDraft();
-        renderPinView({ notebook: true });
+        renderPinView();
+        setReportLocationStatus(detected ? 'pinMatched' : 'pinPlaced', detected || '');
+        announce(detected
+          ? (isFilipino() ? `${detected} ang napiling barangay.` : `${detected} selected as the barangay.`)
+          : (isFilipino() ? 'Nailagay ang tinatayang pin.' : 'Approximate pin placed.'));
       }
 
       function clearReportPin() {
         state.report.x = null;
         state.report.y = null;
+        state.report.pinLat = null;
+        state.report.pinLng = null;
         state.report.accuracy = null;
         state.report.pinNotice = null;
         saveDraft();
         renderPinView();
-        announce(t('report.pinNone'));
+        setReportLocationStatus('pinCleared');
+        announce(reportLocationMapMessage('pinCleared'));
       }
 
-      function requestReportLocation() {
-        const button = $('#gpsBtn');
-        if (!navigator.geolocation) {
-          setPinNotice('report.pinNoGeo', {}, 'error');
-          announce(t('report.pinNoGeo'));
+      function focusReportLocationBarangay(barangay) {
+        if (!barangay) {
+          clearReportLocationBoundaryHighlight();
           return;
         }
-        if (button) button.setAttribute('aria-busy', 'true');
-        setPinNotice('report.pinWorking');
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            if (button) button.setAttribute('aria-busy', 'false');
-            const accuracy = Math.max(1, Math.round(position.coords.accuracy || 0));
-            const west = 118.45; const east = 118.85; const south = 9.55; const north = 9.95;
-            const rawX = ((position.coords.longitude - west) / (east - west)) * 100;
-            const rawY = ((north - position.coords.latitude) / (north - south)) * 100;
-            if (rawX < 0 || rawX > 100 || rawY < 0 || rawY > 100) {
-              setPinNotice('report.pinGpsOutside', {}, 'error');
-              renderPinView();
-              return;
-            }
-            const x = Math.min(96, Math.max(4, rawX));
-            const y = Math.min(92, Math.max(8, rawY));
-            state.report.x = Math.round(x * 10) / 10;
-            state.report.y = Math.round(y * 10) / 10;
-            state.report.accuracy = accuracy;
-            state.report.pinNotice = { key: 'report.pinGps', vars: { accuracy }, type: 'success' };
-            saveDraft();
-            renderPinView({ notebook: true });
-            announce(t('report.pinGps', { accuracy }));
-          },
-          (error) => {
-            if (button) button.setAttribute('aria-busy', 'false');
-            const key = error.code === 1 ? 'report.pinDenied' : 'report.pinError';
-            setPinNotice(key, {}, 'error');
-            renderPinView();
-            announce(t(key));
-          },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-        );
+        highlightReportLocationBarangay(barangay);
+        const center = reportLocationMap.centers.get(normalizeBarangayName(barangay));
+        if (!center || !reportLocationMap.instance) return;
+        reportLocationMap.instance.setView(center, Math.max(12, reportLocationMap.instance.getZoom()), { animate: false });
+        setReportLocationStatus('barangay', barangay);
+      }
+
+      function initReportLocationMap() {
+        const container = $('#reportLocationMap');
+        if (!container || reportLocationMap.instance) {
+          if (reportLocationMap.instance) window.requestAnimationFrame(() => reportLocationMap.instance?.invalidateSize());
+          return;
+        }
+        if (!window.L) {
+          setReportLocationStatus('unavailable');
+          return;
+        }
+        try {
+          const map = window.L.map(container, {
+            zoomControl: false,
+            attributionControl: false,
+            minZoom: 10,
+            maxZoom: 18,
+            maxBounds: MAP_CONFIG.bounds,
+            maxBoundsViscosity: 0.75,
+            keyboard: true,
+            scrollWheelZoom: true
+          }).setView(MAP_CONFIG.center, 12);
+          reportLocationMap.instance = map;
+          container.classList.add('is-local-boundary-base');
+          window.L.control.zoom({ position: 'topright' }).addTo(map);
+          setReportLocationStatus('loading');
+          fetch(MAP_CONFIG.barangays, { cache: 'force-cache' })
+            .then((response) => {
+              if (!response.ok) throw new Error(`Boundary response ${response.status}`);
+              return response.json();
+            })
+            .then((geojson) => {
+              reportLocationMap.boundaries = window.L.geoJSON(geojson, {
+                style: { color: '#35746a', weight: 1.15, opacity: 0.88, fillColor: '#57a69a', fillOpacity: 0.10 },
+                onEachFeature: (feature, layer) => {
+                  const name = feature?.properties?.name;
+                  if (!name) return;
+                  reportLocationMap.boundaryLayers.set(name, layer);
+                  layer.bindTooltip(name, { sticky: true, direction: 'top', className: 'report-location-boundary-tooltip' });
+                  layer.on('click', (event) => {
+                    if (event.originalEvent) window.L.DomEvent.stopPropagation(event.originalEvent);
+                    placeReportLocationPin(event.latlng);
+                  });
+                }
+              }).addTo(map);
+              reportLocationMap.areas = indexReportLocationAreas(geojson);
+              reportLocationMap.areas.forEach((area) => {
+                reportBarangays.add(area.name);
+                const feature = (geojson.features || []).find((item) => item?.properties?.name === area.name);
+                const bounds = feature ? window.L.geoJSON(feature).getBounds() : null;
+                if (bounds?.isValid()) reportLocationMap.centers.set(normalizeBarangayName(area.name), bounds.getCenter());
+              });
+              populateBarangayOptions();
+              const pin = reportPinLatLng();
+              if (pin) {
+                const detected = selectReportLocationBarangay(pin);
+                renderPinView();
+                setReportLocationStatus(detected ? 'pinMatched' : 'pinPlaced', detected || '');
+              } else if (state.report.barangay) {
+                focusReportLocationBarangay(state.report.barangay);
+              } else {
+                setReportLocationStatus('ready');
+              }
+            })
+            .catch(() => setReportLocationStatus('unavailable'));
+          map.on('click', (event) => placeReportLocationPin(event.latlng));
+          window.requestAnimationFrame(() => map.invalidateSize());
+        } catch (_) {
+          setReportLocationStatus('unavailable');
+        }
       }
 
       function renderPhotoPreview() {
@@ -5179,7 +5418,7 @@
         const setText = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = value; };
         setText('reviewBarangay', report.barangay || t('report.reviewNone'));
         setText('reviewDepth', depth ? `${depthLabel(report.depth)} · ${formatMeters(depth.cm)}` : t('report.reviewNone'));
-        setText('reviewPin', Number.isFinite(report.x) && Number.isFinite(report.y) ? (isFilipino() ? 'Tinatayang pin na inilagay; hindi street address.' : 'Approximate pin placed; not a street address.') : t('report.reviewNone'));
+        setText('reviewPin', hasReportLocationPin(report) ? (isFilipino() ? 'Tinatayang pin na inilagay; hindi street address.' : 'Approximate pin placed; not a street address.') : t('report.reviewNone'));
         setText('reviewLandmark', report.landmark || t('report.reviewNone'));
         setText('reviewNotes', report.notes || t('report.reviewNone'));
         setText('reviewPhoto', report.photo ? t('report.reviewPhoto', { name: report.photo.name }) : t('report.reviewNone'));
@@ -5211,6 +5450,8 @@
           landmark: report.landmark.slice(0, 100),
           x: report.x,
           y: report.y,
+          pinLat: report.pinLat,
+          pinLng: report.pinLng,
           hasPhoto: false,
           source: 'local',
           status: 'pending',
@@ -5240,6 +5481,8 @@
         report.depth = '';
         report.x = null;
         report.y = null;
+        report.pinLat = null;
+        report.pinLng = null;
         report.accuracy = null;
         report.landmark = '';
         report.notes = '';
@@ -5253,6 +5496,8 @@
         const form = $('#reportForm');
         if (form) form.reset();
         syncReportInputs();
+        clearReportLocationBoundaryHighlight();
+        if (reportLocationMap.instance) setReportLocationStatus('ready');
         setStep(1);
         renderReview();
       }
@@ -5725,6 +5970,10 @@
         if (next === 'map' && realMap.instance) {
           window.setTimeout(() => realMap.instance?.invalidateSize(), 0);
         }
+        if (next === 'report') {
+          initReportLocationMap();
+          window.setTimeout(() => reportLocationMap.instance?.invalidateSize(), 0);
+        }
         if (animateView) notebookViewMotion(next);
         if (options.focus !== false) {
           const heading = $(`[data-view="${next}"] h1`);
@@ -5899,6 +6148,7 @@
         $('#barangaySelect')?.addEventListener('change', (event) => {
           state.report.barangay = event.target.value;
           clearFieldError('barangaySelect', 'barangayError');
+          focusReportLocationBarangay(state.report.barangay);
           saveDraft();
         });
         $('#landmarkInput')?.addEventListener('input', (event) => {
@@ -5918,35 +6168,15 @@
           hideErrorSummary();
           saveDraft();
         }));
-        $('#reportPinMap')?.addEventListener('click', (event) => {
-          if (event.target.closest('#gpsBtn, #clearPinBtn')) return;
-          placeReportPinFromEvent(event);
+        $('#placeReportPinButton')?.addEventListener('click', () => {
+          if (reportLocationMap.instance) placeReportLocationPin(reportLocationMap.instance.getCenter());
         });
-        $('#reportPinMap')?.addEventListener('keydown', (event) => {
-          const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-          if (!keys.includes(event.key)) {
-            if ((event.key === 'Enter' || event.key === ' ') && state.report.x === null) {
-              event.preventDefault();
-              state.report.x = 50; state.report.y = 50;
-              state.report.pinNotice = { key: 'report.pinManual', type: 'success' };
-              saveDraft(); renderPinView({ notebook: true });
-            }
-            return;
-          }
-          event.preventDefault();
-          const step = event.shiftKey ? 10 : 4;
-          if (state.report.x === null || state.report.y === null) { state.report.x = 50; state.report.y = 50; }
-          if (event.key === 'ArrowLeft') state.report.x = Math.max(4, state.report.x - step);
-          if (event.key === 'ArrowRight') state.report.x = Math.min(96, state.report.x + step);
-          if (event.key === 'ArrowUp') state.report.y = Math.max(8, state.report.y - step);
-          if (event.key === 'ArrowDown') state.report.y = Math.min(92, state.report.y + step);
-          state.report.pinNotice = { key: 'report.pinManual', type: 'info' };
-          saveDraft();
-          renderPinView({ notebook: true });
-          announce(isFilipino() ? 'Inilipat ang tinatayang pin.' : 'Approximate pin moved.');
-        });
-        $('#gpsBtn')?.addEventListener('click', requestReportLocation);
         $('#clearPinBtn')?.addEventListener('click', clearReportPin);
+        $('#resetReportMapBtn')?.addEventListener('click', () => {
+          if (!reportLocationMap.instance) return;
+          reportLocationMap.instance.setView(MAP_CONFIG.center, 12, { animate: false });
+          setReportLocationStatus('reset');
+        });
         $('#photoInput')?.addEventListener('change', (event) => handlePhoto(event.target.files?.[0]));
         $('#removePhoto')?.addEventListener('click', removePhoto);
         $('#toStep2')?.addEventListener('click', () => { if (validateStep1()) setStep(2); });
