@@ -8,3 +8,11 @@ coverage/
 *.zip
 publish/
 supabase/.temp/
+
+# Android Studio / Gradle build artefacts
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
