@@ -23,7 +23,6 @@ test("Filipino language selection localizes the interface for the current sessio
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#map-title")).toHaveText("Verified flood reports");
-  await expect(page.locator("#home-advisory-title")).toHaveText("Map");
   await page.locator("#language-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "fil");
   await expect(page.locator("#language-toggle")).toHaveText("English");

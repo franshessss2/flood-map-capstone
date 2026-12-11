@@ -20,7 +20,7 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
-  await expect(page.locator("#map-list-empty")).toBeVisible();
+  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
   await expect(page.locator("#portal-status")).toContainText("Community flood reporting system");
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
