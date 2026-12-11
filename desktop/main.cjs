@@ -1,7 +1,7 @@
 const { app, BrowserWindow, protocol, session, shell } = require("electron");
 const { readFile } = require("node:fs/promises");
 const { existsSync } = require("node:fs");
-const { extname, resolve, sep } = require("node:path");
+const { extname, join, resolve, sep } = require("node:path");
 
 const APP_SCHEME = "ppfm";
 const APP_HOST = "app";
@@ -93,6 +93,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 680,
     title: "PPFM Map First — Practice only",
+    icon: join(app.getAppPath(), "app", "icons", "icon-512.png"),
     autoHideMenuBar: true,
     backgroundColor: "#f5f3ec",
     webPreferences: {

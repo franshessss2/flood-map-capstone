@@ -53,6 +53,11 @@ jobs:
         run: |
           test -s dist/PPFM-Map-First-Android-debug.apk
           unzip -t dist/PPFM-Map-First-Android-debug.apk >/dev/null
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          test -f app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' app/src/main/AndroidManifest.xml
       - name: Publish Android prerelease from this delivery branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/arena/80bd4d9e-flood-map-capstone'
         working-directory: android

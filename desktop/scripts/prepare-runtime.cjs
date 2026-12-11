@@ -10,6 +10,7 @@ const entries = [
   [join(repositoryRoot, "prototypes", "deepseek-ui-concept.html"), join(runtimeRoot, "prototypes", "deepseek-ui-concept.html")],
   [join(repositoryRoot, "data", "puerto-princesa-barangays.geojson"), join(runtimeRoot, "data", "puerto-princesa-barangays.geojson")],
   [join(repositoryRoot, "data", "BOUNDARIES.md"), join(runtimeRoot, "data", "BOUNDARIES.md")],
+  [join(repositoryRoot, "icons", "icon-512.png"), join(runtimeRoot, "icons", "icon-512.png")],
   [join(repositoryRoot, "vendor", "leaflet"), join(runtimeRoot, "vendor", "leaflet")]
 ];
 

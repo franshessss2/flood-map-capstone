@@ -4508,6 +4508,9 @@
               });
               realMap.boundaries = window.L.geoJSON(geojson, {
                 interactive: false,
+                // Keep the canonical GeoJSON for centers and report matching while reducing
+                // display work on broad city-level views, especially in the desktop shell.
+                smoothFactor: 2.1,
                 style: { color: '#35746a', weight: 1.15, opacity: 0.84, fillColor: '#57a69a', fillOpacity: 0.10 }
               });
               setBoundaryVisibility(realMap.boundaryVisible);
@@ -5255,6 +5258,9 @@
             })
             .then((geojson) => {
               reportLocationMap.boundaries = window.L.geoJSON(geojson, {
+                // Path simplification improves laptop and lower-power browser rendering without
+                // changing the canonical geometry used by the local point-in-polygon matcher.
+                smoothFactor: 1.7,
                 style: { color: '#35746a', weight: 1.15, opacity: 0.88, fillColor: '#57a69a', fillOpacity: 0.10 },
                 onEachFeature: (feature, layer) => {
                   const name = feature?.properties?.name;

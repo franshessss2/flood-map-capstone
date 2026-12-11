@@ -7,6 +7,7 @@ const requiredFiles = [
   "prototypes/deepseek-ui-concept.html",
   "data/puerto-princesa-barangays.geojson",
   "data/BOUNDARIES.md",
+  "icons/icon-512.png",
   "vendor/leaflet/leaflet.css",
   "vendor/leaflet/leaflet.js",
   "vendor/leaflet/images/marker-icon.png"
@@ -21,6 +22,8 @@ try {
   expect(packageJson.build?.appId === "com.ppfm.practice.desktop", "Desktop package must use the practice-only app ID.");
   expect(packageJson.build?.win?.target?.[0]?.target === "portable", "Windows build must produce a portable executable.");
   expect(packageJson.build?.win?.target?.[0]?.arch?.includes("x64"), "Windows build must target x64.");
+  expect(packageJson.build?.win?.icon === "build/icon.ico", "Windows package must use the shared PPFM flood-pin icon.");
+  expect(existsSync(join(desktopRoot, "build", "icon.ico")), "Windows package icon is missing.");
 
   for (const file of requiredFiles) {
     expect(existsSync(join(runtimeRoot, file)), `Missing packaged runtime file: ${file}`);
@@ -35,6 +38,7 @@ try {
   expect(main.includes("contextIsolation: true"), "Desktop window must isolate its renderer context.");
   expect(main.includes("setPermissionRequestHandler"), "Desktop app must explicitly deny browser permissions.");
   expect(main.includes("protocol.handle"), "Desktop app must serve its local application protocol.");
+  expect(main.includes("\"icons\", \"icon-512.png\""), "Desktop window must use the shared PPFM flood-pin icon.");
 
   process.stdout.write(`Desktop runtime verification passed (${requiredFiles.length} required files).\n`);
 } catch (error) {

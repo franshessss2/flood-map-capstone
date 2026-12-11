@@ -11,6 +11,9 @@ live hazard feed, rescue request, routing claim, street-address lookup, or serve
   `data/puerto-princesa-barangays.geojson` file.
 - Optional approximate pin placement; a unique polygon match fills the barangay field.
 - Manual barangay selection highlights the actual selected polygon, not its screen bounds.
+- Full-resolution boundary rings stay available for local barangay matching while precomputed,
+  lighter render rings keep the interactive overview responsive on phones.
+- The installed adaptive launcher icon uses the same PPFM teal/orange flood-pin identity as the site and Windows app.
 - Adult body-and-water references for ankle, knee, waist, and chest depth choices.
 - Local-only practice save using the device's private `SharedPreferences` storage.
 - Clear practice boundary and 911 emergency wording.

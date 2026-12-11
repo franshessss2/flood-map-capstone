@@ -52,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,25 +157,33 @@ private enum class FloodDepth(
     fun label(language: AppLanguage) = if (language == AppLanguage.Filipino) filipino else english
 }
 
+private const val OverviewPointDelta = 0.00035
+private const val SelectedPointDelta = 0.000075
+
+@Immutable
 private data class GeoPoint(val latitude: Double, val longitude: Double)
 
+/**
+ * Keeps the canonical rings for local matching and separate light render rings for the canvas.
+ * The full rings are never used for drawing every frame, which keeps entry-level phones responsive.
+ */
+@Immutable
 private data class PolygonBoundary(
     val outer: List<GeoPoint>,
-    val holes: List<List<GeoPoint>>
+    val holes: List<List<GeoPoint>>,
+    val overviewOuter: List<GeoPoint> = decimateRing(outer, OverviewPointDelta),
+    val overviewHoles: List<List<GeoPoint>> = holes.map { decimateRing(it, OverviewPointDelta) },
+    val selectedOuter: List<GeoPoint> = decimateRing(outer, SelectedPointDelta),
+    val selectedHoles: List<List<GeoPoint>> = holes.map { decimateRing(it, SelectedPointDelta) }
 )
 
+@Immutable
 private data class BarangayBoundary(
     val name: String,
-    val polygons: List<PolygonBoundary>
+    val polygons: List<PolygonBoundary>,
+    val mapCentre: GeoPoint?
 ) {
-    fun centre(): GeoPoint? {
-        val points = polygons.flatMap { it.outer }
-        if (points.isEmpty()) return null
-        return GeoPoint(
-            latitude = points.map { it.latitude }.average(),
-            longitude = points.map { it.longitude }.average()
-        )
-    }
+    fun centre(): GeoPoint? = mapCentre
 
     fun locate(point: GeoPoint): PointLocation {
         for (polygon in polygons) {
@@ -200,6 +209,13 @@ private data class BarangayBoundary(
 
 private enum class PointLocation { Inside, Boundary, Outside }
 
+@Immutable
+private data class BoundaryCollection(
+    val items: List<BarangayBoundary> = emptyList(),
+    val names: List<String> = emptyList()
+)
+
+@Immutable
 private data class ReportDraft(
     val barangay: String = "",
     val depth: FloodDepth? = null,
@@ -228,7 +244,7 @@ private object BoundaryRepository {
                     else -> emptyList()
                 }
                 val polygons = polygonArrays.mapNotNull(::parsePolygon)
-                if (polygons.isNotEmpty()) add(BarangayBoundary(name, polygons))
+                if (polygons.isNotEmpty()) add(BarangayBoundary(name, polygons, boundaryCentre(polygons)))
             }
         }.sortedBy { it.name }
     }
@@ -252,6 +268,46 @@ private object BoundaryRepository {
             add(GeoPoint(latitude = coordinate.getDouble(1), longitude = coordinate.getDouble(0)))
         }
     }
+}
+
+private fun boundaryCentre(polygons: List<PolygonBoundary>): GeoPoint? {
+    var latitudeTotal = 0.0
+    var longitudeTotal = 0.0
+    var count = 0
+    polygons.forEach { polygon ->
+        polygon.outer.forEach { point ->
+            latitudeTotal += point.latitude
+            longitudeTotal += point.longitude
+            count += 1
+        }
+    }
+    return if (count == 0) null else GeoPoint(latitudeTotal / count, longitudeTotal / count)
+}
+
+/**
+ * A distance-based render decimator. It runs once on Dispatchers.IO while the canonical
+ * GeoJSON is parsed; hit-testing continues to use the untouched source rings above.
+ */
+private fun decimateRing(ring: List<GeoPoint>, minimumDelta: Double): List<GeoPoint> {
+    if (ring.size <= 4) return ring
+    val closed = ring.first() == ring.last()
+    val source = if (closed) ring.dropLast(1) else ring
+    if (source.size <= 3) return ring
+    val minimumSquared = minimumDelta * minimumDelta
+    val rendered = ArrayList<GeoPoint>(source.size.coerceAtMost(2_048))
+    var last = source.first()
+    rendered += last
+    for (point in source.drop(1)) {
+        val latitudeDelta = point.latitude - last.latitude
+        val longitudeDelta = point.longitude - last.longitude
+        if ((latitudeDelta * latitudeDelta) + (longitudeDelta * longitudeDelta) >= minimumSquared) {
+            rendered += point
+            last = point
+        }
+    }
+    if (rendered.size < 3) return ring
+    if (closed) rendered += rendered.first()
+    return rendered
 }
 
 private fun locateInRing(point: GeoPoint, ring: List<GeoPoint>): PointLocation {
@@ -296,6 +352,7 @@ private const val CityNorth = 10.32
 private const val CityWest = 118.40
 private const val CityEast = 119.17
 
+@Immutable
 private data class MapViewport(val centre: GeoPoint = CityCentre, val zoom: Float = 1f) {
     private fun spans(size: Size): Pair<Double, Double> {
         val aspect = (size.width / max(1f, size.height)).toDouble()
@@ -329,7 +386,7 @@ private data class MapViewport(val centre: GeoPoint = CityCentre, val zoom: Floa
 private fun MapFirstReportApp() {
     val context = LocalContext.current
     var language by remember { mutableStateOf(AppLanguage.English) }
-    var boundaries by remember { mutableStateOf<List<BarangayBoundary>>(emptyList()) }
+    var boundaryCollection by remember { mutableStateOf(BoundaryCollection()) }
     var boundaryError by remember { mutableStateOf<String?>(null) }
     var draft by remember { mutableStateOf(ReportDraft()) }
     var step by remember { mutableStateOf(ReportStep.Location) }
@@ -339,7 +396,7 @@ private fun MapFirstReportApp() {
     LaunchedEffect(Unit) {
         runCatching { BoundaryRepository.load(context) }
             .onSuccess {
-                boundaries = it
+                boundaryCollection = BoundaryCollection(items = it, names = it.map(BarangayBoundary::name))
                 status = text(
                     language,
                     "Local barangay boundaries are ready. Tap a broad area to place an optional approximate pin.",
@@ -356,7 +413,7 @@ private fun MapFirstReportApp() {
     }
 
     fun placePin(point: GeoPoint) {
-        val match = uniqueBoundaryAt(point, boundaries)
+        val match = uniqueBoundaryAt(point, boundaryCollection.items)
         draft = draft.copy(pin = point, barangay = match?.name ?: draft.barangay)
         status = if (match != null) {
             text(
@@ -415,7 +472,7 @@ private fun MapFirstReportApp() {
                     MapPanel(
                         modifier = modifier,
                         language = language,
-                        boundaries = boundaries,
+                        boundaryCollection = boundaryCollection,
                         selectedBarangay = draft.barangay,
                         pin = draft.pin,
                         status = status,
@@ -432,7 +489,7 @@ private fun MapFirstReportApp() {
                         language = language,
                         step = step,
                         draft = draft,
-                        barangays = boundaries.map { it.name },
+                        barangays = boundaryCollection.names,
                         savedReceipt = savedReceipt,
                         onBarangayChange = { name ->
                             draft = draft.copy(barangay = name)
@@ -527,13 +584,14 @@ private fun ErrorBoundaryCard(message: String) {
 private fun MapPanel(
     modifier: Modifier,
     language: AppLanguage,
-    boundaries: List<BarangayBoundary>,
+    boundaryCollection: BoundaryCollection,
     selectedBarangay: String,
     pin: GeoPoint?,
     status: String,
     onPlacePin: (GeoPoint) -> Unit,
     onClearPin: () -> Unit
 ) {
+    val boundaries = boundaryCollection.items
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = ForestRaised)) {
         Column {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -558,7 +616,7 @@ private fun MapPanel(
                 )
             }
             LocalBoundaryMap(
-                boundaries = boundaries,
+                boundaryCollection = boundaryCollection,
                 selectedBarangay = selectedBarangay,
                 pin = pin,
                 onPlacePin = onPlacePin
@@ -605,13 +663,14 @@ private fun MapPanel(
 
 @Composable
 private fun LocalBoundaryMap(
-    boundaries: List<BarangayBoundary>,
+    boundaryCollection: BoundaryCollection,
     selectedBarangay: String,
     pin: GeoPoint?,
     onPlacePin: (GeoPoint) -> Unit
 ) {
+    val boundaries = boundaryCollection.items
     var viewport by remember { mutableStateOf(MapViewport()) }
-    LaunchedEffect(selectedBarangay, boundaries) {
+    LaunchedEffect(selectedBarangay, boundaryCollection) {
         boundaries.firstOrNull { it.name == selectedBarangay }?.centre()?.let { centre ->
             viewport = viewport.copy(centre = centre, zoom = max(viewport.zoom, 2.2f))
         }
@@ -626,7 +685,7 @@ private fun LocalBoundaryMap(
             BoundaryCanvas(
                 modifier = Modifier.fillMaxSize(),
                 viewport = viewport,
-                boundaries = boundaries,
+                boundaryCollection = boundaryCollection,
                 selectedBarangay = selectedBarangay,
                 pin = pin,
                 onPlacePin = onPlacePin
@@ -674,11 +733,12 @@ private fun MapControl(label: String, onClick: () -> Unit) {
 private fun BoundaryCanvas(
     modifier: Modifier,
     viewport: MapViewport,
-    boundaries: List<BarangayBoundary>,
+    boundaryCollection: BoundaryCollection,
     selectedBarangay: String,
     pin: GeoPoint?,
     onPlacePin: (GeoPoint) -> Unit
 ) {
+    val boundaries = boundaryCollection.items
     Canvas(
         modifier = modifier
             .semantics {
@@ -724,10 +784,13 @@ private fun DrawScope.drawMapGrid() {
 
 private fun DrawScope.drawBarangay(boundary: BarangayBoundary, selected: Boolean, viewport: MapViewport) {
     boundary.polygons.forEach { polygon ->
+        // Draw less dense geometry for the overview, then a sharper sourced boundary for selection.
+        val outer = if (selected) polygon.selectedOuter else polygon.overviewOuter
+        val holes = if (selected) polygon.selectedHoles else polygon.overviewHoles
         val path = Path().apply {
             fillType = PathFillType.EvenOdd
-            addMapRing(polygon.outer, viewport, size)
-            polygon.holes.forEach { hole -> addMapRing(hole, viewport, size) }
+            addMapRing(outer, viewport, size)
+            holes.forEach { hole -> addMapRing(hole, viewport, size) }
         }
         drawPath(path, color = if (selected) Color(0x4A8BD9C6) else MapFill)
         drawPath(

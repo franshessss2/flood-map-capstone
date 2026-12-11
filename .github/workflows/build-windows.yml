@@ -12,6 +12,7 @@ on:
     paths:
       - "desktop/**"
       - "prototypes/deepseek-ui-concept.html"
+      - "icons/icon-512.png"
       - "data/puerto-princesa-barangays.geojson"
       - "data/BOUNDARIES.md"
       - "vendor/leaflet/**"
@@ -20,6 +21,7 @@ on:
     paths:
       - "desktop/**"
       - "prototypes/deepseek-ui-concept.html"
+      - "icons/icon-512.png"
       - "data/puerto-princesa-barangays.geojson"
       - "data/BOUNDARIES.md"
       - "vendor/leaflet/**"
