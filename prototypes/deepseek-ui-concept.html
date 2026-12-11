@@ -22,7 +22,10 @@
 .walkthrough-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:440px;margin:22px 0 0;animation:fade-up .55s .42s both}
 .walkthrough-steps span{display:grid;gap:4px;padding:9px 8px;border:1px solid #a4c3c024;border-radius:8px;background:#0d211aa6;color:#9ebcaf;font:8px/1.25 var(--mono)}
 .walkthrough-steps b{color:var(--amber);font-weight:700;letter-spacing:.08em}.walkthrough-steps em{color:#d6e4dc;font-style:normal;font-size:9px}.step-note{display:flex;align-items:center;gap:7px;margin:18px 0 0;color:#8ba898;font:8px/1.5 var(--mono);letter-spacing:.04em;animation:fade-up .55s .45s both}.step-note i{width:5px;height:5px;border-radius:50%;background:var(--amber)}
-@media(max-width:720px){.page{transform:translateY(16px) scale(.99)}.page.leaving{transform:translateY(-13px) scale(.99)}.walkthrough-steps{max-width:390px;margin:14px auto 0}.walkthrough-steps span{padding:7px 5px;font-size:7px}.walkthrough-steps em{font-size:8px}.step-note{justify-content:center;margin-top:11px;font-size:7px}}
+/* Keep the map illustration label legible instead of letting it sit over the map drawing. */
+.ppfm-map .map-caption{display:grid;gap:4px;left:18px;bottom:18px;width:min(82%,15.5rem);padding:10px 12px;border:1px solid #9aebce38;border-radius:10px;background:rgba(4,29,22,.88);box-shadow:0 10px 24px rgba(0,0,0,.22);backdrop-filter:blur(8px)}
+.ppfm-map .map-caption strong{display:block;color:#ffbe9e;font-size:1.25rem;line-height:1;letter-spacing:-.03em}.ppfm-map .map-caption span{display:block;color:#d3e7de;font-size:.62rem;line-height:1.45}.ppfm-map .map-caption small{margin-top:2px;color:#91aea1;font-size:.52rem;line-height:1.35}.ppfm-map .compass{padding:5px 7px;border:1px solid #9aebce24;border-radius:6px;background:rgba(4,29,22,.58)}
+@media(max-width:720px){.page{transform:translateY(16px) scale(.99)}.page.leaving{transform:translateY(-13px) scale(.99)}.walkthrough-steps{max-width:390px;margin:14px auto 0}.walkthrough-steps span{padding:7px 5px;font-size:7px}.walkthrough-steps em{font-size:8px}.step-note{justify-content:center;margin-top:11px;font-size:7px}.ppfm-map .map-caption{left:12px;bottom:12px;width:min(84%,14rem);padding:8px 9px}.ppfm-map .map-caption strong{font-size:1rem}.ppfm-map .map-caption span{font-size:.56rem}.ppfm-map .map-caption small{font-size:.48rem}}
 @media(prefers-reduced-motion:reduce){.page,.page.active,.page.leaving{transition:none;transform:none}}
 
 </style>
@@ -55,7 +58,7 @@
                 <g class="pin"><circle class="halo" cx="350" cy="234" r="19"/><circle cx="350" cy="234" r="5"/></g>
                 <g class="pin"><circle class="halo" cx="227" cy="287" r="19"/><circle cx="227" cy="287" r="5"/></g>
               </svg>
-              <div class="map-caption"><strong>Shared</strong><span>Reviewer-published flood observations<br><small>Context for the map, not emergency dispatch</small></span></div>
+              <div class="map-caption"><strong>Shared map</strong><span>Reviewer-published observations<small>Context for the map, not emergency dispatch</small></span></div>
               <span class="compass">PPFM / LOCAL</span>
             </div>
             <div class="panel-foot">A public map begins with safe, contextual observations.</div>
