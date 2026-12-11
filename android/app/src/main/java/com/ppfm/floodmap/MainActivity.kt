@@ -47,7 +47,46 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startHostedPortal()
+        // Affected Android 16 builds on this device family terminate the host before
+        // WebView can report a renderer failure. Use the same approved HTTPS portal
+        // through the platform browser instead of creating an embedded renderer.
+        if (Build.VERSION.SDK_INT >= 36) showAndroid16BrowserFallback() else startHostedPortal()
+    }
+
+    private fun showAndroid16BrowserFallback() {
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        val padding = (24 * resources.displayMetrics.density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(padding, padding, padding, padding)
+            setBackgroundColor(Color.rgb(245, 247, 246))
+        }
+        val title = TextView(this).apply {
+            text = "Opening Puerto Princesa Flood Map"
+            setTextColor(Color.rgb(16, 43, 34))
+            textSize = 24f
+        }
+        val message = TextView(this).apply {
+            text = "This Android 16 device cannot safely start its embedded WebView. The same secure shared map will open in your browser instead."
+            setTextColor(Color.rgb(38, 73, 61))
+            textSize = 16f
+            setPadding(0, padding / 2, 0, padding)
+        }
+        val open = Button(this).apply {
+            text = "Open flood map"
+            setOnClickListener { openApprovedPortalInBrowser() }
+        }
+        content.addView(title)
+        content.addView(message)
+        content.addView(open)
+        setContentView(content)
+        content.post { openApprovedPortalInBrowser() }
+    }
+
+    private fun openApprovedPortalInBrowser() {
+        val portal = Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL)).addCategory(Intent.CATEGORY_BROWSABLE)
+        if (portal.resolveActivity(packageManager) != null) runCatching { startActivity(portal) }
     }
 
     /**

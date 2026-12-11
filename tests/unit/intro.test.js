@@ -52,9 +52,11 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
   assert.doesNotMatch(android, /restoreState|saveState/);
-  assert.match(androidBuild, /versionCode = 5/);
-  assert.match(androidBuild, /versionName = "1\.1\.1"/);
-  assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(androidBuild, /versionCode = 6/);
+  assert.match(androidBuild, /versionName = "1\.1\.2"/);
+  assert.doesNotMatch(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(android, /Build\.VERSION\.SDK_INT >= 36/);
+  assert.match(android, /Intent\(Intent\.ACTION_VIEW, Uri\.parse\(APP_URL\)\)/);
   assert.match(android, /applyWebViewInsets/);
   assert.match(android, /WindowInsetsCompat\.Type\.systemBars/);
   assert.match(android, /View\.OVER_SCROLL_NEVER/);

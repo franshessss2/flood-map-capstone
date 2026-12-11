@@ -11,6 +11,7 @@ The Android app is a thin, hardened WebView wrapper for the same shared PPFM HTT
 - Requires HTTPS and blocks cleartext content, file/content URL access, mixed content, webview embedding, and certificate errors.
 - Enables location only when a person uses the website's map-location control and Android grants the requested location permission to the approved PPFM origin.
 - Opens non-PPFM HTTPS, telephone, and email links through Android rather than allowing them to navigate the embedded app.
+- On Android 16, uses the device browser as a compatibility fallback for the exact approved walkthrough URL. This preserves the one shared service and avoids local data or an alternate backend.
 - Requires an internet connection. The website remains the source of truth.
 
 The wrapper deliberately does not add its own location database, account system, analytics SDK, background process, notifications, or native report persistence.
