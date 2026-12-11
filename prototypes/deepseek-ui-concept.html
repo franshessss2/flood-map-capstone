@@ -15,6 +15,16 @@
 /* PPFM adaptation of the supplied five-page reference. */
 :focus-visible{outline:3px solid var(--amber);outline-offset:4px}.skip-link{position:absolute;z-index:5;top:12px;left:5.2%;padding:10px 13px;border-radius:9px;background:var(--teal);color:#06251c;font:700 10px var(--mono);text-decoration:none;transform:translateY(-160%);transition:transform .18s ease}.skip-link:focus{transform:none}.brand-image{width:41px;height:41px;border:1px solid #ffad8452;border-radius:12px;box-shadow:0 10px 26px #0003}.prototype i{background:var(--amber)}.page{cursor:pointer}.page a,.page button{cursor:pointer}.ppfm-map .map-canvas{background:radial-gradient(circle at 65% 38%,#2a71614f,transparent 28%),#102c28}.ppfm-map .land{fill:#173b31}.ppfm-map .contour{stroke:#9aebce}.ppfm-map .route{stroke:#ffad8468}.ppfm-map .pin{fill:#ffad84}.ppfm-map .pin .halo{stroke:#ffad8480}.ppfm-map .pin text{fill:#e2f7ec}.ppfm-map .map-caption strong{color:#ffbe9e}.ppfm-map .map-caption{max-width:260px}.ppfm-map .map-caption strong{font-size:38px}.receipt[data-state="review"]{background:#ffad8417;border-color:#ffad8447}.receipt[data-state="shared"]{background:#9aebce17;border-color:#9aebce4d}.enter-map{display:inline-flex;align-items:center;gap:9px;margin:25px auto 0;padding:14px 17px;border:1px solid #9aebce85;border-radius:11px;background:#9aebce;color:#06251c;font:800 10px var(--mono);letter-spacing:.045em;text-decoration:none;box-shadow:0 14px 30px #0003;transition:transform .18s ease,box-shadow .18s ease}.enter-map:hover{transform:translateY(-2px);box-shadow:0 20px 38px #0004}.enter-map svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.page-enter-note{display:flex;align-items:center;gap:7px;margin-top:18px;color:#8ba898;font:8px var(--mono);letter-spacing:.06em}.page-enter-note i{width:5px;height:5px;border-radius:50%;background:var(--amber)}.progress i{position:relative;overflow:hidden}.progress i.current{background:#bed1b71b}.progress i.current:after{content:"";position:absolute;inset:0;background:var(--amber);transform:translateX(-101%);animation:chapter-progress var(--chapter-duration,6500ms) linear forwards}.progress i.complete{background:var(--amber)}.click-hint{position:absolute;z-index:2;right:7%;bottom:27px;color:#668073;font:8px var(--mono)}@keyframes chapter-progress{to{transform:translateX(0)}}@media(max-width:720px){.brand-image{width:34px;height:34px}.click-hint{display:none}.enter-map{margin-top:15px;padding:11px 12px;font-size:8px}.page-enter-note{justify-content:center;margin-top:12px}.ppfm-map .map-caption strong{font-size:28px}}@media(prefers-reduced-motion:reduce){.progress i.current:after{animation:none;transform:none}}
 
+/* Walkthrough refinement: stable full-page transitions and a clearer guided path. */
+.page{display:grid;position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(28px) scale(.985);transition:opacity .62s cubic-bezier(.2,0,0,1),transform .62s cubic-bezier(.2,0,0,1),visibility 0s linear .62s;animation:none}
+.page.active{z-index:2;opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:.04s,.04s,0s;animation:enter .55s cubic-bezier(.2,0,0,1) both}
+.page.leaving{z-index:3;opacity:0;visibility:visible;pointer-events:none;transform:translateX(-24px) scale(.985);transition-delay:0s;animation:none}
+.walkthrough-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:440px;margin:22px 0 0;animation:fade-up .55s .42s both}
+.walkthrough-steps span{display:grid;gap:4px;padding:9px 8px;border:1px solid #a4c3c024;border-radius:8px;background:#0d211aa6;color:#9ebcaf;font:8px/1.25 var(--mono)}
+.walkthrough-steps b{color:var(--amber);font-weight:700;letter-spacing:.08em}.walkthrough-steps em{color:#d6e4dc;font-style:normal;font-size:9px}.step-note{display:flex;align-items:center;gap:7px;margin:18px 0 0;color:#8ba898;font:8px/1.5 var(--mono);letter-spacing:.04em;animation:fade-up .55s .45s both}.step-note i{width:5px;height:5px;border-radius:50%;background:var(--amber)}
+@media(max-width:720px){.page{transform:translateY(16px) scale(.99)}.page.leaving{transform:translateY(-13px) scale(.99)}.walkthrough-steps{max-width:390px;margin:14px auto 0}.walkthrough-steps span{padding:7px 5px;font-size:7px}.walkthrough-steps em{font-size:8px}.step-note{justify-content:center;margin-top:11px;font-size:7px}}
+@media(prefers-reduced-motion:reduce){.page,.page.active,.page.leaving{transition:none;transform:none}}
+
 </style>
 </head>
 <body>
@@ -25,7 +35,7 @@
         <img class="brand-image" src="../icons/icon-192.png" alt="">
         <span class="brand-name">PUERTO PRINCESA FLOOD MAP<small>COMMUNITY FLOOD-SIGNAL MAP</small></span>
       </div>
-      <span class="prototype"><i></i>LOCAL INTRO · SHARED MAP NEXT</span>
+      <span class="prototype"><i></i>GUIDED WALKTHROUGH · 4 STEPS</span>
     </header>
 
     <div class="ambient" aria-hidden="true"></div>
@@ -52,11 +62,12 @@
           </div>
         </div>
         <div class="copy">
-          <p class="eyebrow">01 / START WITH A SIGNAL</p>
-          <h1>See the water. Share the context.</h1>
-          <p class="desc">Flooding can change street by street. PPRM turns safe resident observations into a clearer shared picture for Puerto Princesa.</p>
-          <p class="detail">A map marker alone is not the story. Approximate place, depth, and time make an observation easier to understand.</p>
-          <p class="page-enter-note"><i></i> Click or tap anywhere to continue</p>
+          <p class="eyebrow">01 / A QUICK WALKTHROUGH</p>
+          <h1>Follow one observation to the shared map.</h1>
+          <p class="desc">In less than a minute, this guide shows how a safe resident observation can become useful context on Puerto Princesa’s shared flood map.</p>
+          <p class="detail">It is a simple path: observe safely, add context, let a person review it, then read the published signal on the map.</p>
+          <div class="walkthrough-steps" aria-label="Walkthrough steps"><span><b>01</b><em>Observe safely</em></span><span><b>02</b><em>Add context</em></span><span><b>03</b><em>Human review</em></span><span><b>04</b><em>Open the map</em></span></div>
+          <p class="page-enter-note"><i></i> Click or tap anywhere to begin</p>
         </div>
       </article>
 
@@ -70,10 +81,11 @@
           <div class="record-footer"><span class="avatar">P</span><span>PPRM resident report<small>An approximate place adds civic context before a public pin.</small></span></div>
         </div><div class="journey"><span class="reached">01 Observe</span><i></i><span>02 Review</span><i></i><span>03 Share</span></div></div></div>
         <div class="copy">
-          <p class="eyebrow">02 / YOUR OBSERVATION</p>
-          <h1>A resident observation is a place to start.</h1>
-          <p class="desc">Choose an approximate place, time, and observed depth. It gives the reviewer context without asking you to make a forecast.</p>
-          <p class="detail">Reports are for safe public observation. They are not street-address lookup, emergency dispatch, or a promise of response.</p>
+          <p class="eyebrow">02 / STEP 1 · OBSERVE SAFELY</p>
+          <h1>Start with what you can safely see.</h1>
+          <p class="desc">When it is safe, record three things: an approximate barangay context, the depth you observed, and when you saw it. That is enough to begin.</p>
+          <p class="detail">Do not travel into danger to make a report. A report is not street-address lookup, emergency dispatch, or a promise of response.</p>
+          <p class="step-note"><i></i> Step 1 of 4 · Create a contextual observation</p>
         </div>
       </article>
 
@@ -87,10 +99,11 @@
           <div class="record-footer"><span class="avatar">R</span><span>Protected reviewer decision<small>Review is human judgment, not automatic clearance.</small></span></div>
         </div><div class="journey"><span class="reached">01 Observe</span><i></i><span class="reached">02 Review</span><i></i><span>03 Share</span></div></div></div>
         <div class="copy">
-          <p class="eyebrow">03 / HUMAN REVIEW</p>
-          <h1>A person reviews every public signal.</h1>
-          <p class="desc">A protected reviewer can publish, hold, or return an observation before it becomes a shared map record.</p>
+          <p class="eyebrow">03 / STEP 2 · HUMAN REVIEW</p>
+          <h1>A person checks it before it becomes public.</h1>
+          <p class="desc">The observation remains protected while a reviewer checks its context and decides whether to publish it, hold it, or return it.</p>
           <p class="detail">A reviewed community observation is not laboratory confirmation and not a live emergency-service status.</p>
+          <p class="step-note"><i></i> Step 2 of 4 · A reviewer makes the public decision</p>
         </div>
       </article>
 
@@ -110,10 +123,11 @@
           </div>
         </div></div>
         <div class="copy">
-          <p class="eyebrow">04 / SHARED UPDATES</p>
-          <h1>One city. One shared map.</h1>
+          <p class="eyebrow">04 / STEP 3 · ONE SHARED MAP</p>
+          <h1>One published signal reaches every PPFM screen.</h1>
           <p class="desc">Browser, Android, and Windows draw from the same shared service—not a local queue or a separate sample-data copy.</p>
           <p class="detail">Published signals can help people read recurring context. They do not predict flooding or replace official emergency instructions.</p>
+          <p class="step-note"><i></i> Step 3 of 4 · Read the same published map everywhere</p>
         </div>
       </article>
 
@@ -129,17 +143,18 @@
           <span class="closing-line">OBSERVE SAFELY. SHARE CONTEXT.</span>
         </div></div>
         <div class="copy closing-copy">
-          <p class="eyebrow">05 / ENTER THE MAP</p>
-          <h1>PPFM</h1>
-          <p class="desc">Explore the shared flood map. Report only when it is safe.</p>
+          <p class="eyebrow">05 / STEP 4 · YOU’RE READY</p>
+          <h1>Open the map with context.</h1>
+          <p class="desc">The walkthrough ends where the shared flood map begins. Explore published observations and report only when it is safe.</p>
           <p class="detail">The map is the shared system of record for published observations. For immediate danger, call 911 first.</p>
+          <p class="step-note"><i></i> Step 4 of 4 · Continue to the shared map when ready</p>
           <a class="enter-map" href="https://flood-map-capstone.pages.dev/#map">ENTER THE SHARED FLOOD MAP <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </div>
       </article>
     </section>
 
     <footer class="bottom">
-      <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Start with a signal</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Walkthrough overview</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
     </footer>
     <p class="official">Community context, not emergency dispatch.</p>
     <span class="click-hint">Click or tap to continue · ← → keys</span>
@@ -148,13 +163,15 @@
   (() => {
     const intro = document.getElementById('intro');
     const pages = [...document.querySelectorAll('.page')];
-    const names = ['Start with a signal', 'Your observation', 'Human review', 'Shared map', 'Enter the map'];
-    const durations = [6500, 6500, 6500, 6500, 0];
+    const names = ['Walkthrough overview', 'Step 1 · Observe safely', 'Step 2 · Human review', 'Step 3 · Shared map', 'Step 4 · Open the map'];
+    const durations = [9000, 10000, 9500, 9000, 0];
     const chapter = document.getElementById('chapter');
     const bars = [...document.querySelectorAll('#progress i')];
+    const clickHint = document.querySelector('.click-hint');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer = 0;
+    let changing = false;
     let pointerStart = null;
     let suppressClickUntil = 0;
 
@@ -163,29 +180,45 @@
       stopTimer();
       if (!document.hidden && !reduceMotion.matches && current < pages.length - 1) timer = setTimeout(() => show(current + 1), durations[current]);
     }
-    function show(index) {
-      const nextIndex = Math.max(0, Math.min(pages.length - 1, index));
-      if (nextIndex === current && pages[current].classList.contains('active')) {
-        schedule();
-        return;
-      }
-      stopTimer();
-      current = nextIndex;
-      pages.forEach((page, pageIndex) => {
-        page.classList.toggle('active', pageIndex === current);
-        page.setAttribute('aria-hidden', String(pageIndex !== current));
-      });
-      const page = pages[current];
-      page.style.animation = 'none';
-      void page.offsetWidth;
-      page.style.animation = '';
+    function updateWalkthroughUI() {
       chapter.textContent = `${String(current + 1).padStart(2, '0')} / 05 · ${names[current]}`;
       bars.forEach((bar, index) => {
         bar.classList.toggle('complete', index < current);
         bar.classList.toggle('current', index === current && current < pages.length - 1);
       });
+      document.documentElement.style.setProperty('--chapter-duration', `${durations[current]}ms`);
+      clickHint.hidden = current === pages.length - 1;
       document.title = `${String(current + 1).padStart(2, '0')} — ${names[current]} · Puerto Princesa Flood Map`;
-      schedule();
+    }
+    function show(index) {
+      const nextIndex = Math.max(0, Math.min(pages.length - 1, index));
+      if (changing) return;
+      if (nextIndex === current && pages[current].classList.contains('active')) {
+        updateWalkthroughUI();
+        schedule();
+        return;
+      }
+      changing = true;
+      stopTimer();
+      const outgoing = pages[current];
+      current = nextIndex;
+      pages.forEach((page, pageIndex) => {
+        const isCurrent = pageIndex === current;
+        if (page !== outgoing) page.classList.remove('leaving');
+        page.classList.toggle('active', isCurrent);
+        page.setAttribute('aria-hidden', String(!isCurrent));
+      });
+      outgoing.classList.add('leaving');
+      const incoming = pages[current];
+      incoming.style.animation = 'none';
+      void incoming.offsetWidth;
+      incoming.style.animation = '';
+      updateWalkthroughUI();
+      setTimeout(() => {
+        outgoing.classList.remove('leaving');
+        changing = false;
+        schedule();
+      }, 660);
     }
     function advance() { if (current < pages.length - 1) show(current + 1); }
 
