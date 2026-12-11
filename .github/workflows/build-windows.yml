@@ -54,8 +54,8 @@ jobs:
       - name: Package Windows portable executable
         working-directory: desktop
         run: npm run dist:win
-      - name: Publish requested prerelease
-        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+      - name: Publish Windows prerelease from this delivery branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/80bd4d9e-flood-map-capstone'
         working-directory: desktop
         shell: pwsh
         env:
