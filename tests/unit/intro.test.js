@@ -43,6 +43,8 @@ test("native wrappers begin at the hosted walkthrough and retain the approved or
   assert.match(desktop, /const APP_ORIGIN = "https:\/\/flood-map-capstone\.pages\.dev";/);
   assert.match(desktop, /const APP_URL = `\$\{APP_ORIGIN\}\/intro\.html`;/);
   assert.match(desktop, /parsed\?\.origin === APP_ORIGIN/);
+  assert.match(desktop, /will-redirect[\s\S]*?event\.preventDefault\(\);/);
+  assert.doesNotMatch(desktop, /will-redirect[\s\S]{0,260}openExternalIfSafe/);
   assert.match(android, /private const val APP_URL = "\$APP_ORIGIN\/intro\.html"/);
   assert.match(android, /candidate\.scheme == "https"/);
   assert.match(android, /candidate\.port == approved\.port/);
