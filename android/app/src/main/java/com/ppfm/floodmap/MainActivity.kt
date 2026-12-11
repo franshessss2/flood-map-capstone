@@ -8,8 +8,11 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Build
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.SslErrorHandler
@@ -36,10 +39,40 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applySystemBarStyle(APP_URL)
         WebView.setWebContentsDebuggingEnabled(false)
         webView = buildWebView()
         setContentView(webView)
         if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
+    }
+
+    /**
+     * Android 15 enforces edge-to-edge rendering for target SDK 35 by default. The
+     * hosted public pages are regular documents, so keep them below the system bars
+     * and make the status/navigation chrome match the active hosted route.
+     */
+    private fun applySystemBarStyle(url: String?) {
+        val isWalkthrough = Uri.parse(url ?: APP_URL).path == "/intro.html"
+        val barColor = if (isWalkthrough) Color.rgb(6, 37, 28) else Color.rgb(239, 247, 242)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(
+                if (isWalkthrough) 0 else lightBars,
+                lightBars
+            )
+        } else {
+            val lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            window.decorView.systemUiVisibility = if (isWalkthrough) {
+                window.decorView.systemUiVisibility and lightBars.inv()
+            } else {
+                window.decorView.systemUiVisibility or lightBars
+            }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -79,6 +112,7 @@ class MainActivity : Activity() {
     }
 
     private fun showConnectionRequired() {
+        applySystemBarStyle(APP_ORIGIN)
         webView.loadDataWithBaseURL(
             APP_ORIGIN,
             """
@@ -95,6 +129,11 @@ class MainActivity : Activity() {
     }
 
     private inner class PpfmClient : WebViewClient() {
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            super.onPageCommitVisible(view, url)
+            applySystemBarStyle(url)
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
             if (isApprovedPpfmUri(uri)) return false

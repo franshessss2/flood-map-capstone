@@ -32,10 +32,11 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
 });
 
 test("native wrappers begin at the hosted walkthrough and retain the approved origin boundary", async () => {
-  const [desktop, android, androidBuild, desktopPackage] = await Promise.all([
+  const [desktop, android, androidBuild, androidTheme, desktopPackage] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),
     source("android/app/build.gradle.kts"),
+    source("android/app/src/main/res/values/themes.xml"),
     source("desktop/package.json")
   ]);
 
@@ -46,5 +47,7 @@ test("native wrappers begin at the hosted walkthrough and retain the approved or
   assert.match(android, /uri\?\.scheme == "https" && uri\.host == Uri\.parse\(APP_ORIGIN\)\.host/);
   assert.match(androidBuild, /versionCode = 4/);
   assert.match(androidBuild, /versionName = "1\.1\.0"/);
+  assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(android, /applySystemBarStyle/);
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
 });
