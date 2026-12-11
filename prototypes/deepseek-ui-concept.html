@@ -159,7 +159,7 @@
       <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Walkthrough overview</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
     </footer>
     <p class="official">Community context, not emergency dispatch.</p>
-    <span class="click-hint">Click or tap anywhere to open the shared map · swipe / ← → to continue the tour</span>
+    <span class="click-hint">This walkthrough plays once · click or tap anywhere to open the shared map</span>
   </main>
   <script>
   (() => {
@@ -175,13 +175,15 @@
     let current = 0;
     let timer = 0;
     let changing = false;
+    let autoplayFinished = false;
     let pointerStart = null;
     let suppressClickUntil = 0;
 
     function stopTimer() { clearTimeout(timer); timer = 0; }
     function schedule() {
       stopTimer();
-      if (!document.hidden && !reduceMotion.matches && current < pages.length - 1) timer = setTimeout(() => show(current + 1), durations[current]);
+      if (autoplayFinished || document.hidden || reduceMotion.matches || current >= pages.length - 1) return;
+      timer = setTimeout(() => show(current + 1), durations[current]);
     }
     function updateWalkthroughUI() {
       chapter.textContent = `${String(current + 1).padStart(2, '0')} / 05 · ${names[current]}`;
@@ -205,6 +207,7 @@
       stopTimer();
       const outgoing = pages[current];
       current = nextIndex;
+      if (current === pages.length - 1) autoplayFinished = true;
       pages.forEach((page, pageIndex) => {
         const isCurrent = pageIndex === current;
         if (page !== outgoing) page.classList.remove('leaving');
