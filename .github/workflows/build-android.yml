@@ -1,0 +1,68 @@
+name: Build PPFM Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - "data/puerto-princesa-barangays.geojson"
+      - "data/BOUNDARIES.md"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - "data/puerto-princesa-barangays.geojson"
+      - "data/BOUNDARIES.md"
+      - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/PPFM-Map-First-Android-debug.apk
+      - name: Verify generated APK
+        working-directory: android
+        run: |
+          test -s dist/PPFM-Map-First-Android-debug.apk
+          unzip -t dist/PPFM-Map-First-Android-debug.apk >/dev/null
+      - name: Publish Android prerelease from this delivery branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/arena/80bd4d9e-flood-map-capstone'
+        working-directory: android
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ppfm-map-first-android-debug-${GITHUB_SHA}"
+          asset="dist/PPFM-Map-First-Android-debug.apk#PPFM-Map-First-Android-debug.apk"
+          notes="Debug-signed Android APK for the local, practice-only PPFM Map First prototype. It is not an official government, warning, routing, dispatch, or rescue service."
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$tag" "$asset" --target "$GITHUB_SHA" --title "PPFM Map First Android debug APK" --notes "$notes" --prerelease --repo "$GITHUB_REPOSITORY"
+          fi
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PPFM-Map-First-Android-debug
+          path: android/dist/PPFM-Map-First-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
