@@ -5,10 +5,12 @@ on:
   push:
     paths:
       - "android/**"
+      - "manifest.webmanifest"
       - ".github/workflows/build-android.yml"
   pull_request:
     paths:
       - "android/**"
+      - "manifest.webmanifest"
       - ".github/workflows/build-android.yml"
 
 permissions:

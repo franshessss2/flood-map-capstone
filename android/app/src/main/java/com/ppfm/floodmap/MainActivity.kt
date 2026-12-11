@@ -23,6 +23,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
 private const val APP_URL = "$APP_ORIGIN/intro.html"
@@ -43,12 +46,33 @@ class MainActivity : Activity() {
         WebView.setWebContentsDebuggingEnabled(false)
         webView = buildWebView()
         setContentView(webView)
-        if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
+        applyWebViewInsets()
+        // Every native launch deliberately returns to the hosted walkthrough rather
+        // than reviving an arbitrary old WebView page or stale scroll position.
+        webView.clearHistory()
+        webView.loadUrl(APP_URL)
+    }
+
+    /**
+     * Keep browser content out of the status/navigation-bar regions even on Android
+     * releases where target SDK 35 forces edge-to-edge drawing. The explicit inset
+     * padding avoids page headings being hidden behind the status bar on real phones.
+     */
+    private fun applyWebViewInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(webView)
     }
 
     /**
      * Android 15 enforces edge-to-edge rendering for target SDK 35 by default. The
-     * hosted public pages are regular documents, so keep them below the system bars
+     * hosted public pages are regular documents, so keep their system chrome legible
      * and make the status/navigation chrome match the active hosted route.
      */
     private fun applySystemBarStyle(url: String?) {
@@ -78,6 +102,9 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun buildWebView(): WebView = WebView(this).apply {
         setBackgroundColor(Color.rgb(245, 247, 246))
+        // Prevent Android's edge-effect glow from painting a coloured horizontal
+        // band across the hosted page during a fast scroll.
+        overScrollMode = View.OVER_SCROLL_NEVER
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
@@ -98,13 +125,19 @@ class MainActivity : Activity() {
         }
         clearCache(true)
         CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
         webViewClient = PpfmClient()
         webChromeClient = PpfmChromeClient()
     }
 
-    private fun isApprovedPpfmUri(uri: Uri?): Boolean =
-        uri?.scheme == "https" && uri.host == Uri.parse(APP_ORIGIN).host
+    private fun isApprovedPpfmUri(uri: Uri?): Boolean {
+        val candidate = uri ?: return false
+        val approved = Uri.parse(APP_ORIGIN)
+        return candidate.scheme == "https" &&
+            candidate.host == approved.host &&
+            candidate.port == approved.port &&
+            candidate.userInfo == null
+    }
 
     private fun openExternal(uri: Uri) {
         if (uri.scheme !in setOf("https", "mailto", "tel")) return
@@ -137,7 +170,9 @@ class MainActivity : Activity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
             if (isApprovedPpfmUri(uri)) return false
-            if (request.isForMainFrame) openExternal(uri)
+            // Only a deliberate user tap may leave the single approved hosted origin.
+            // Redirects, popups, and script-initiated top-level navigations are blocked.
+            if (request.isForMainFrame && request.hasGesture()) openExternal(uri)
             return true
         }
 
@@ -151,6 +186,7 @@ class MainActivity : Activity() {
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
             handler.cancel()
+            showConnectionRequired()
         }
     }
 
@@ -189,11 +225,6 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
-        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {

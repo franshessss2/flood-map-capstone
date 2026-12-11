@@ -6,11 +6,13 @@ on:
     paths:
       - "desktop/**"
       - "icons/icon-512.png"
+      - "manifest.webmanifest"
       - ".github/workflows/build-windows.yml"
   pull_request:
     paths:
       - "desktop/**"
       - "icons/icon-512.png"
+      - "manifest.webmanifest"
       - ".github/workflows/build-windows.yml"
 
 permissions:

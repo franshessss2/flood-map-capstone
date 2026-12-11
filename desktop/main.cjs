@@ -58,8 +58,10 @@ function createWindow() {
   });
   window.webContents.on("will-redirect", (event, url) => {
     if (!isAppUrl(url)) {
+      // A remote redirect is not a deliberate desktop user action. Do not turn it
+      // into a system-browser launch; the approved hosted app remains the only
+      // navigable in-window origin.
       event.preventDefault();
-      openExternalIfSafe(url);
     }
   });
   window.webContents.on("will-attach-webview", event => event.preventDefault());
