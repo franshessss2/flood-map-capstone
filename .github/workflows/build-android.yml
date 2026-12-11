@@ -1,0 +1,63 @@
+name: Build PPFM Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Build debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
+          build_status=${PIPESTATUS[0]}
+          if [ "$build_status" -ne 0 ]; then
+            diagnostic=$(tail -n 80 build.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g; s/\n/%0A/g')
+            echo "::error title=Android Gradle build output::$diagnostic"
+            exit "$build_status"
+          fi
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Puerto-Princesa-Flood-Map-Android-debug.apk
+      - name: Verify generated APK
+        working-directory: android
+        run: |
+          test -s dist/Puerto-Princesa-Flood-Map-Android-debug.apk
+          unzip -t dist/Puerto-Princesa-Flood-Map-Android-debug.apk >/dev/null
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          test -f app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
+          grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml
+          grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' app/src/main/AndroidManifest.xml
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Puerto-Princesa-Flood-Map-Android-debug
+          path: android/dist/Puerto-Princesa-Flood-Map-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 14

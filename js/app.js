@@ -1,7 +1,7 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
-import { CFG, D, live } from "./config.js";
-import { seedDemo } from "./api.js";
-import { drawMap, initNames } from "./map.js";
+import { CFG, D } from "./config.js";
+import { clearRetiredClientData } from "./live-bootstrap.js";
+import { drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
@@ -11,6 +11,27 @@ import { initHome, showHome } from "./home.js";
 import { initI18n } from "./i18n.js";
 
 initI18n();
+
+let viewportFrame;
+function syncAdaptiveViewport() {
+  const viewport = window.visualViewport;
+  const height = Math.round(viewport?.height ?? window.innerHeight);
+  const usableHeight = Math.max(1, height);
+  const halfHeight = Math.max(1, Math.min(Math.max(180, Math.round(usableHeight * .48)), usableHeight - 92));
+  const fullHeight = Math.max(1, Math.min(Math.max(250, Math.round(usableHeight * .82)), usableHeight - 52));
+  const root = document.documentElement.style;
+  root.setProperty("--sheet-half-height", halfHeight + "px");
+  root.setProperty("--sheet-full-height", fullHeight + "px");
+  refreshMapLayout();
+}
+function scheduleAdaptiveViewport() {
+  cancelAnimationFrame(viewportFrame);
+  viewportFrame = requestAnimationFrame(syncAdaptiveViewport);
+}
+window.addEventListener("resize", scheduleAdaptiveViewport, { passive: true });
+window.addEventListener("orientationchange", scheduleAdaptiveViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", scheduleAdaptiveViewport, { passive: true });
+syncAdaptiveViewport();
 
 const views = {
   map: () => { showHome(); return drawMap(); },
@@ -52,6 +73,7 @@ function route(focus = false) {
     heading.tabIndex = -1;
     heading.focus();
   }
+  scheduleAdaptiveViewport();
   Promise.resolve(views[current]()).catch(error => toast(error.message));
 }
 
@@ -69,7 +91,8 @@ const proneDot = node("i");
 proneDot.setAttribute("aria-hidden", "true");
 prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified reports within about " +
   CFG.PRONE_RADIUS + " m in " + CFG.PRONE_DAYS + " days");
-$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone);
+const legendScope = node("small", "Depth markers show reported water depth, not PAGASA warning levels.", "legend-scope");
+$("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone, legendScope);
 
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
   void drawMap();
@@ -93,13 +116,6 @@ $("#print-stats").onclick = () => {
   window.print();
 };
 $("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
-$("#skip-map").onclick = event => {
-  event.preventDefault();
-  const summary = $("#map-list-heading");
-  summary.parentElement.open = true;
-  summary.focus();
-  summary.scrollIntoView({ block: "start", behavior: "auto" });
-};
 $("#toast-dismiss").onclick = dismissToast;
 document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);
@@ -158,20 +174,16 @@ if (sheetHandle) {
   sheetHandle.addEventListener("pointerup", endDrag);
   sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
 }
-$("#demo").hidden = live;
-try { seedDemo(); } catch (error) { toast(error.message); }
+void clearRetiredClientData().catch(() => {});
 initIdentity();
 initHome();
 initReport();
 initAdmin();
 initAdvisories();
+initMapControls();
 void initNames();
 window.addEventListener("hashchange", () => route(true));
 window.addEventListener("online", () => {
   if (!$("#v-map").hidden) void drawMap().catch(error => toast(error.message));
 });
 route();
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js", { type: "module" })
-    .catch(error => console.warn("Offline app installation is unavailable.", error.message));
-}

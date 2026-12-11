@@ -1,0 +1,171 @@
+package com.ppfm.floodmap
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.net.http.SslError
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.SslErrorHandler
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+
+private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
+private const val APP_URL = "$APP_ORIGIN/intro.html"
+private const val LOCATION_REQUEST = 614
+
+/**
+ * A thin, hardened wrapper for the shared HTTPS PPFM application. It deliberately
+ * contains no flood records, draft queue, local reviewer workflow, or native data store.
+ */
+class MainActivity : Activity() {
+    private lateinit var webView: WebView
+    private var pendingGeolocation: GeolocationPermissions.Callback? = null
+    private var pendingGeolocationOrigin: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WebView.setWebContentsDebuggingEnabled(false)
+        webView = buildWebView()
+        setContentView(webView)
+        if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun buildWebView(): WebView = WebView(this).apply {
+        setBackgroundColor(Color.rgb(245, 247, 246))
+        layoutParams = ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT
+        )
+        settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = false
+            cacheMode = WebSettings.LOAD_NO_CACHE
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            allowFileAccessFromFileURLs = false
+            allowUniversalAccessFromFileURLs = false
+            setGeolocationEnabled(true)
+            setSupportMultipleWindows(false)
+            javaScriptCanOpenWindowsAutomatically = false
+        }
+        clearCache(true)
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+        webViewClient = PpfmClient()
+        webChromeClient = PpfmChromeClient()
+    }
+
+    private fun isApprovedPpfmUri(uri: Uri?): Boolean =
+        uri?.scheme == "https" && uri.host == Uri.parse(APP_ORIGIN).host
+
+    private fun openExternal(uri: Uri) {
+        if (uri.scheme !in setOf("https", "mailto", "tel")) return
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+    }
+
+    private fun showConnectionRequired() {
+        webView.loadDataWithBaseURL(
+            APP_ORIGIN,
+            """
+            <!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>Connection required</title><body style="margin:0;display:grid;min-height:100vh;place-items:center;background:#f5f7f6;color:#102b22;font-family:sans-serif">
+            <main style="max-width:32rem;padding:2rem;text-align:center;line-height:1.55"><h1>Connection required</h1>
+            <p>Puerto Princesa Flood Map uses the shared secure online service. Reconnect and try again.</p>
+            <button onclick="location.href='$APP_URL'" style="padding:.8rem 1rem">Try again</button></main></body></html>
+            """.trimIndent(),
+            "text/html",
+            "UTF-8",
+            null
+        )
+    }
+
+    private inner class PpfmClient : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if (isApprovedPpfmUri(uri)) return false
+            if (request.isForMainFrame) openExternal(uri)
+            return true
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) showConnectionRequired()
+        }
+
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+            if (request.isForMainFrame && response.statusCode >= 500) showConnectionRequired()
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+            handler.cancel()
+        }
+    }
+
+    private inner class PpfmChromeClient : WebChromeClient() {
+        override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+            if (!isApprovedPpfmUri(Uri.parse(origin))) {
+                callback.invoke(origin, false, false)
+                return
+            }
+            val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (fine || coarse) {
+                callback.invoke(origin, true, false)
+                return
+            }
+            pendingGeolocation = callback
+            pendingGeolocationOrigin = origin
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                LOCATION_REQUEST
+            )
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != LOCATION_REQUEST) return
+        val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        val callback = pendingGeolocation
+        val origin = pendingGeolocationOrigin
+        if (callback != null && origin != null) callback.invoke(origin, granted, false)
+        pendingGeolocation = null
+        pendingGeolocationOrigin = null
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        webView.saveState(outState)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        pendingGeolocation = null
+        pendingGeolocationOrigin = null
+        webView.apply {
+            stopLoading()
+            clearHistory()
+            removeAllViews()
+            destroy()
+        }
+        super.onDestroy()
+    }
+}

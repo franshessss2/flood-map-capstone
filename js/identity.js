@@ -44,7 +44,7 @@ export function portalIdentity(config = CFG, origin = globalThis.location?.origi
     : "";
   return {
     official,
-    label: official ? "Official reporting portal" : "Capstone prototype. Not an official CDRRMO channel.",
+    label: official ? "Official reporting portal" : "Community flood reporting system. Not an emergency dispatch or official warning channel.",
     organization: textValue(config.ORG_NAME),
     sealUrl: sealValue(config.SEAL_URL, official, origin),
     hotline: dialValue(config.EMERGENCY_HOTLINE),
@@ -68,11 +68,11 @@ function appendContacts(list, contacts) {
   }));
 }
 
+let emergencyDismissed = false;
+
 function showEmergency(hotline) {
   const strip = $("#emergency-bar");
-  if (!hotline) return;
-  try { if (sessionStorage.getItem("ppfm:emergency-dismissed") === "1") return; }
-  catch { /* Storage may be disabled. */ }
+  if (!hotline || emergencyDismissed) return;
   const link = node("a", hotline.label);
   link.href = hotline.href;
   strip.replaceChildren(
@@ -84,8 +84,8 @@ function showEmergency(hotline) {
   );
   strip.hidden = false;
   $("#emergency-dismiss").onclick = () => {
+    emergencyDismissed = true;
     strip.hidden = true;
-    try { sessionStorage.setItem("ppfm:emergency-dismissed", "1"); } catch { /* Storage may be disabled. */ }
   };
 }
 

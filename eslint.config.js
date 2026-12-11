@@ -2,10 +2,10 @@ import js from "@eslint/js";
 import globals from "globals";
 
 export default [
-  { ignores: ["vendor/**", "publish/**", "playwright-report/**", "test-results/**", "coverage/**", ".playwright-cli/**"] },
+  { ignores: ["vendor/**", "publish/**", "playwright-report/**", "test-results/**", "coverage/**", ".playwright-cli/**", "desktop/app/**", "desktop/dist/**"] },
   js.configs.recommended,
   {
-    files: ["js/**/*.js"],
+    files: ["js/**/*.js", "prototypes/**/*.js"],
     languageOptions: { globals: { ...globals.browser, L: "readonly" } }
   },
   {
@@ -13,7 +13,7 @@ export default [
     languageOptions: { globals: globals.serviceworker }
   },
   {
-    files: ["scripts/**/*.mjs", "tests/**/*.js", "*.config.js"],
+    files: ["scripts/**/*.mjs", "prototypes/**/*.mjs", "tests/**/*.js", "*.config.js", "desktop/**/*.cjs"],
     languageOptions: { globals: globals.node }
   },
   {

@@ -13,9 +13,9 @@ From the repository directory, use Node.js 24.23.0 LTS, pinned in `.nvmrc`. With
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The demo needs no npm install, build step, database or API keys. Use **CDRRMO admin** with the demo password **`cdrrmo-demo`**. Sample flood reports from the starter are labeled fictional. New reports and advisories stay in the current browser. Map tiles and weather still use their external services when online.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
 
-Any web server that serves the frontend directories can serve `index.html`. Use localhost or HTTPS for geolocation, the service worker and PWA installation. To reproduce the review sequence, follow the [user manual](docs/USER_MANUAL.md). The [test cases](docs/TEST_CASES.md) record expected and observed outcomes.
+Any web server that serves the frontend directories can serve `index.html`. Use the approved Pages origin for production review and reporting. The [production rollout checklist](docs/PRODUCTION_ROLLOUT.md) and [test cases](docs/TEST_CASES.md) record the remaining hosted checks.
 
 ## Architecture
 
@@ -24,7 +24,7 @@ flowchart LR
     Resident[Resident browser]
     Admin[CDRRMO browser]
     Site[Static ES modules and Leaflet]
-    PWA[Service worker and IndexedDB drafts]
+    Live[Shared live service; no device report queue]
     Geo[66 barangay polygons]
     Tiles[OpenStreetMap tiles]
     Weather[Open-Meteo v1]
@@ -38,7 +38,7 @@ flowchart LR
 
     Resident --> Site
     Admin --> Site
-    Site --> PWA
+    Site --> Live
     Site --> Geo
     Site --> Tiles
     Site --> Weather
@@ -120,15 +120,19 @@ The `photo_path` relationship is enforced by the Storage policy. The boundary mi
 
 ## Interface identity
 
-The default header identifies this as a capstone prototype, not an official CDRRMO channel. Hotline, contact details, organization name, and city seal are blank and hidden by default. To configure those details, edit the clearly named fields in [js/config.js](js/config.js). The emergency bar appears only with a valid hotline value and can be dismissed for the browser session.
+The default header identifies this as a community reporting system, not an emergency dispatch or official warning channel. Hotline, contact details, organization name, and city seal are blank and hidden by default. To configure those details, edit the clearly named fields in [js/config.js](js/config.js). The emergency bar appears only with a valid hotline value and can be dismissed for the browser session.
 
-Keep `OFFICIAL_PORTAL: false` unless the project owner has written authorization from the City Government of Puerto Princesa to present this as an official portal and permission to display the supplied seal. No seal, hotline, office contact, or endorsement is included by default.
+Keep `OFFICIAL_PORTAL: false` unless the project owner has written authorization from the City Government of Puerto Princesa to present this as an official portal and permission to display the supplied seal. No seal, local hotline, office contact, or endorsement is included by default.
+
+### Safety information
+
+The public safety panel is deliberately separate from the configurable CDRRMO identity. It directs life-threatening emergencies in the Philippines to **911** and links to PAGASA's [flood guidance](https://pagasa.dost.gov.ph/learnings/legend). It does not claim to dispatch responders, replace official warnings, or represent a local CDRRMO hotline. Before marking the portal official, configure owner-verified local emergency contacts and official channels in `js/config.js`.
 
 The [accessibility statement](#accessibility) describes the WCAG 2.1 AA target and known map limitation. The footer links to the published COD-AB source and license, Open-Meteo documentation, OpenStreetMap attribution, the privacy and accessibility views, and the Official Gazette text of Republic Act No. 10173. This project text is not a legal compliance claim.
 
 ### Interface language
 
-Choose **Filipino** in the header to translate the interface, then choose **English** to return. English is the default. The choice is stored only in this browser's local storage under `ppfm-language`; it is not sent to the server. The Filipino copy in [js/i18n.js](js/i18n.js) is a draft and needs native-speaker review before public use. User-submitted notes and published advisory text stay in the language in which they were entered.
+Choose **Filipino** in the header to translate the interface, then choose **English** to return. English is the default. The choice lasts for the current page session only and is not sent to the server or retained as client data. The Filipino copy in [js/i18n.js](js/i18n.js) is a draft and needs native-speaker review before public use. User-submitted notes and published advisory text stay in the language in which they were entered.
 
 ## Data flow and security
 
@@ -146,7 +150,7 @@ Follow the [Supabase deployment guide](supabase/README.md) to apply `schema.sql`
 
 Edit [js/config.js](js/config.js) for the website deployment.
 
-The UI identity settings are also configured in that file. They default to a prototype label with no hotline, seal, or office contact.
+The UI identity settings are also configured in that file. They default to a non-official label with no hotline, seal, or office contact.
 
 ```js
 OFFICIAL_PORTAL: false,
@@ -154,16 +158,16 @@ EMERGENCY_HOTLINE: "",
 CDRRMO_CONTACT: { phone: "", email: "", website: "" },
 SEAL_URL: "",
 ORG_NAME: "",
-APP_UPDATED: "2026-12-07"
+APP_UPDATED: "2026-12-08"
 ```
 
 Do not enable official mode or insert a city seal until the owner has written authorization from the City Government of Puerto Princesa.
 
 | Setting | Value and use |
 | --- | --- |
-| `SUPABASE_URL` | HTTPS project URL. Blank selects demo mode. |
-| `SUPABASE_KEY` | Public publishable key or legacy anon JWT. |
-| `REPORT_MODE` | `edge` for public deployment, `direct` for the isolated opt-in backend. |
+| `SUPABASE_URL` | Shared HTTPS project URL. |
+| `SUPABASE_KEY` | Browser-safe public publishable key. Never place a server key here. |
+| `REPORT_MODE` | `edge`; protected public intake only. |
 | `TURNSTILE_SITE_KEY` | Public site key configured for the host. |
 | `TILES_URL`, `TILES_ATTRIBUTION`, `TILES_ATTRIBUTION_URL` | Basemap access and provider attribution. Add the chosen image origin to both CSPs. |
 | `PRONE_MIN`, `PRONE_DAYS`, `PRONE_RADIUS`, `CELL`, `CLUSTER_UNTIL_ZOOM` | Map shading defaults to three verified reports in 90 days, a 0.005° cell and a 450 m display radius. Markers cluster below zoom 15. |
@@ -178,16 +182,16 @@ Do not enable official mode or insert a city seal until the owner has written au
 
 ### Publish the static site
 
-Create a publish directory containing only `index.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. For example, in PowerShell from the repository root:
+Create a publish directory containing only `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. `intro.html` is the CSP-safe guided walkthrough used before the shared map in the native wrappers. For example, in PowerShell from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Path publish -Force | Out-Null
-Copy-Item -Path index.html,_headers,manifest.webmanifest,sw.js,css,js,data,icons,vendor -Destination publish -Recurse -Force
+Copy-Item -Path index.html,intro.html,_headers,manifest.webmanifest,sw.js,css,js,data,icons,vendor -Destination publish -Recurse -Force
 ```
 
 - **Cloudflare Pages** serves the static output from `publish` with no build command required for Direct Upload. It applies `_headers` and enforces `frame-ancestors` over HTTP. [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [custom headers](https://developers.cloudflare.com/pages/configuration/headers/).
 - **GitHub Pages** can serve that same static tree from a publishing branch or a Pages workflow artifact. Add an empty `.nojekyll` for branch publishing. Relative paths support a project subdirectory. The in-page CSP works there. Choose a host that applies the provided HTTP headers when you need HTTP framing protection. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
-- After a release, update the cache version in [sw.js](sw.js) whenever published frontend assets or public data semantics change. Close old tabs to activate an installed update. If using a custom Supabase hostname, add its HTTPS and WSS origins to `index.html` and `_headers`.
+- The supplied `sw.js` retires prior local PPFM caches and does not install a report queue. If using a custom Supabase hostname, add its HTTPS and WSS origins to `index.html` and `_headers`.
 
 ## Integrations and version records
 
@@ -222,13 +226,13 @@ Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check
 - A verified report means a CDRRMO reviewer accepted the submitted observation. Recurrence shading uses the configured threshold and time window across verified data. It remains visible while report filters change.
 - A barangay label is a suggested match from the published polygons. Manual entry is available near shared edges or if geometry cannot load. The operator deploys the source city boundary SQL and reviewers resolve uncertain locations.
 - The report timestamp is the server receipt time in live mode. Charts and date filters use Manila time, including the displayed day boundary. A queued submission can arrive later than the observation.
-- A successful browser submission is a pending report. Reports and advisories entered in demo mode remain separate from live mode. Weather is a model estimate at the reference point. No hotline or CDRRMO contact has been configured.
+- A successful browser submission is a pending report in the shared service. Reports, review decisions, and advisories are never retained as browser-local workflow records. Weather is a model estimate at the reference point. No hotline or CDRRMO contact has been configured.
 
 ## Limitations
 
-- Real hosted credentials, hostname and verified sender were unavailable for this handoff. Local validation covers the demo, SQL policy behavior and Edge image handling. Confirm production Turnstile, hosted ingress IP behavior, Realtime, private Storage reads, authenticated review and actual inbox delivery in a staging project before public launch. Follow the [hosted setup and checks](supabase/README.md) and the [test cases](docs/TEST_CASES.md).
+- The public Supabase project and approved Pages origin are configured in the source. Exact city-boundary enforcement, the Turnstile site/secret, required Edge secrets, deployed `submit-report` function, and hosted intake verification remain prerequisites for opening public submissions. Until then the report form fails closed. Follow the [production rollout checklist](docs/PRODUCTION_ROLLOUT.md).
 - Email was selected for the prototype. SMS is optional in the specification and is omitted. Asynchronous webhooks have no durable application-level retry. The pending dashboard remains available when alerts fail.
-- First use needs an internet connection for the live map and provider services. After the service worker installs, it can reopen the interface and bounded cached public data. OpenStreetMap tiles and private responses are excluded from the service worker cache. Live draft delivery needs a current Turnstile challenge and an open report page after reconnecting. Browser storage eviction can remove drafts. Drafts are capped at 10 per mode and site.
+- An internet connection is required for the shared map, review, reporting, and provider services. The retired service worker removes prior PPFM caches; the website does not queue report drafts or review decisions on a device. A current Turnstile challenge is required for each protected submission.
 - Readouts depend on data volume, provider quotas and the currency of the source polygons. Date range and barangay filters have server-side pagination in admin. The prototype public map and statistics page load verified reports in batches and summarize in the browser. Large deployments may need server-side map and chart aggregation.
 - The source boundaries represent the published administrative reference edition. Flood shading reflects reporting patterns. Consult the city's official advisories and hazard maps for emergency and planning decisions.
 - Keyboard and responsive checks cover core flows. A complete WCAG conformance audit and assistive technology testing across browsers remain unverified. Browser installation prompts vary by platform.

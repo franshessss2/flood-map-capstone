@@ -1,14 +1,11 @@
-import { CFG, D, acceptsPhotos, live, usesChallenge } from "./config.js";
+import { CFG, D, acceptsPhotos, usesChallenge } from "./config.js";
 import { API } from "./api.js";
-import { $, button, fmt, loadScript, node, toast } from "./dom.js";
+import { $, loadScript, node, toast } from "./dom.js";
 import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
 import { L, reportMap } from "./map.js";
-import { queue } from "./queue.js";
 
 const form = $("#f");
-const target = live ? CFG.SUPABASE_URL + "|" + CFG.REPORT_MODE : "demo";
-const entries = $("#queue-list");
 let pinMarker;
 let lastDetected;
 let pinChange = 0;
@@ -23,6 +20,37 @@ function clearLocationError(clearMessage = false) {
   $("#pin").removeAttribute("aria-invalid");
   for (const id of ["lat", "lng"]) $("#" + id).removeAttribute("aria-invalid");
   if (clearMessage) $("#pin-status").textContent = "";
+}
+
+function clearBarangayError() {
+  const field = $("#fb");
+  field.setCustomValidity("");
+  field.removeAttribute("aria-invalid");
+  $("#barangay-error").textContent = "";
+  $("#barangay-error").hidden = true;
+}
+
+function canonicalBarangay(value) {
+  const normalized = value.trim().toLocaleLowerCase("en-PH");
+  const choices = Array.from($("#bl").options);
+  if (!choices.length) return normalized.length >= 2 ? value.trim() : null;
+  return choices.find(option => option.value.toLocaleLowerCase("en-PH") === normalized)?.value ?? null;
+}
+
+function validateBarangay() {
+  const field = $("#fb");
+  const match = canonicalBarangay(field.value);
+  if (match) {
+    field.value = match;
+    clearBarangayError();
+    return true;
+  }
+  const message = "Choose a barangay from the city boundary list. Check the spelling or return to the location step.";
+  field.setCustomValidity(message);
+  field.setAttribute("aria-invalid", "true");
+  $("#barangay-error").textContent = message;
+  $("#barangay-error").hidden = false;
+  return false;
 }
 
 function setLocationError(message, invalidFields = []) {
@@ -57,6 +85,7 @@ async function setPin(lat, lng) {
   const detected = geometry ? lookupBarangay(geometry, lat, lng) : null;
   if (detected && field.value === before) field.value = detected;
   if (!detected && field.value === lastDetected) field.value = "";
+  if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
   lastDetected = detected;
@@ -88,16 +117,14 @@ async function shrink(file) {
   }
 }
 
-function updateConnection() {
-  $("#queue-connection").textContent = navigator.onLine
-    ? (usesChallenge ? "Complete the security check to send a saved report." : "Saved reports retry while this app is open.")
-    : "Offline. Reports can be saved on this device.";
+function intakeUnavailableMessage() {
+  return "Secure reporting is temporarily unavailable. Please try again later.";
 }
 
 async function ensureWidget() {
   if (!usesChallenge || widget != null || !navigator.onLine || widgetLoading) return;
   if (!CFG.TURNSTILE_SITE_KEY) {
-    $("#challenge-msg").textContent = "Live submissions need a Turnstile site key.";
+    $("#challenge-msg").textContent = intakeUnavailableMessage();
     return;
   }
   widgetLoading = true;
@@ -109,7 +136,6 @@ async function ensureWidget() {
       callback: token => {
         challenge = { token, expires: Date.now() + 240_000 };
         $("#challenge-msg").textContent = "Security check complete.";
-        void retryQueued();
       },
       "expired-callback": () => {
         challenge = null;
@@ -120,8 +146,8 @@ async function ensureWidget() {
         $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
       }
     });
-  } catch (error) {
-    $("#challenge-msg").textContent = error.message;
+  } catch {
+    $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
   } finally {
     widgetLoading = false;
   }
@@ -129,81 +155,6 @@ async function ensureWidget() {
 
 function challengeToken() {
   return challenge && challenge.expires > Date.now() ? challenge.token : null;
-}
-
-async function renderQueue() {
-  updateConnection();
-  const pending = await queue.list(target);
-  $("#queue-count").textContent = pending.length ? " (" + pending.length + ")" : "";
-  $("#queue-panel").hidden = !pending.length && navigator.onLine;
-  entries.replaceChildren(...pending.map(entry => {
-    const item = node("li", null, "queue-item");
-    item.append(node("span", entry.report.barangay + " · " + fmt(entry.enqueued)),
-      node("small", entry.error || "Waiting to send"),
-      button("Discard saved report", async () => {
-        if (sending || !confirm("Discard this saved report from this device?")) return;
-        try {
-          await queue.remove(entry.id);
-          await renderQueue();
-        } catch (error) { toast(error.message); }
-      }));
-    return item;
-  }));
-  return pending;
-}
-
-let retryTimer;
-
-async function deliver(entry) {
-  if (!navigator.onLine || (usesChallenge && !challengeToken())) return false;
-  const token = challengeToken();
-  challenge = null;
-  try {
-    await API.add(entry.report, token);
-    await queue.remove(entry.id);
-    toast("Report sent. CDRRMO will review it.");
-    return true;
-  } catch (error) {
-    if (error.code === "duplicate") {
-      await queue.remove(entry.id);
-      toast(error.message);
-      return false;
-    }
-    const permanent = error.status >= 400 && error.status < 500 &&
-      ![408, 425, 429].includes(error.status) && !["challenge_required", "challenge_invalid"].includes(error.code);
-    const backoff = error.status === 429 ? Math.max(60, error.retryAfter || 0) * 1000 : 15_000;
-    await queue.save({ ...entry, error: error.message, blocked: permanent, nextRetry: Date.now() + backoff });
-    toast(error.message);
-    return false;
-  } finally {
-    if (widget != null) globalThis.turnstile.reset(widget);
-  }
-}
-
-async function retryQueued() {
-  if (sending) return;
-  sending = true;
-  clearTimeout(retryTimer);
-  try {
-    const pending = await renderQueue();
-    if (!navigator.onLine || (usesChallenge && ($("#v-report").hidden || !challengeToken()))) return;
-    for (const entry of pending) {
-      if (entry.blocked) continue;
-      if (entry.nextRetry > Date.now()) {
-        retryTimer = setTimeout(retryQueued, entry.nextRetry - Date.now());
-        break;
-      }
-      if (!await deliver(entry) || usesChallenge) {
-        retryTimer = setTimeout(retryQueued, 15_000);
-        break;
-      }
-    }
-    await renderQueue();
-  } catch (error) {
-    $("#queue-connection").textContent = error.message;
-  } finally {
-    sending = false;
-  }
 }
 
 function renderDepthOptions() {
@@ -305,6 +256,7 @@ function resetReport() {
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
   clearLocationError(true);
+  clearBarangayError();
 }
 
 function validateLocationStep() {
@@ -360,7 +312,6 @@ async function copyReference() {
 export async function showReport() {
   if (!form.hidden && activeStep === 1) reportMap.invalidateSize();
   if (activeStep === 3 && !form.hidden) await ensureWidget();
-  await retryQueued();
 }
 
 export function initReport() {
@@ -383,6 +334,10 @@ export function initReport() {
       if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
     };
   }
+  $("#fb").oninput = clearBarangayError;
+  $("#fb").onchange = () => {
+    if (canonicalBarangay($("#fb").value)) validateBarangay();
+  };
   $("#gps").onclick = () => navigator.geolocation
     ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
       () => { $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates."; },
@@ -393,7 +348,10 @@ export function initReport() {
   };
   $("#next-review").onclick = () => {
     const barangay = $("#fb");
-    if (!barangay.reportValidity()) return;
+    if (!validateBarangay() || !barangay.reportValidity()) {
+      barangay.focus();
+      return;
+    }
     const firstDepth = $('#fd input[name="depth"]');
     if (!$('#fd input[name="depth"]:checked')) {
       $("#depth-error").textContent = "Choose a water depth before continuing.";
@@ -433,8 +391,12 @@ export function initReport() {
   form.onsubmit = async event => {
     event.preventDefault();
     if ($("#hp").value || sending) return;
-    if (usesChallenge && navigator.onLine && !challengeToken()) {
-      toast("Complete the security check before submitting.");
+    if (!navigator.onLine) {
+      toast("Connect to submit a report. Reports are not stored on this device.");
+      return;
+    }
+    if (usesChallenge && !challengeToken()) {
+      toast(CFG.TURNSTILE_SITE_KEY ? "Complete the security check before submitting." : intakeUnavailableMessage());
       return;
     }
     sending = true;
@@ -445,39 +407,18 @@ export function initReport() {
         depth: $('#fd input[name="depth"]:checked')?.value ?? "", note: $("#fn").value
       });
       const id = crypto.randomUUID();
-      const entry = {
-        id, target, enqueued: Date.now(),
-        report: { ...data, id, photo: acceptsPhotos ? await shrink($("#fp").files[0]) : null }
-      };
-      if ((await queue.list(target)).length >= 10) throw new Error("Send or discard a saved report before adding another.");
-      await queue.save(entry);
-      const online = navigator.onLine;
-      const sent = await deliver(entry);
-      if (!online) toast("Saved on this device. Your report is waiting to send.");
+      await API.add({ ...data, id, photo: acceptsPhotos ? await shrink($("#fp").files[0]) : null }, challengeToken());
+      challenge = null;
+      if (widget != null) globalThis.turnstile.reset(widget);
       resetReport();
-      await renderQueue();
-      if (sent) updateConfirmation(id);
-      else setStep(1);
+      updateConfirmation(id);
     } catch (error) {
+      challenge = null;
+      globalThis.turnstile?.reset?.(widget);
       toast(error.message);
     } finally {
       sending = false;
       $("#send-report").disabled = false;
-      if (navigator.onLine) {
-        clearTimeout(retryTimer);
-        retryTimer = setTimeout(retryQueued, 15000);
-      }
     }
   };
-  $("#retry-queue").onclick = async () => {
-    if (usesChallenge && activeStep !== 3) setStep(3);
-    await ensureWidget();
-    await retryQueued();
-  };
-  window.addEventListener("online", () => {
-    if (!$("#v-report").hidden) void showReport();
-    else void retryQueued();
-  });
-  window.addEventListener("offline", () => void retryQueued());
-  void retryQueued();
 }

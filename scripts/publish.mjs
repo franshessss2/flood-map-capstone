@@ -2,7 +2,7 @@ import { copyFile, cp, lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } 
 import { basename, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const files = ["index.html", "_headers", "manifest.webmanifest", "sw.js"];
+const files = ["index.html", "intro.html", "_headers", "manifest.webmanifest", "sw.js"];
 const directories = ["css", "js", "data", "icons", "vendor"];
 
 async function assetType(path) {

@@ -1,0 +1,40 @@
+{
+  "name": "ppfm-desktop",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Windows wrapper for the shared Puerto Princesa Flood Map service.",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:runtime": "node scripts/prepare-runtime.cjs",
+    "verify:runtime": "node scripts/verify-runtime.cjs",
+    "start": "npm run prepare:runtime && electron .",
+    "dist:win": "npm run prepare:runtime && electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.ppfm.floodmap.desktop",
+    "productName": "Puerto Princesa Flood Map",
+    "asar": true,
+    "files": [
+      "main.cjs"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Puerto-Princesa-Flood-Map-Windows-x64.${ext}"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+# Production rollout checklist
+
+The frontend source is configured for the shared Supabase project and approved web origin:
+
+- Supabase project: `lhpshpcdoxcaxpmanosr`
+- Web origin: `https://flood-map-capstone.pages.dev`
+
+The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting yet**: the application intentionally fails closed until every item below is complete.
+
+## Operator-owned prerequisites
+
+1. Apply `schema.sql`, `supabase/city-boundary.sql`, and `supabase/aggregation.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. Verify `flood_private.city_boundary` exists and a test point outside Puerto Princesa returns `outside` from `insert_resident_report`.
+2. In Cloudflare Turnstile, create a site for exactly `flood-map-capstone.pages.dev` and configure the `submit_report` action. Put the public site key in `js/config.js`; keep the secret out of the repository.
+3. Generate independent `IP_HASH_KEY` and `REPORT_WEBHOOK_SECRET` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and, only if email alerts are desired, the documented Resend settings.
+4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.
+5. Verify the existing Supabase Auth user matches the existing `public.admins` allowlist row. Do not add an unreviewed administrator automatically.
+6. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
+
+## Required hosted acceptance checks
+
+- Submit one valid report from the Pages origin with a fresh Turnstile token; expect one pending row and, if enabled, one sanitized private JPEG object.
+- Confirm an outside-city pin is rejected by the exact boundary RPC and no photo remains.
+- Sign in as the existing allowlisted reviewer, inspect a pending record, verify it, and confirm only the verified record appears to an anonymous public browser.
+- Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
+- Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
+- Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers begin at the same hosted walkthrough URL and open the shared map on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.

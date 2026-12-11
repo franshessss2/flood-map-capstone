@@ -1,42 +1,34 @@
-# User manual
+# Puerto Princesa Flood Map · User guide
 
-## Start the website
+Use the shared HTTPS PPFM site at `https://flood-map-capstone.pages.dev`. The native Windows and Android clients begin at `https://flood-map-capstone.pages.dev/intro.html`, a short guided walkthrough that opens the shared map on the same origin. The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service; the site does not keep report drafts or review decisions on your device.
 
-Open the shared HTTPS website or start the local preview with `npm start` and open [http://127.0.0.1:4173](http://127.0.0.1:4173). A banner identifies the demo. Demo entries are stored on the current browser. This capstone prototype is not monitored as an emergency channel. For urgent situations, follow local official emergency instructions; the [national emergency hotline directory](https://ehotlines.e.gov.ph/) is an official reference.
+## Public map
 
-Choose **Filipino** in the header to translate the interface. Choose **English** to return. The current browser remembers this choice. Report notes and published advisory content are shown as entered.
+1. Open **Map** to view CDRRMO-verified flood observations and recurring flood-prone cells.
+2. Narrow the display by time period, barangay, or water depth. These filters do not alter shared records.
+3. Enable **Barangay boundaries** for geographic context. Boundaries help select a barangay but do not prove an exact report location.
+4. Use **My location** only if it is safe and you want map context. Your browser or app asks before providing location.
 
-## View the map
+## Reporting a flood
 
-1. Open **Map**. Read the current advisory and rainfall estimate if available, then choose a period, barangay or water depth.
-2. Select a numbered circle to zoom in on a group. Select an individual marker to open the report. The legend names the depth levels and explains the configured flood-prone zone threshold.
-3. Use **Reports in this view** below the map to browse recent matching reports with the keyboard. Use the map zoom buttons or the plus and minus keys when the map has focus.
-   On a phone, choose **Peek**, **Half** or **Full** to resize the report-list sheet; the controls work by touch and keyboard. The mobile **Report a flood** bar appears on Statistics, Advisories, Admin and legal-information views, and is hidden on Map and Report.
-4. Open **Statistics** to see barangay and month totals, water depth distribution, verification rate and average time to verify. Each chart gives its report count, scale label and a short summary of the highest value. Choose **Print this page** for a black-on-white print layout. **n/a** means the summary has insufficient data or is unavailable.
+1. For immediate danger, call **911** first. PPFM does not dispatch responders or replace official warnings.
+2. Open **Report flood**, place a pin or enter coordinates, and check the suggested barangay. Correct it manually if needed.
+3. Select the closest water depth that you can safely observe. Do not enter floodwater to measure it.
+4. Add a short note or safe photo only when useful. Avoid faces, vehicle plates, names, phone numbers, house numbers, and other personal information.
+5. Review the details, complete the security check, and submit. A successful submission receives a reference ID and remains pending until a reviewer verifies or rejects it.
 
-## Report a flood
+Reporting is intentionally unavailable until the protected production intake is deployed and verified. The report form fails closed instead of saving a device-local draft.
 
-1. Click **Report a flood** on the map or choose **Report flood** in the navigation.
-2. In **Location**, tap the map, choose **Use my location** and grant permission, or open **Enter coordinates manually**. Choose **Next: Details**.
-3. Confirm the suggested barangay or enter it manually. Choose a water-depth radio option. You can attach a JPEG, PNG or WebP image up to 12 MB; the browser resizes it and sends a re-encoded JPEG up to 500 KB. Add a short note without names or contact details. Choose **Review and send**.
-4. Review the barangay, coordinates, depth, note and photo. Go back to change a detail, or choose **Submit report**. When delivery succeeds, copy the displayed reference ID if needed. The report remains pending until CDRRMO verifies it and appears on the public map only after review.
-5. If offline, the report stays on your device under **Saved reports**. Keep the site open and reconnect. In live mode, return to **Report flood** and complete the security check. Choose **Retry saved reports** if needed. You can discard an unsent draft from the same page.
+## Reviewer workflow
 
-Open **Advisories** for notices that are still active. The website shows expiry times in Manila time. Open the **Privacy notice** in the footer for more about report visibility and browser storage.
+1. Open **CDRRMO admin** and sign in using an existing authorized Supabase Auth account.
+2. Accounts must also be in the reviewer allowlist. A valid login alone does not grant moderation access.
+3. Review pending reports, inspect any authorized private photo, and verify or reject with a clear reason.
+4. Verified reports become publicly readable; pending and rejected reports remain restricted.
 
-## Review reports as CDRRMO admin
+## Privacy and limitations
 
-1. Open **CDRRMO admin**. Use your authorized email and password in live mode, or `cdrrmo-demo` in the demo.
-2. Review the pending total and new-report badge. The queue summary shows the pending count and age of the oldest item on the currently loaded page. Choose **Refresh reports** if live notifications are unavailable. The rainfall tile reports the most recent 24 completed hours of model data at the city reference point, when available.
-3. Apply status, barangay and date filters. The through-date includes the whole date in Manila. Use **Previous** or **Next** to move across pages.
-4. Select a report's barangay name in the table to open its location, note and photo. Select the photo to open a larger preview. Select **Verify** to publish the report on the map or **Reject** and enter a reason. For several pending reports on the current page, use the checkboxes and one of the bulk actions; confirm the affected count before proceeding. Rejection reason presets can be edited before submission.
-5. Open a reviewed row to see its reviewer, time and rejection reason when present. Choose **Export filtered CSV** to download the matching reports, including audit fields. Keep the CSV within authorized review channels because it can include pending reports and notes.
-6. Choose **Log out** when done.
-
-## Manage advisories
-
-Scroll to **Manage advisories** on the admin dashboard. Enter a title, message, severity and a future expiry in Manila time. Choose **Publish advisory**. Use **Edit** and **Save advisory** to update a notice, or **Delete** and confirm to remove it. Expired notices remain available to administrators and disappear from the public page.
-
-## Install the web app
-
-Open the site over HTTPS or localhost and look in your browser menu for **Install**, **Install page as app** or **Add to Home Screen**. Install options depend on the browser. After the first successful load, the app interface can reopen offline. The basemap depends on its online tile service.
+- The site sends resident submissions to the shared PPFM service only after protected intake validation.
+- The app does not promise a review time, emergency response, route safety, or weather warning.
+- Rainfall is a model estimate, not an official rain gauge or warning. Consult official PAGASA and local government channels for emergencies and planning.
+- Filipino interface text is a draft and needs native-speaker review before public launch.

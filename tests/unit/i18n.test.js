@@ -14,6 +14,20 @@ test("Filipino UI copy has a value and matching interpolation keys", () => {
 
 test("translation helper covers fixed and changing UI text and keeps English fallback", () => {
   assert.equal(translate("Verified flood reports", "fil"), "Mga beripikadong ulat ng baha");
+  assert.equal(translate("Verified reports, advisories, and reviews use the shared PPFM service.", "fil"),
+    "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.");
+  assert.equal(translate("Map data is available.", "fil"), "Handa na ang datos ng mapa.");
+  assert.equal(translate("Loading latest map data…", "fil"), "Nilo-load ang pinakabagong datos ng mapa…");
+  assert.equal(translate("Depth markers show reported water depth, not PAGASA warning levels.", "fil"),
+    "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
+  assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),
+    "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.");
+  assert.equal(translate("Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.", "fil"),
+    "Kumuha lamang ng larawan mula sa ligtas na lugar. JPEG, PNG, o WebP na hanggang 12 MB. Pinapaliit ito ng browser sa JPEG na mas mababa sa 500 KB at inaalis ang metadata—iwasang makuhanan ang mga mukha o plaka.");
+  assert.equal(translate("Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.", "fil"),
+    "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.");
+  assert.equal(translate("Map data fetched at 8 Dec 2026, 6:00 PM.", "fil"),
+    "Nakuha ang data ng mapa noong 8 Dec 2026, 6:00 PM.");
   assert.equal(translate("On this page: 4 pending reports on this page; oldest is 2 minutes old.", "fil"),
     "Sa pahinang ito: 4 nakabinbing ulat; 2 minuto na ang pinakamatanda.");
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");
