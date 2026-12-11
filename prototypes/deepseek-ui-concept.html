@@ -13,7 +13,7 @@
 @media(max-width:380px){.pages{inset:11% 6% 21%}.page{gap:13px}.visual{max-height:39%}.map-canvas{height:165px}.detail{font-size:9px}.closing-identity{width:68px;height:68px}.closing h1{font-size:52px}.logo{height:42px}.nav button{padding:8px}.progress i{width:15px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 /* PPFM adaptation of the supplied five-page reference. */
-:focus-visible{outline:3px solid var(--amber);outline-offset:4px}.skip-link{position:absolute;z-index:5;top:12px;left:5.2%;padding:10px 13px;border-radius:9px;background:var(--teal);color:#06251c;font:700 10px var(--mono);text-decoration:none;transform:translateY(-160%);transition:transform .18s ease}.skip-link:focus{transform:none}.brand-image{width:41px;height:41px;border:1px solid #ffad8452;border-radius:12px;box-shadow:0 10px 26px #0003}.prototype i{background:var(--amber)}.page{cursor:pointer}.page a,.page button{cursor:pointer}.ppfm-map .map-canvas{background:radial-gradient(circle at 65% 38%,#2a71614f,transparent 28%),#102c28}.ppfm-map .land{fill:#173b31}.ppfm-map .contour{stroke:#9aebce}.ppfm-map .route{stroke:#ffad8468}.ppfm-map .pin{fill:#ffad84}.ppfm-map .pin .halo{stroke:#ffad8480}.ppfm-map .pin text{fill:#e2f7ec}.ppfm-map .map-caption strong{color:#ffbe9e}.ppfm-map .map-caption{max-width:260px}.ppfm-map .map-caption strong{font-size:38px}.receipt[data-state="review"]{background:#ffad8417;border-color:#ffad8447}.receipt[data-state="shared"]{background:#9aebce17;border-color:#9aebce4d}.enter-map{display:inline-flex;align-items:center;gap:9px;margin:25px auto 0;padding:14px 17px;border:1px solid #9aebce85;border-radius:11px;background:#9aebce;color:#06251c;font:800 10px var(--mono);letter-spacing:.045em;text-decoration:none;box-shadow:0 14px 30px #0003;transition:transform .18s ease,box-shadow .18s ease}.enter-map:hover{transform:translateY(-2px);box-shadow:0 20px 38px #0004}.enter-map svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.page-enter-note{display:flex;align-items:center;gap:7px;margin-top:18px;color:#8ba898;font:8px var(--mono);letter-spacing:.06em}.page-enter-note i{width:5px;height:5px;border-radius:50%;background:var(--amber)}.progress i{position:relative;overflow:hidden}.progress i.current{background:#bed1b71b}.progress i.current:after{content:"";position:absolute;inset:0;background:var(--amber);transform:translateX(-101%);animation:chapter-progress var(--chapter-duration,6500ms) linear forwards}.progress i.complete{background:var(--amber)}.click-hint{position:absolute;z-index:2;right:7%;bottom:27px;color:#668073;font:8px var(--mono)}@keyframes chapter-progress{to{transform:translateX(0)}}@media(max-width:720px){.brand-image{width:34px;height:34px}.click-hint{display:none}.enter-map{margin-top:15px;padding:11px 12px;font-size:8px}.page-enter-note{justify-content:center;margin-top:12px}.ppfm-map .map-caption strong{font-size:28px}}@media(prefers-reduced-motion:reduce){.progress i.current:after{animation:none;transform:none}}
+:focus-visible{outline:3px solid var(--amber);outline-offset:4px}.skip-link{position:absolute;z-index:5;top:12px;left:5.2%;padding:10px 13px;border-radius:9px;background:var(--teal);color:#06251c;font:700 10px var(--mono);text-decoration:none;transform:translateY(-160%);transition:transform .18s ease}.skip-link:focus{transform:none}.brand-image{width:41px;height:41px;border:1px solid #ffad8452;border-radius:12px;box-shadow:0 10px 26px #0003}.prototype i{background:var(--amber)}.page{cursor:pointer}.page a,.page button{cursor:pointer}.ppfm-map .map-canvas{background:radial-gradient(circle at 65% 38%,#2a71614f,transparent 28%),#102c28}.ppfm-map .land{fill:#173b31}.ppfm-map .contour{stroke:#9aebce}.ppfm-map .route{stroke:#ffad8468}.ppfm-map .pin{fill:#ffad84}.ppfm-map .pin .halo{stroke:#ffad8480}.ppfm-map .pin text{fill:#e2f7ec}.ppfm-map .map-caption strong{color:#ffbe9e}.ppfm-map .map-caption{max-width:260px}.ppfm-map .map-caption strong{font-size:38px}.receipt[data-state="review"]{background:#ffad8417;border-color:#ffad8447}.receipt[data-state="shared"]{background:#9aebce17;border-color:#9aebce4d}.page-enter-note{display:flex;align-items:center;gap:7px;margin-top:18px;color:#8ba898;font:8px var(--mono);letter-spacing:.06em}.page-enter-note i{width:5px;height:5px;border-radius:50%;background:var(--amber)}.progress i{position:relative;overflow:hidden}.progress i.current{background:#bed1b71b}.progress i.current:after{content:"";position:absolute;inset:0;background:var(--amber);transform:translateX(-101%);animation:chapter-progress var(--chapter-duration,6500ms) linear forwards}.progress i.complete{background:var(--amber)}.click-hint{position:absolute;z-index:2;right:7%;bottom:27px;color:#668073;font:8px var(--mono)}@keyframes chapter-progress{to{transform:translateX(0)}}@media(max-width:720px){.brand-image{width:34px;height:34px}.click-hint{display:none}.page-enter-note{justify-content:center;margin-top:12px}.ppfm-map .map-caption strong{font-size:28px}}@media(prefers-reduced-motion:reduce){.progress i.current:after{animation:none;transform:none}}
 
 /* Walkthrough refinement: stable full-page transitions and a clearer guided path. */
 .page{display:grid;position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transform:translateX(28px) scale(.985);transition:opacity .62s cubic-bezier(.2,0,0,1),transform .62s cubic-bezier(.2,0,0,1),visibility 0s linear .62s;animation:none}
@@ -67,7 +67,7 @@
           <p class="desc">In less than a minute, this guide shows how a safe resident observation can become useful context on Puerto Princesa’s shared flood map.</p>
           <p class="detail">It is a simple path: observe safely, add context, let a person review it, then read the published signal on the map.</p>
           <div class="walkthrough-steps" aria-label="Walkthrough steps"><span><b>01</b><em>Observe safely</em></span><span><b>02</b><em>Add context</em></span><span><b>03</b><em>Human review</em></span><span><b>04</b><em>Open the map</em></span></div>
-          <p class="page-enter-note"><i></i> Click or tap anywhere to begin</p>
+          <p class="page-enter-note"><i></i> Click or tap anywhere to open the shared map</p>
         </div>
       </article>
 
@@ -147,8 +147,7 @@
           <h1>Open the map with context.</h1>
           <p class="desc">The walkthrough ends where the shared flood map begins. Explore published observations and report only when it is safe.</p>
           <p class="detail">The map is the shared system of record for published observations. For immediate danger, call 911 first.</p>
-          <p class="step-note"><i></i> Step 4 of 4 · Continue to the shared map when ready</p>
-          <a class="enter-map" href="https://flood-map-capstone.pages.dev/#map">ENTER THE SHARED FLOOD MAP <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <p class="step-note"><i></i> Step 4 of 4 · Click or tap anywhere to open the shared map</p>
         </div>
       </article>
     </section>
@@ -157,11 +156,12 @@
       <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Walkthrough overview</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
     </footer>
     <p class="official">Community context, not emergency dispatch.</p>
-    <span class="click-hint">Click or tap to continue · ← → keys</span>
+    <span class="click-hint">Click or tap anywhere to open the shared map · swipe / ← → to continue the tour</span>
   </main>
   <script>
   (() => {
     const intro = document.getElementById('intro');
+    const sharedMapUrl = 'https://flood-map-capstone.pages.dev/#map';
     const pages = [...document.querySelectorAll('.page')];
     const names = ['Walkthrough overview', 'Step 1 · Observe safely', 'Step 2 · Human review', 'Step 3 · Shared map', 'Step 4 · Open the map'];
     const durations = [9000, 10000, 9500, 9000, 0];
@@ -187,7 +187,7 @@
         bar.classList.toggle('current', index === current && current < pages.length - 1);
       });
       document.documentElement.style.setProperty('--chapter-duration', `${durations[current]}ms`);
-      clickHint.hidden = current === pages.length - 1;
+      clickHint.hidden = false;
       document.title = `${String(current + 1).padStart(2, '0')} — ${names[current]} · Puerto Princesa Flood Map`;
     }
     function show(index) {
@@ -223,8 +223,8 @@
     function advance() { if (current < pages.length - 1) show(current + 1); }
 
     intro.addEventListener('click', (event) => {
-      if (Date.now() < suppressClickUntil || event.target.closest('a, button')) return;
-      advance();
+      if (Date.now() < suppressClickUntil || event.target.closest('a')) return;
+      window.location.assign(sharedMapUrl);
     });
     intro.addEventListener('pointerdown', (event) => {
       if (event.target.closest('a, button')) return;
