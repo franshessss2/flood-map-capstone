@@ -31,13 +31,14 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(prototype, /url=\.\.\/intro\.html/);
 });
 
-test("native wrappers begin at the hosted walkthrough and retain the approved origin boundary", async () => {
-  const [desktop, android, androidBuild, androidTheme, desktopPackage] = await Promise.all([
+test("native wrappers and installed PWA begin at the hosted walkthrough", async () => {
+  const [desktop, android, androidBuild, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),
     source("android/app/build.gradle.kts"),
     source("android/app/src/main/res/values/themes.xml"),
-    source("desktop/package.json")
+    source("desktop/package.json"),
+    source("manifest.webmanifest")
   ]);
 
   assert.match(desktop, /const APP_ORIGIN = "https:\/\/flood-map-capstone\.pages\.dev";/);
@@ -59,4 +60,8 @@ test("native wrappers begin at the hosted walkthrough and retain the approved or
   assert.match(android, /View\.OVER_SCROLL_NEVER/);
   assert.match(android, /applySystemBarStyle/);
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
+
+  const installedStart = new URL(JSON.parse(manifest).start_url, "https://flood-map-capstone.pages.dev/");
+  assert.equal(installedStart.pathname, "/intro.html");
+  assert.equal(installedStart.hash, "");
 });

@@ -1,0 +1,202 @@
+import {
+  clientIp,
+  digest,
+  handleError,
+  HttpError,
+  isRecord,
+  readJson,
+  requireEnv,
+  respond,
+  rpc,
+  supabase,
+  uuidPattern,
+} from "../_shared/http.ts";
+import { acceptedPhotoField, sanitizePhoto } from "../_shared/photo.ts";
+
+const action = "submit_report";
+const bucket = "/storage/v1/object/report-photos";
+const allowedDepths = ["ankle", "knee", "waist", "chest"];
+const bodyLimit = 680_000;
+
+type ReportAttempt = { ip: string; wait: number };
+type SubmitReportDependencies = {
+  allowedOrigins?: () => string[];
+  reserveReportAttempt?: (request: Request) => Promise<ReportAttempt>;
+};
+
+function validCoordinate(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+}
+
+function parseReport(value: unknown) {
+  if (!isRecord(value)) throw new HttpError(400, "invalid_report", "Enter the report details.");
+  const { id, barangay, lat, lng, depth, note, photo } = value;
+  if (
+    typeof id !== "string" || !uuidPattern.test(id) ||
+    typeof barangay !== "string" || Array.from(barangay.trim()).length < 2 ||
+    Array.from(barangay.trim()).length > 60 || /[\p{Cc}\p{Cs}]/u.test(barangay) ||
+    typeof depth !== "string" || !allowedDepths.includes(depth) ||
+    (note != null && (typeof note !== "string" || Array.from(note).length > 500 || /[\0\p{Cs}]/u.test(note)))
+  ) {
+    throw new HttpError(400, "invalid_report", "Check the barangay, depth and optional 500-character note.");
+  }
+  if (!validCoordinate(lat, 9.48, 10.32) || !validCoordinate(lng, 118.40, 119.17)) {
+    throw new HttpError(
+      400,
+      "invalid_report",
+      "Choose a pin inside the Puerto Princesa reporting area. Check the latitude and longitude order.",
+    );
+  }
+  if (photo != null && !acceptedPhotoField(photo)) {
+    throw new HttpError(400, "invalid_photo", "Upload a valid JPEG no larger than 500 KB.");
+  }
+  return {
+    id: id.toLowerCase(),
+    barangay: barangay.trim(),
+    lat,
+    lng,
+    depth,
+    note: note?.trim() || null,
+    photo: photo ?? null,
+  };
+}
+
+function configuredOrigins() {
+  return requireEnv("APP_ORIGINS").split(",").map((entry) => entry.trim());
+}
+
+async function reserveReportAttempt(request: Request): Promise<ReportAttempt> {
+  const ip = clientIp(request);
+  const rateKey = await digest(ip, requireEnv("IP_HASH_KEY"));
+  const wait = await rpc<number>("take_report_attempt", { hash: rateKey });
+  if (!Number.isInteger(wait) || wait < 0) throw new Error("Invalid database rate limit response");
+  return { ip, wait };
+}
+
+async function verifyTurnstile(token: unknown, ip: string, hostname: string) {
+  if (typeof token !== "string" || token.length === 0 || token.length > 2048) {
+    throw new HttpError(400, "challenge_required", "Complete the verification challenge.");
+  }
+  const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    body: new URLSearchParams({ secret: requireEnv("TURNSTILE_SECRET_KEY"), response: token, remoteip: ip }),
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error(`Turnstile service error (${response.status})`);
+  const result = await response.json();
+  if (result.success !== true || result.hostname !== hostname || result.action !== action) {
+    throw new HttpError(
+      400,
+      "challenge_invalid",
+      "Verification expired or failed. Complete a fresh challenge.",
+    );
+  }
+}
+
+async function removeUpload(path: string | null) {
+  if (!path) return;
+  try {
+    await supabase(bucket, {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ prefixes: [path] }),
+    });
+  } catch {
+    console.error("Could not remove unused report photo");
+  }
+}
+
+/**
+ * Keep CORS negotiation ahead of the protected report-attempt reservation. Browsers
+ * preflight cross-origin JSON POSTs automatically; those protocol checks must never
+ * consume a resident's limited report-attempt budget.
+ */
+export function createSubmitReportHandler({
+  allowedOrigins = configuredOrigins,
+  reserveReportAttempt: reserveAttempt = reserveReportAttempt,
+}: SubmitReportDependencies = {}) {
+  return async (request: Request): Promise<Response> => {
+    const headers = new Headers({ vary: "Origin" });
+    try {
+      const origin = request.headers.get("origin");
+      if (!origin || !allowedOrigins().includes(origin)) {
+        return respond({ code: "forbidden", error: "This site cannot submit reports." }, 403, headers);
+      }
+      headers.set("access-control-allow-origin", origin);
+      headers.set("access-control-allow-methods", "POST, OPTIONS");
+      headers.set("access-control-allow-headers", "authorization, apikey, content-type, x-client-info");
+      headers.set("access-control-expose-headers", "retry-after");
+      if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+      if (request.method !== "POST") {
+        headers.set("allow", "POST, OPTIONS");
+        return respond({ code: "method_not_allowed", error: "Use POST to submit a report." }, 405, headers);
+      }
+
+      const { ip, wait } = await reserveAttempt(request);
+      if (wait > 0) {
+        throw new HttpError(429, "rate_limited", "Too many attempts. Try again in a few minutes.", wait);
+      }
+
+      const body = await readJson(request, bodyLimit);
+      const report = parseReport(body);
+      const requestHash = await digest(JSON.stringify(report));
+      const requestKey = { request_id: report.id, request_hash: requestHash };
+      const previous = await rpc<string>("report_request_status", requestKey);
+      if (previous === "replay") {
+        return respond({ id: report.id, status: "pending", replayed: true }, 200, headers);
+      }
+      if (previous === "conflict") {
+        throw new HttpError(409, "id_conflict", "This report ID was already used.");
+      }
+
+      await verifyTurnstile(isRecord(body) ? body.turnstile_token : null, ip, new URL(origin).hostname);
+      let photoPath = null;
+      if (report.photo) {
+        const jpeg = sanitizePhoto(report.photo);
+        photoPath = `${report.id}/${crypto.randomUUID()}.jpg`;
+        await supabase(`${bucket}/${photoPath}`, {
+          method: "POST",
+          headers: { "content-type": "image/jpeg", "cache-control": "max-age=0", "x-upsert": "false" },
+          body: jpeg,
+        });
+      }
+
+      // If the database call fails ambiguously, keep the object so a committed report
+      // never points to deleted media. The operator can reconcile stranded objects.
+      const result = await rpc<string>("insert_resident_report", {
+        ...requestKey,
+        report_barangay: report.barangay,
+        report_lat: report.lat,
+        report_lng: report.lng,
+        report_depth: report.depth,
+        report_note: report.note,
+        report_photo_path: photoPath,
+      });
+      if (result === "created") {
+        return respond({ id: report.id, status: "pending", replayed: false }, 201, headers);
+      }
+      if (!["replay", "duplicate", "conflict", "outside"].includes(result)) {
+        throw new Error("Invalid report insert response");
+      }
+      await removeUpload(photoPath);
+      if (result === "replay") {
+        return respond({ id: report.id, status: "pending", replayed: true }, 200, headers);
+      }
+      if (result === "duplicate") {
+        throw new HttpError(
+          409,
+          "duplicate",
+          "A recent report already describes flooding nearby at this depth.",
+        );
+      }
+      if (result === "outside") {
+        throw new HttpError(400, "invalid_report", "Choose a pin within Puerto Princesa City.");
+      }
+      throw new HttpError(409, "id_conflict", "This report ID was already used.");
+    } catch (error) {
+      return handleError(error, headers);
+    }
+  };
+}
+
+export const handleSubmitReport = createSubmitReportHandler();
