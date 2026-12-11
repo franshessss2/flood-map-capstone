@@ -140,7 +140,6 @@
 
     <footer class="bottom">
       <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Start with a signal</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
-      <nav class="nav" aria-label="Introduction pages"><button type="button" id="previous" aria-label="Previous page" disabled>← Previous</button><button type="button" id="next" aria-label="Next page">Next →</button></nav>
     </footer>
     <p class="official">Community context, not emergency dispatch.</p>
     <span class="click-hint">Click or tap to continue · ← → keys</span>
@@ -153,8 +152,6 @@
     const durations = [6500, 6500, 6500, 6500, 0];
     const chapter = document.getElementById('chapter');
     const bars = [...document.querySelectorAll('#progress i')];
-    const previous = document.getElementById('previous');
-    const next = document.getElementById('next');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer = 0;
@@ -187,16 +184,11 @@
         bar.classList.toggle('complete', index < current);
         bar.classList.toggle('current', index === current && current < pages.length - 1);
       });
-      previous.disabled = current === 0;
-      next.disabled = current === pages.length - 1;
-      next.setAttribute('aria-label', current === pages.length - 1 ? 'Final introduction page' : 'Next page');
       document.title = `${String(current + 1).padStart(2, '0')} — ${names[current]} · Puerto Princesa Flood Map`;
       schedule();
     }
     function advance() { if (current < pages.length - 1) show(current + 1); }
 
-    previous.addEventListener('click', (event) => { event.stopPropagation(); show(current - 1); });
-    next.addEventListener('click', (event) => { event.stopPropagation(); advance(); });
     intro.addEventListener('click', (event) => {
       if (Date.now() < suppressClickUntil || event.target.closest('a, button')) return;
       advance();
