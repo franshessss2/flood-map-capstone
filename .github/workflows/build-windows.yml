@@ -2,6 +2,12 @@ name: Build PPFM Windows app
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the generated executable as a prerelease"
+        required: false
+        type: boolean
+        default: false
   push:
     paths:
       - "desktop/**"
@@ -20,7 +26,7 @@ on:
       - ".github/workflows/build-windows.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package:
@@ -48,6 +54,22 @@ jobs:
       - name: Package Windows portable executable
         working-directory: desktop
         run: npm run dist:win
+      - name: Publish requested prerelease
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+        working-directory: desktop
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "ppfm-map-first-windows-x64-${{ github.sha }}"
+          $asset = "dist/PPFM-Map-First-Windows-x64.exe#PPFM-Map-First-Windows-x64.exe"
+          $notes = "Practice-only, local Windows x64 desktop build of PPFM Map First. This unsigned portable executable is not an official government, warning, routing, dispatch, or rescue service."
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $asset --clobber --repo $env:GITHUB_REPOSITORY
+          } else {
+            gh release create $tag $asset --target $env:GITHUB_SHA --title "PPFM Map First for Windows x64" --notes $notes --prerelease --repo $env:GITHUB_REPOSITORY
+          }
       - name: Upload Windows executable
         uses: actions/upload-artifact@v4
         with:
