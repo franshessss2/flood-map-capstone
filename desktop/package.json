@@ -1,0 +1,40 @@
+{
+  "name": "ppfm-map-first-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Practice-only Puerto Princesa Flood Map desktop app for Windows.",
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:runtime": "node scripts/prepare-runtime.cjs",
+    "verify:runtime": "node scripts/verify-runtime.cjs",
+    "start": "npm run prepare:runtime && electron .",
+    "dist:win": "npm run prepare:runtime && electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.ppfm.practice.desktop",
+    "productName": "PPFM Map First",
+    "asar": true,
+    "files": [
+      "main.cjs",
+      "app/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "PPFM-Map-First-Windows-x64.${ext}"
+    }
+  }
+}

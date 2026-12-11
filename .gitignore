@@ -16,3 +16,8 @@ android/local.properties
 android/.idea/
 *.apk
 *.aab
+
+# Electron desktop build artefacts
+desktop/app/
+desktop/dist/
+desktop/node_modules/

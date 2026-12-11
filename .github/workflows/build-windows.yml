@@ -1,0 +1,57 @@
+name: Build PPFM Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "prototypes/deepseek-ui-concept.html"
+      - "data/puerto-princesa-barangays.geojson"
+      - "data/BOUNDARIES.md"
+      - "vendor/leaflet/**"
+      - ".github/workflows/build-windows.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "prototypes/deepseek-ui-concept.html"
+      - "data/puerto-princesa-barangays.geojson"
+      - "data/BOUNDARIES.md"
+      - "vendor/leaflet/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package portable x64 executable
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: Install desktop build dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Verify local runtime bundle
+        working-directory: desktop
+        run: |
+          npm run prepare:runtime
+          npm run verify:runtime
+      - name: Package Windows portable executable
+        working-directory: desktop
+        run: npm run dist:win
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: PPFM-Map-First-Windows-x64
+          path: desktop/dist/PPFM-Map-First-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 14
