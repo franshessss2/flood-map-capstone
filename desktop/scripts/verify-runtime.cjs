@@ -20,6 +20,7 @@ try {
 
   const main = readFileSync(join(desktopRoot, "main.cjs"), "utf8");
   expect(main.includes('APP_ORIGIN = "https://flood-map-capstone.pages.dev"'), "Desktop must open the approved HTTPS PPFM origin.");
+  expect(main.includes('APP_URL = `${APP_ORIGIN}/intro.html`'), "Desktop must begin with the approved hosted PPFM walkthrough.");
   expect(main.includes("nodeIntegration: false"), "Desktop window must not enable Node integration.");
   expect(main.includes("contextIsolation: true"), "Desktop window must isolate its renderer context.");
   expect(main.includes("sandbox: true"), "Desktop window must sandbox its renderer.");

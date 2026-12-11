@@ -22,7 +22,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 
 private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
-private const val APP_URL = "$APP_ORIGIN/#map"
+private const val APP_URL = "$APP_ORIGIN/intro.html"
 private const val LOCATION_REQUEST = 614
 
 /**

@@ -8,9 +8,9 @@ The application now uses the shared Supabase project as the source of truth. Bro
 | --- | --- | --- | --- |
 | SRC-01 | Run `npm run lint` | JavaScript and test source pass linting. | Passed locally |
 | SRC-02 | Run `npm test` | Unit tests for geometry, aggregation, identity, i18n, CSP publish assets, and contrast pass. | Passed locally |
-| SRC-03 | Run `npm run build` | Static publish tree includes the configured public Supabase client, live-data bootstrap, and no retired queue module. | Passed locally |
-| SRC-04 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | Windows package is a hardened remote wrapper with no packaged local report runtime. | Passed locally |
-| SRC-05 | Inspect Android wrapper source | Only approved HTTPS origin is embedded; no native report/review store, cleartext traffic, or file/content access is enabled. | Passed statically |
+| SRC-03 | Run `npm run build` | Static publish tree includes the configured public Supabase client, CSP-safe `intro.html` walkthrough assets, live-data bootstrap, and no retired queue module. | Passed locally |
+| SRC-04 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | Windows package is a hardened remote wrapper that begins at the hosted walkthrough with no packaged local report runtime. | Pending this update |
+| SRC-05 | Inspect Android wrapper source | Only the approved HTTPS origin and hosted walkthrough path are embedded; no native report/review store, cleartext traffic, or file/content access is enabled. | Pending this update |
 
 ## Browser behavior
 
@@ -35,6 +35,6 @@ The application now uses the shared Supabase project as the source of truth. Bro
 | HST-06 | Sign in with a non-allowlisted Auth user | Review, advisory management, and pending/private media access are denied. |
 | HST-07 | Submit beyond rate limit from the same verified staging IP | Function returns `429` with `Retry-After`; a distinct staging egress is independently counted. |
 | HST-08 | Check Realtime and optional alert webhook | Reviewer receives pending notification; configured alert fires once without leaking private photo content. |
-| HST-09 | Build and launch Android/Windows replacements | Both open exactly the approved Pages origin and show the same hosted records as a browser. |
+| HST-09 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`; tapping the walkthrough opens the same approved-origin map and hosted records as a browser. |
 
 Playwright browser execution is environment-dependent because its Chromium binary is not present in this workspace. CI installs Chromium before running the suite.

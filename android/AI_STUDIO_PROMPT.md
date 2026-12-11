@@ -1,8 +1,8 @@
 # Android implementation brief · Puerto Princesa Flood Map
 
-Build a secure Android wrapper for the existing shared HTTPS PPFM system:
+Build a secure Android wrapper for the existing shared HTTPS PPFM system. Its first screen is the hosted guided walkthrough, which then opens the shared map on the same origin:
 
-`https://flood-map-capstone.pages.dev`
+`https://flood-map-capstone.pages.dev/intro.html`
 
 ## Required behavior
 

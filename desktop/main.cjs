@@ -2,7 +2,7 @@ const { app, BrowserWindow, session, shell } = require("electron");
 const { join } = require("node:path");
 
 const APP_ORIGIN = "https://flood-map-capstone.pages.dev";
-const APP_URL = `${APP_ORIGIN}/#map`;
+const APP_URL = `${APP_ORIGIN}/intro.html`;
 const GEOLOCATION_PERMISSIONS = new Set(["geolocation"]);
 const SAFE_EXTERNAL_PROTOCOLS = new Set(["https:", "mailto:", "tel:"]);
 
@@ -35,7 +35,7 @@ function createWindow() {
     title: "Puerto Princesa Flood Map",
     icon: join(app.getAppPath(), "build", "icon.ico"),
     autoHideMenuBar: true,
-    backgroundColor: "#f5f7f6",
+    backgroundColor: "#06251c",
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
