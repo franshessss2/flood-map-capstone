@@ -23,6 +23,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
 private const val APP_URL = "$APP_ORIGIN/intro.html"
@@ -43,12 +46,30 @@ class MainActivity : Activity() {
         WebView.setWebContentsDebuggingEnabled(false)
         webView = buildWebView()
         setContentView(webView)
+        applyWebViewInsets()
         if (savedInstanceState == null) webView.loadUrl(APP_URL) else webView.restoreState(savedInstanceState)
     }
 
     /**
+     * Keep browser content out of the status/navigation-bar regions even on Android
+     * releases where target SDK 35 forces edge-to-edge drawing. The explicit inset
+     * padding avoids page headings being hidden behind the status bar on real phones.
+     */
+    private fun applyWebViewInsets() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(webView)
+    }
+
+    /**
      * Android 15 enforces edge-to-edge rendering for target SDK 35 by default. The
-     * hosted public pages are regular documents, so keep them below the system bars
+     * hosted public pages are regular documents, so keep their system chrome legible
      * and make the status/navigation chrome match the active hosted route.
      */
     private fun applySystemBarStyle(url: String?) {
@@ -78,6 +99,9 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun buildWebView(): WebView = WebView(this).apply {
         setBackgroundColor(Color.rgb(245, 247, 246))
+        // Prevent Android's edge-effect glow from painting a coloured horizontal
+        // band across the hosted page during a fast scroll.
+        overScrollMode = View.OVER_SCROLL_NEVER
         layoutParams = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT

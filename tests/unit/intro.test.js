@@ -48,6 +48,9 @@ test("native wrappers begin at the hosted walkthrough and retain the approved or
   assert.match(androidBuild, /versionCode = 4/);
   assert.match(androidBuild, /versionName = "1\.1\.0"/);
   assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(android, /applyWebViewInsets/);
+  assert.match(android, /WindowInsetsCompat\.Type\.systemBars/);
+  assert.match(android, /View\.OVER_SCROLL_NEVER/);
   assert.match(android, /applySystemBarStyle/);
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
 });
