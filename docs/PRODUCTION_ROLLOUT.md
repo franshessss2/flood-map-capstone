@@ -23,4 +23,4 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 - Sign in as the existing allowlisted reviewer, inspect a pending record, verify it, and confirm only the verified record appears to an anonymous public browser.
 - Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
 - Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
-- Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers open the same Pages origin and must not be released as independent local-data clients.
+- Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers open the same Pages origin and must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.
