@@ -30,7 +30,7 @@
           <p class="site-subtitle">Community flood reports, water depth tracking, and advisories for Puerto Princesa City</p>
           <time id="print-date" class="print-date"></time>
         </div>
-        <p id="portal-status" class="portal-status" role="status">Capstone prototype. Not an official CDRRMO channel.</p>
+        <p id="portal-status" class="portal-status" role="status">Community flood reporting system. Not an emergency dispatch or official warning channel.</p>
       </div>
       <nav class="site-nav" aria-label="Main">
         <div class="public-links">
@@ -53,7 +53,7 @@
         </div>
         <div class="nav-actions">
           <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
-          <a class="p" href="#report">Report flood<span id="queue-count"></span></a>
+          <a class="p" href="#report">Report flood</a>
         </div>
       </nav>
     </div>
@@ -62,14 +62,14 @@
     <button id="emergency-dismiss" type="button" class="emergency-dismiss" aria-label="Dismiss emergency information">Dismiss</button>
   </aside>
   <main id="main" tabindex="-1">
-    <div class="practice-notice" id="practice-notice" role="status" hidden>
-      <span>Practice mode: sample reports are fictional and changes stay in this browser.</span>
+    <div class="practice-notice" id="service-notice" role="status">
+      <span>Verified reports, advisories, and reviews use the shared PPFM service.</span>
     </div>
     <section id="safety-panel" class="safety-panel" aria-labelledby="safety-title">
       <div class="safety-copy">
         <p class="eyebrow">Emergency safety</p>
         <h2 id="safety-title">For immediate danger, call 911</h2>
-        <p>This capstone prototype does not dispatch responders or replace official warnings. If flooding threatens life or safety, call the nationwide emergency hotline first.</p>
+        <p>This reporting system does not dispatch responders or replace official warnings. If flooding threatens life or safety, call the nationwide emergency hotline first.</p>
       </div>
       <div class="safety-actions">
         <a class="p" href="tel:911">Call 911</a>
@@ -168,12 +168,6 @@
         <h2 id="report-title">Report a flood</h2>
         <p class="section-lead">Share where flooding is happening and how deep the water is. CDRRMO reviewers check every report before it appears on the public map.</p>
       </div>
-      <section id="queue-panel" class="pan" aria-labelledby="queue-title" hidden>
-        <h3 id="queue-title">Saved reports</h3>
-        <p id="queue-connection" role="status"></p>
-        <ul id="queue-list"></ul>
-        <button id="retry-queue" type="button">Retry saved reports</button>
-      </section>
       <ol id="report-steps" class="report-steps" aria-label="Report steps">
         <li aria-current="step" data-step="1"><span>1</span> Location</li>
         <li data-step="2"><span>2</span> Details</li>
@@ -184,7 +178,7 @@
         <div class="verification-guide-copy">
           <p>Reports are checked before appearing on the public map. Reviewers can reject reports that are outside Puerto Princesa City, duplicates, incomplete, or not about flooding.</p>
           <p>Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.</p>
-          <p class="muted">Practice mode does not have a live review team or a promised verification time.</p>
+          <p class="muted">Submission is not an emergency dispatch request and does not promise a verification time.</p>
         </div>
       </details>
       <form id="f" class="pan report-form">
@@ -401,13 +395,13 @@
         <dl>
           <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
           <dt>Who can see it</dt><dd>CDRRMO reviewers can see pending and rejected reports. Verified report details can appear on the public map.</dd>
-          <dt>How long</dt><dd>Local drafts remain until removed or browser data is cleared. Hosted retention is set once a municipal backend is configured.</dd>
+          <dt>How long</dt><dd>Report retention is managed by the shared PPFM service. Reports are not saved as browser drafts.</dd>
         </dl>
       </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.</p>
-      <p>In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
-      <p>Offline drafts and practice data stay in this browser. Manage drafts on the <a href="#report">Report flood</a> page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.</p>
+      <p>Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
+      <p>Reports, reviews, and advisories are stored in the shared PPFM service. This site does not keep report drafts or review decisions on your device.</p>
       <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>
@@ -415,11 +409,11 @@
         <h2 id="accessibility-title">Accessibility statement</h2>
         <p class="section-lead">Design standards, keyboard access, and non-visual map alternatives.</p>
       </div>
-      <p>This capstone prototype aims to meet WCAG 2.1 Level AA. This is a target, not a certification.</p>
+      <p>This service aims to meet WCAG 2.1 Level AA. This is a target, not a certification.</p>
       <h3>Known limitations</h3>
       <p>The interactive map canvas is visual. Use the <a href="#map">Reports in this view list</a> on the Map page for a keyboard-navigable text alternative showing currently filtered reports.</p>
       <h3>Report an accessibility barrier</h3>
-      <p id="accessibility-contact-empty">No barrier-reporting contact has been configured for this prototype.</p>
+      <p id="accessibility-contact-empty">No barrier-reporting contact has been configured for this service.</p>
       <ul id="accessibility-contact" hidden></ul>
       <p id="accessibility-reviewed"></p>
       <p class="prose-actions"><a href="#map">Back to flood map</a></p>
@@ -436,7 +430,7 @@
     <div class="footer-grid">
       <section aria-labelledby="footer-about-title">
         <h2 id="footer-about-title">About this portal</h2>
-        <p>Capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.</p>
+        <p>Shared public flood reporting, verified observations, advisories, and flood-prone area mapping for Puerto Princesa City.</p>
         <ul class="footer-links">
           <li><a href="#map">Verified flood map</a></li>
           <li><a href="#report">Submit a flood report</a></li>
@@ -457,7 +451,7 @@
       </section>
       <section aria-labelledby="footer-contact-title">
         <h2 id="footer-contact-title">CDRRMO contact</h2>
-        <p id="footer-contact-empty">Official emergency contact details have not been configured for this prototype.</p>
+        <p id="footer-contact-empty">Official emergency contact details have not been configured for this service.</p>
         <ul id="footer-contact" class="footer-links" hidden></ul>
       </section>
       <section aria-labelledby="footer-legal-title">

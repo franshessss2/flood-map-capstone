@@ -1,37 +1,29 @@
 # Puerto Princesa Flood Map · Android
 
-This is the native Android counterpart to the current **Map First** report-flow PR.
-It deliberately remains a **practice-only, browser/device-local experience**: it has no
-live hazard feed, rescue request, routing claim, street-address lookup, or server upload.
+The Android app is a thin, hardened WebView wrapper for the same shared PPFM HTTPS system used in a browser and in the Windows app:
 
-## What is implemented
+`https://flood-map-capstone.pages.dev`
 
-- A Kotlin + Jetpack Compose, phone-first reporting flow.
-- A sourced local Puerto Princesa barangay map drawn from the repository's canonical
-  `data/puerto-princesa-barangays.geojson` file.
-- Optional approximate pin placement; a unique polygon match fills the barangay field.
-- Manual barangay selection highlights the actual selected polygon, not its screen bounds.
-- Full-resolution boundary rings stay available for local barangay matching while precomputed,
-  lighter render rings keep the interactive overview responsive on phones.
-- The installed adaptive launcher icon uses the same PPFM teal/orange flood-pin identity as the site and Windows app.
-- Adult body-and-water references for ankle, knee, waist, and chest depth choices.
-- Local-only practice save using the device's private `SharedPreferences` storage.
-- Clear practice boundary and 911 emergency wording.
+## What it does
+
+- Loads verified flood records, advisories, protected resident reporting, and the allowlisted reviewer workflow from the shared live service. It does **not** contain a sample map, local report queue, local reviewer data, or an independent database.
+- Uses the PPFM flood-pin adaptive launcher icon.
+- Requires HTTPS and blocks cleartext content, file/content URL access, mixed content, webview embedding, and certificate errors.
+- Enables location only when a person uses the website's map-location control and Android grants the requested location permission to the approved PPFM origin.
+- Opens non-PPFM HTTPS, telephone, and email links through Android rather than allowing them to navigate the embedded app.
+- Requires an internet connection. The website remains the source of truth.
+
+The wrapper deliberately does not add its own location database, account system, analytics SDK, background process, notifications, or native report persistence.
 
 ## Open in Android Studio
 
 1. Open the `android/` folder in the latest stable Android Studio.
-2. Allow Gradle sync. The project requires JDK 17, Android SDK 35, and internet access for
-   the standard Android/Compose dependencies on the first sync.
+2. Allow Gradle sync. The project requires JDK 17, Android SDK 35, and internet access for the standard Android dependencies on first sync.
 3. Run the `app` configuration on an emulator or Android device.
-
-The app module declares `../../data` as an Android asset source so the web and Android
-implementations use the same 66-barangay GeoJSON file. Do not copy a different boundary
-file into the Android project without also updating the attribution and validation.
 
 ## Local build
 
-Using the included standard Gradle wrapper, run:
+Using the included Gradle wrapper, run:
 
 ```sh
 ./gradlew :app:assembleDebug

@@ -223,10 +223,6 @@ function setMapDataStatus(message, stale = false) {
 }
 
 function renderMapFreshness() {
-  if (!live) {
-    setMapDataStatus("Practice data only—sample reports stay in this browser.");
-    return;
-  }
   const sources = [API.freshness("reports"), API.freshness("prone-cells")].filter(Boolean);
   if (!sources.length) {
     setMapDataStatus("Map data is available.");
@@ -264,7 +260,7 @@ function renderReportList() {
 export async function drawMap() {
   const request = ++sequence;
   hasDrawn = false;
-  setMapDataStatus(live ? "Loading latest map data…" : "Loading practice sample data…");
+  setMapDataStatus("Loading latest map data…");
   const loading = $("#map-list-loading");
   loading.hidden = false;
   $("#map-error").hidden = true;
@@ -284,7 +280,7 @@ export async function drawMap() {
     mainMap.invalidateSize();
     const bounds = mainMap.getBounds();
     const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
-    const [history, prone] = await Promise.all([API.listPublic(live ? view : undefined), API.proneCells()]);
+    const [history, prone] = await Promise.all([API.listPublic(view), API.proneCells()]);
     const names = await barangayNames(history.map(row => row.barangay));
     if (request !== sequence) return;
     const depth = $("#dep").value;

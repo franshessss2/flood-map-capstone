@@ -3,10 +3,10 @@ import test from "node:test";
 import { CFG } from "../../js/config.js";
 import { portalIdentity } from "../../js/identity.js";
 
-test("default prototype identity cannot show official contact details or emergency claims", () => {
+test("default shared-service identity cannot show official contact details or emergency claims", () => {
   const settings = portalIdentity(CFG, "https://preview.example");
   assert.equal(settings.official, false);
-  assert.equal(settings.label, "Capstone prototype. Not an official CDRRMO channel.");
+  assert.equal(settings.label, "Community flood reporting system. Not an emergency dispatch or official warning channel.");
   assert.equal(settings.sealUrl, "");
   assert.equal(settings.hotline, null);
   assert.deepEqual(settings.contacts, []);

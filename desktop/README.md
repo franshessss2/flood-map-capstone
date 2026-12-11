@@ -1,13 +1,16 @@
-# PPFM Map First for Windows
+# Puerto Princesa Flood Map for Windows
 
-This directory packages the existing **Map First** practice workflow as a 64-bit Windows desktop application.
+This directory packages a 64-bit Windows wrapper for the shared **Puerto Princesa Flood Map** HTTPS service:
+
+`https://flood-map-capstone.pages.dev`
 
 ## Scope
 
-- It embeds `prototypes/deepseek-ui-concept.html`, the shared PPFM launcher icon, vendored Leaflet, and the canonical Puerto Princesa barangay boundaries.
-- The desktop shell blocks web requests and denies browser permissions. The local report-location map therefore remains local-only and approximate.
-- It is a practice-only prototype, not a government service, live warning source, dispatch channel, routing tool, or rescue-request application.
-- The Windows artifact is an unsigned portable `.exe`; Windows may show a publisher/reputation warning until a project owner signs it with a code-signing certificate.
+- The executable opens the same live PPFM experience used in a browser and on Android. Verified map records, advisories, resident reports, and reviewer activity come from the shared hosted service; it does not embed sample reports, a local review queue, or a device-local report database.
+- The wrapper permits only the deployed PPFM origin for top-level navigation. External HTTPS, telephone, and email links open through Windows instead of inside the app.
+- Node integration is disabled, the renderer is sandboxed and isolated, embedded webviews are blocked, and only an on-page request from the approved origin can request geolocation.
+- The artifact is an unsigned portable `.exe`; Windows may show a publisher/reputation warning until a project owner signs it with a code-signing certificate.
+- An internet connection is required. The website remains the source of truth.
 
 ## Build locally
 
@@ -20,8 +23,8 @@ npm run verify:runtime
 npm run dist:win
 ```
 
-The generated executable is written to `desktop/dist/PPFM-Map-First-Windows-x64.exe`.
+The generated executable is written to `desktop/dist/Puerto-Princesa-Flood-Map-Windows-x64.exe`.
 
 ## GitHub Actions build
 
-The repository workflow `.github/workflows/build-windows.yml` builds the same portable x64 executable on a Windows runner and uploads it as the `PPFM-Map-First-Windows-x64` workflow artifact.
+The repository workflow `.github/workflows/build-windows.yml` builds the same portable x64 executable and uploads it as `Puerto-Princesa-Flood-Map-Windows-x64`.

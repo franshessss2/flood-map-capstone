@@ -1,8 +1,8 @@
 {
-  "name": "ppfm-map-first-desktop",
+  "name": "ppfm-desktop",
   "version": "1.0.0",
   "private": true,
-  "description": "Practice-only Puerto Princesa Flood Map desktop app for Windows.",
+  "description": "Windows wrapper for the shared Puerto Princesa Flood Map service.",
   "main": "main.cjs",
   "scripts": {
     "prepare:runtime": "node scripts/prepare-runtime.cjs",
@@ -15,12 +15,11 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "com.ppfm.practice.desktop",
-    "productName": "PPFM Map First",
+    "appId": "com.ppfm.floodmap.desktop",
+    "productName": "Puerto Princesa Flood Map",
     "asar": true,
     "files": [
-      "main.cjs",
-      "app/**"
+      "main.cjs"
     ],
     "directories": {
       "output": "dist"
@@ -35,7 +34,7 @@
           ]
         }
       ],
-      "artifactName": "PPFM-Map-First-Windows-x64.${ext}"
+      "artifactName": "Puerto-Princesa-Flood-Map-Windows-x64.${ext}"
     }
   }
 }

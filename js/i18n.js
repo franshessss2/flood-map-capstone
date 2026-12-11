@@ -4,7 +4,7 @@ import { D } from "./config.js";
 export const FILIPINO = Object.freeze({
   "Skip to content": "Lumaktaw sa nilalaman",
   "Community flood reports, water depth tracking, and advisories for Puerto Princesa City": "Mga ulat ng baha mula sa komunidad, pagsubaybay sa lalim ng tubig, at mga abiso para sa Puerto Princesa City",
-  "Capstone prototype. Not an official CDRRMO channel.": "Prototype para sa capstone. Hindi ito opisyal na channel ng CDRRMO.",
+  "Community flood reporting system. Not an emergency dispatch or official warning channel.": "Sistema ng pag-uulat ng baha mula sa komunidad. Hindi ito serbisyong pang-emergency dispatch o opisyal na babala.",
   "Main": "Pangunahing nabigasyon",
   "Map": "Mapa",
   "Report flood": "Mag-ulat ng baha",
@@ -14,12 +14,12 @@ export const FILIPINO = Object.freeze({
   "Emergency information": "Impormasyong pang-emergency",
   "Dismiss emergency information": "Isara ang impormasyong pang-emergency",
   "Dismiss": "Isara",
-  "Practice mode: sample reports are fictional and changes stay in this browser.": "Practice mode: kathang-isip lamang ang mga halimbawang ulat at nananatili sa browser na ito ang mga pagbabago.",
-  "Practice data only—sample reports stay in this browser.": "Practice data lamang—nananatili sa browser na ito ang mga halimbawang ulat.",
-  "Loading practice sample data…": "Nilo-load ang mga halimbawang data para sa practice mode…",
+  "Verified reports, advisories, and reviews use the shared PPFM service.": "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.",
+  "Map data is available.": "Handa na ang datos ng mapa.",
+  "Loading latest map data…": "Nilo-load ang pinakabagong datos ng mapa…",
   "Emergency safety": "Pangkaligtasang pang-emergency",
   "For immediate danger, call 911": "Para sa agarang panganib, tumawag sa 911",
-  "This capstone prototype does not dispatch responders or replace official warnings. If flooding threatens life or safety, call the nationwide emergency hotline first.": "Ang capstone prototype na ito ay hindi nagpapadala ng mga reresponde at hindi kapalit ng mga opisyal na babala. Kung may panganib sa buhay o kaligtasan dahil sa baha, tumawag muna sa pambansang emergency hotline.",
+  "This reporting system does not dispatch responders or replace official warnings. If flooding threatens life or safety, call the nationwide emergency hotline first.": "Ang sistemang ito ng pag-uulat ay hindi nagpapadala ng mga reresponde at hindi kapalit ng mga opisyal na babala. Kung may panganib sa buhay o kaligtasan dahil sa baha, tumawag muna sa pambansang emergency hotline.",
   "Call 911": "Tumawag sa 911",
   "Official PAGASA flood guidance": "Opisyal na gabay ng PAGASA tungkol sa baha",
   "Enable JavaScript to use the flood map.": "Paganahin ang JavaScript upang magamit ang mapa ng baha.",
@@ -92,7 +92,7 @@ export const FILIPINO = Object.freeze({
   "How verification works": "Paano isinasagawa ang beripikasyon",
   "Reports are checked before appearing on the public map. Reviewers can reject reports that are outside Puerto Princesa City, duplicates, incomplete, or not about flooding.": "Sinusuri ang mga ulat bago lumabas sa pampublikong mapa. Maaaring tanggihan ng mga tagasuri ang mga ulat na nasa labas ng Puerto Princesa City, doble, kulang ang detalye, o hindi tungkol sa baha.",
   "Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.": "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.",
-  "Practice mode does not have a live review team or a promised verification time.": "Walang aktibong review team o ipinangakong oras ng beripikasyon sa practice mode.",
+  "Submission is not an emergency dispatch request and does not promise a verification time.": "Ang pagpapasa ay hindi hiling para sa emergency dispatch at walang ipinapangakong oras ng beripikasyon.",
   "2. Add flood details": "2. Idagdag ang mga detalye ng baha",
   "Start typing, then choose the matching barangay from the city boundary list.": "Mag-type, pagkatapos ay piliin ang katugmang barangay mula sa listahan ng hangganan ng lungsod.",
   "Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.": "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.",
@@ -191,26 +191,26 @@ export const FILIPINO = Object.freeze({
   "Who can see it": "Sino ang makakakita nito",
   "CDRRMO reviewers can see pending and rejected reports. Verified report details can appear on the public map.": "Makikita ng mga tagasuri ng CDRRMO ang mga nakabinbin at tinanggihang ulat. Maaaring lumabas sa pampublikong mapa ang mga detalye ng beripikadong ulat.",
   "How long": "Gaano katagal",
-  "Local drafts remain until removed or browser data is cleared. Hosted retention is set once a municipal backend is configured.": "Mananatili ang mga lokal na draft hanggang alisin o burahin ang data ng browser. Itatakda ang tagal ng pag-iimbak sa server kapag na-configure na ang backend ng lungsod.",
+  "Report retention is managed by the shared PPFM service. Reports are not saved as browser drafts.": "Pinamamahalaan ng pinagsasaluhang serbisyong PPFM ang pag-iingat ng ulat. Hindi sine-save ang mga ulat bilang draft sa browser.",
   "Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.": "Hindi kailangan ng resident account para mag-ulat. Nilalaman ng ulat ang pinili mong lokasyon, barangay, lalim ng tubig, oras ng pagpapasa, at anumang tala o larawang idagdag mo. Hihingi muna ng pahintulot ang browser bago ibahagi ang lokasyon ng device mo. Iwasang magsama ng pangalan, numero ng telepono, mukha, numero ng bahay, plaka ng sasakyan, o iba pang impormasyong makakakilala sa tao.",
   "CDRRMO reviewers can see pending and rejected reports. Verified locations, notes, and photos can appear on the public map. The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in the photo can identify people or places.": "Makikita ng mga tagasuri ng CDRRMO ang mga nakabinbin at tinanggihang ulat. Maaaring lumabas sa pampublikong mapa ang mga beripikadong lokasyon, tala, at larawan. Binabago ng browser ang laki at kino-convert sa JPEG ang mga larawan upang alisin ang naka-embed na EXIF metadata. Maaaring makakilala ng tao o lugar mula sa mga detalye sa larawan.",
-  "In live mode, Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.": "Sa live mode, sinusuri ng Cloudflare Turnstile ang mga ipinapasang ulat. Gumagamit ang server ng keyed hash ng IP ng koneksyon para pansamantalang limitahan ang dami ng kahilingan. Humihingi ang browser ng mga tile ng mapa mula sa itinakdang provider. Humihingi ang admin dashboard ng pagtataya ng panahon mula sa Open-Meteo.",
-  "Offline drafts and practice data stay in this browser. Manage drafts on the ": "Mananatili sa browser na ito ang mga offline na draft at practice data. Pamahalaan ang mga draft sa pahina ng ",
+  "Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.": "Sinusuri ng Cloudflare Turnstile ang mga ipinapasang ulat. Gumagamit ang server ng keyed hash ng IP ng koneksyon para pansamantalang limitahan ang dami ng kahilingan. Humihingi ang browser ng mga tile ng mapa mula sa itinakdang provider. Humihingi ang admin dashboard ng pagtataya ng panahon mula sa Open-Meteo.",
+  "Reports, reviews, and advisories are stored in the shared PPFM service. This site does not keep report drafts or review decisions on your device.": "Ang mga ulat, pagsusuri, at abiso ay iniimbak sa pinagsasaluhang serbisyong PPFM. Hindi nagtatago ang site na ito ng draft ng ulat o desisyon sa pagsusuri sa iyong device.",
   " page or clear site data to remove local copies. Clearing browser data also removes reports waiting to send.": " o burahin ang data ng site upang alisin ang mga lokal na kopya. Kapag binura ang data ng browser, matatanggal din ang mga ulat na naghihintay ipadala.",
   "Back to flood map": "Bumalik sa mapa ng baha",
   "Accessibility statement": "Pahayag sa accessibility",
   "Design standards, keyboard access, and non-visual map alternatives.": "Mga pamantayan sa disenyo, paggamit gamit ang keyboard, at tekstuwal na alternatibo sa mapa.",
-  "This capstone prototype aims to meet WCAG 2.1 Level AA. This is a target, not a certification.": "Layunin ng prototype na ito ng capstone na matugunan ang WCAG 2.1 Level AA. Target ito, hindi sertipikasyon.",
+  "This service aims to meet WCAG 2.1 Level AA. This is a target, not a certification.": "Layunin ng serbisyong ito na matugunan ang WCAG 2.1 Level AA. Target ito, hindi sertipikasyon.",
   "Known limitations": "Mga kilalang limitasyon",
   "The interactive map canvas is visual. Use the ": "Biswal ang interactive na mapa. Gamitin ang ",
   "Reports in this view list": "listahan ng Mga ulat sa tanawing ito",
   " on the Map page for a keyboard-navigable text alternative showing currently filtered reports.": " sa pahina ng Mapa bilang tekstuwal na alternatibong maaaring gamitin gamit ang keyboard para sa mga naka-filter na ulat.",
   "Report an accessibility barrier": "Mag-ulat ng hadlang sa accessibility",
-  "No barrier-reporting contact has been configured for this prototype.": "Wala pang itinakdang contact para sa pag-uulat ng hadlang sa accessibility sa prototype na ito.",
+  "No barrier-reporting contact has been configured for this service.": "Wala pang itinakdang contact para sa pag-uulat ng hadlang sa accessibility sa serbisyong ito.",
   "Dismiss message": "Isara ang mensahe",
   "Quick report": "Mabilis na pag-uulat",
   "About this portal": "Tungkol sa portal na ito",
-  "Capstone prototype for public flood reporting, verified observations, advisories, and flood-prone area mapping in Puerto Princesa City.": "Prototype para sa capstone ukol sa pampublikong pag-uulat ng baha, beripikadong obserbasyon, mga abiso, at pagmamapa ng mga lugar na madaling bahain sa Puerto Princesa City.",
+  "Shared public flood reporting, verified observations, advisories, and flood-prone area mapping for Puerto Princesa City.": "Pinagsasaluhang pampublikong pag-uulat ng baha, beripikadong obserbasyon, mga abiso, at pagmamapa ng mga lugar na madaling bahain para sa Puerto Princesa City.",
   "Verified flood map": "Beripikadong mapa ng baha",
   "Submit a flood report": "Magpasa ng ulat ng baha",
   "Active advisories": "Mga aktibong abiso",
@@ -220,7 +220,7 @@ export const FILIPINO = Object.freeze({
   "Open-Meteo forecast API": "Forecast API ng Open-Meteo",
   "OpenStreetMap contributors": "Mga nag-ambag sa OpenStreetMap",
   "CDRRMO contact": "Contact ng CDRRMO",
-  "Official emergency contact details have not been configured for this prototype.": "Wala pang itinakdang opisyal na detalye ng contact para sa prototype na ito.",
+  "Official emergency contact details have not been configured for this service.": "Wala pang itinakdang opisyal na detalye ng contact para sa serbisyong ito.",
   "Privacy & legal": "Privacy at legal",
   "Data Privacy Act of 2012 (RA 10173)": "Data Privacy Act of 2012 (RA 10173)",
   "Puerto Princesa Flood Map": "Mapa ng Baha sa Puerto Princesa",
@@ -277,7 +277,7 @@ export const FILIPINO = Object.freeze({
   "Location is unavailable. Use the map or enter coordinates.": "Hindi available ang lokasyon. Gamitin ang mapa o maglagay ng mga coordinate.",
   "This browser does not support geolocation.": "Hindi sinusuportahan ng browser na ito ang geolocation.",
   "Choose a water depth before continuing.": "Pumili ng lalim ng tubig bago magpatuloy.",
-  "Live submissions need a Turnstile site key.": "Kailangan ng Turnstile site key para sa live na pagpapasa.",
+  "Secure reporting is temporarily unavailable. Please try again later.": "Pansamantalang hindi magagamit ang secure na pag-uulat. Subukang muli mamaya.",
   "Security check complete.": "Kumpleto na ang pagsusuring pangseguridad.",
   "The security check expired. Complete it again.": "Nag-expire ang pagsusuring pangseguridad. Kumpletuhin itong muli.",
   "Security check unavailable. Reconnect or reload to try again.": "Hindi available ang pagsusuring pangseguridad. Kumonekta muli o i-reload ang pahina at subukang muli.",
@@ -325,7 +325,6 @@ export const FILIPINO = Object.freeze({
 });
 
 const FILIPINO_TO_ENGLISH = new Map(Object.entries(FILIPINO).map(([english, filipino]) => [filipino, english]));
-const STORAGE_KEY = "ppfm-language";
 const originalText = new WeakMap();
 const originalAttributes = new WeakMap();
 let currentLocale = "en";
@@ -472,16 +471,10 @@ function applyLocale() {
   document.dispatchEvent(new CustomEvent("ppfm:localechange", { detail: { locale: currentLocale } }));
 }
 
-function saveLocale() {
-  try { localStorage.setItem(STORAGE_KEY, currentLocale); } catch { /* Continue with this-tab preference. */ }
-}
-
 export function initI18n() {
-  try { currentLocale = localStorage.getItem(STORAGE_KEY) === "fil" ? "fil" : "en"; } catch { currentLocale = "en"; }
   const button = document.querySelector("#language-toggle");
   button?.addEventListener("click", () => {
     currentLocale = currentLocale === "en" ? "fil" : "en";
-    saveLocale();
     applyLocale();
   });
   observer?.disconnect();

@@ -1,6 +1,6 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
-import { CFG, D, live } from "./config.js";
-import { seedDemo } from "./api.js";
+import { CFG, D } from "./config.js";
+import { clearRetiredClientData } from "./live-bootstrap.js";
 import { drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
@@ -174,8 +174,7 @@ if (sheetHandle) {
   sheetHandle.addEventListener("pointerup", endDrag);
   sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
 }
-$("#practice-notice").hidden = live;
-try { seedDemo(); } catch (error) { toast(error.message); }
+void clearRetiredClientData().catch(() => {});
 initIdentity();
 initHome();
 initReport();
@@ -188,7 +187,3 @@ window.addEventListener("online", () => {
   if (!$("#v-map").hidden) void drawMap().catch(error => toast(error.message));
 });
 route();
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js", { type: "module" })
-    .catch(error => console.warn("Offline app installation is unavailable.", error.message));
-}

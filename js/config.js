@@ -1,9 +1,13 @@
+// Public browser configuration for the shared PPFM production service.
+// This publishable key is intentionally safe to ship in a browser. Row-level security,
+// the Edge Function, and the admin allowlist enforce access; no server key is present here.
 export const CFG = {
-  SUPABASE_URL: "", // Hosted project URL, for example https://PROJECT.supabase.co
-  SUPABASE_KEY: "", // Public publishable key or legacy anon JWT only
-  REPORT_MODE: "edge", // "direct" is an isolated development option
+  SUPABASE_URL: "https://lhpshpcdoxcaxpmanosr.supabase.co",
+  SUPABASE_KEY: "sb_publishable_m4s4xgj3KgIVYKEJRTL8qw_J1icwGGb",
+  REPORT_MODE: "edge",
+  // Set only after the matching Cloudflare Turnstile site has been created for the Pages origin.
+  // An empty key deliberately keeps public intake fail-closed until that deployment is verified.
   TURNSTILE_SITE_KEY: "",
-  DEMO_ADMIN_PASSWORD: "cdrrmo-demo",
   CENTER: [9.7392, 118.7353],
   BOUNDS: [[9.48, 118.40], [10.32, 119.17]],
   TILES_URL: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -21,7 +25,7 @@ export const CFG = {
   CDRRMO_CONTACT: { phone: "", email: "", website: "" },
   SEAL_URL: "",
   ORG_NAME: "",
-  APP_UPDATED: "2026-12-07"
+  APP_UPDATED: "2026-12-08"
 };
 
 export const D = {
@@ -31,6 +35,6 @@ export const D = {
   chest: ["Chest or higher", "#b22335"]
 };
 export const BRGY = ["San Manuel", "Sicsican", "Bancao-Bancao", "Mandaragat", "Tiniguiban", "San Pedro"];
-export const live = Boolean(CFG.SUPABASE_URL);
+export const live = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_KEY);
 export const usesChallenge = live && CFG.REPORT_MODE === "edge";
-export const acceptsPhotos = !live || CFG.REPORT_MODE === "edge";
+export const acceptsPhotos = usesChallenge;

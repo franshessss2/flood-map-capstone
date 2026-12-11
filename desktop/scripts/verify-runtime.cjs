@@ -2,16 +2,6 @@ const { existsSync, readFileSync } = require("node:fs");
 const { join, resolve } = require("node:path");
 
 const desktopRoot = resolve(__dirname, "..");
-const runtimeRoot = join(desktopRoot, "app");
-const requiredFiles = [
-  "prototypes/deepseek-ui-concept.html",
-  "data/puerto-princesa-barangays.geojson",
-  "data/BOUNDARIES.md",
-  "icons/icon-512.png",
-  "vendor/leaflet/leaflet.css",
-  "vendor/leaflet/leaflet.js",
-  "vendor/leaflet/images/marker-icon.png"
-];
 
 function expect(condition, message) {
   if (!condition) throw new Error(message);
@@ -19,28 +9,27 @@ function expect(condition, message) {
 
 try {
   const packageJson = JSON.parse(readFileSync(join(desktopRoot, "package.json"), "utf8"));
-  expect(packageJson.build?.appId === "com.ppfm.practice.desktop", "Desktop package must use the practice-only app ID.");
+  expect(packageJson.build?.appId === "com.ppfm.floodmap.desktop", "Desktop package must use the shared-service app ID.");
+  expect(packageJson.build?.productName === "Puerto Princesa Flood Map", "Desktop product name must identify PPFM.");
   expect(packageJson.build?.win?.target?.[0]?.target === "portable", "Windows build must produce a portable executable.");
   expect(packageJson.build?.win?.target?.[0]?.arch?.includes("x64"), "Windows build must target x64.");
   expect(packageJson.build?.win?.icon === "build/icon.ico", "Windows package must use the shared PPFM flood-pin icon.");
+  expect(packageJson.build?.files?.length === 1 && packageJson.build.files[0] === "main.cjs",
+    "Desktop package must not embed a local report-data runtime.");
   expect(existsSync(join(desktopRoot, "build", "icon.ico")), "Windows package icon is missing.");
 
-  for (const file of requiredFiles) {
-    expect(existsSync(join(runtimeRoot, file)), `Missing packaged runtime file: ${file}`);
-  }
-
-  const html = readFileSync(join(runtimeRoot, "prototypes/deepseek-ui-concept.html"), "utf8");
-  expect(html.includes("../vendor/leaflet/leaflet.js"), "Desktop page must use the vendored Leaflet script.");
-  expect(html.includes("../data/puerto-princesa-barangays.geojson"), "Desktop page must use local barangay boundaries.");
-
   const main = readFileSync(join(desktopRoot, "main.cjs"), "utf8");
+  expect(main.includes('APP_ORIGIN = "https://flood-map-capstone.pages.dev"'), "Desktop must open the approved HTTPS PPFM origin.");
   expect(main.includes("nodeIntegration: false"), "Desktop window must not enable Node integration.");
   expect(main.includes("contextIsolation: true"), "Desktop window must isolate its renderer context.");
-  expect(main.includes("setPermissionRequestHandler"), "Desktop app must explicitly deny browser permissions.");
-  expect(main.includes("protocol.handle"), "Desktop app must serve its local application protocol.");
-  expect(main.includes("\"icons\", \"icon-512.png\""), "Desktop window must use the shared PPFM flood-pin icon.");
+  expect(main.includes("sandbox: true"), "Desktop window must sandbox its renderer.");
+  expect(main.includes("setPermissionRequestHandler"), "Desktop wrapper must explicitly gate permissions.");
+  expect(main.includes("setPermissionCheckHandler"), "Desktop wrapper must check permission origin.");
+  expect(main.includes("will-attach-webview"), "Desktop wrapper must block embedded webviews.");
+  expect(main.includes("loadURL(APP_URL)"), "Desktop wrapper must load the shared web system.");
+  expect(!main.includes("deepseek-ui-concept"), "Desktop must not load the retired local prototype.");
 
-  process.stdout.write(`Desktop runtime verification passed (${requiredFiles.length} required files).\n`);
+  process.stdout.write("Desktop live-wrapper verification passed.\n");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

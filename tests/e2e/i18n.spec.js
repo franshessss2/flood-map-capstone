@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { mockSharedPublicApi } from "./live-api.js";
 
-test("Filipino language selection localizes the interface, persists, and restores English", async ({ page }) => {
+test("Filipino language selection localizes the interface for the current session without persistence", async ({ page }) => {
+  await mockSharedPublicApi(page);
+  await page.route("https://tile.openstreetmap.org/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }));
+  await page.route("https://api.open-meteo.com/**", route => route.abort());
   await page.goto("/");
   await page.setViewportSize({ width: 320, height: 760 });
   const toggle = page.locator("#language-toggle");
@@ -17,19 +21,10 @@ test("Filipino language selection localizes the interface, persists, and restore
   await expect(page.locator("#home-advisory-title")).toHaveText("Map");
 
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
-  await expect(page.locator("#map-title")).toHaveText("Mga beripikadong ulat ng baha");
-  await page.locator("#home-advisory-title").evaluate(element => { element.textContent = "Map"; });
-  await page.locator("#summary-note").evaluate(element => { element.textContent = "Map"; });
-  await page.locator("nav.site-nav a[href='#admin']").click();
-  await page.locator("#lpw").fill("cdrrmo-demo");
-  await page.locator("#lf button[type='submit']").click();
-  await expect(page.locator("#ad")).toBeVisible();
-  await expect(page.locator("#filter-status").locator("xpath=.." )).toContainText("Katayuan");
-  await expect(page.locator("#bulk-verify")).toHaveText("Beripikahin ang mga napili");
-  await expect(page.locator("#selection-count")).toHaveText("0 ang napili");
-  await page.locator("#language-toggle").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator("#map-title")).toHaveText("Verified flood reports");
   await expect(page.locator("#home-advisory-title")).toHaveText("Map");
+  await page.locator("#language-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
+  await expect(page.locator("#language-toggle")).toHaveText("English");
 });
