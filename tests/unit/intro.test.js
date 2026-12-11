@@ -52,13 +52,17 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
   assert.doesNotMatch(android, /restoreState|saveState/);
-  assert.match(androidBuild, /versionCode = 4/);
-  assert.match(androidBuild, /versionName = "1\.1\.0"/);
+  assert.match(androidBuild, /versionCode = 5/);
+  assert.match(androidBuild, /versionName = "1\.1\.1"/);
   assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
   assert.match(android, /applyWebViewInsets/);
   assert.match(android, /WindowInsetsCompat\.Type\.systemBars/);
   assert.match(android, /View\.OVER_SCROLL_NEVER/);
   assert.match(android, /applySystemBarStyle/);
+  assert.match(android, /private var webView: WebView\? = null/);
+  assert.doesNotMatch(android, /private lateinit var webView/);
+  assert.match(android, /override fun onRenderProcessGone\(view: WebView, detail: RenderProcessGoneDetail\): Boolean/);
+  assert.match(android, /onRenderProcessGone[\s\S]*?showWebViewUnavailable\(\)[\s\S]*?return true/);
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
 
   const installedStart = new URL(JSON.parse(manifest).start_url, "https://flood-map-capstone.pages.dev/");
