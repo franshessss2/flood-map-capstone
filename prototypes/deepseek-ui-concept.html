@@ -2,36 +2,406 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="referrer" content="no-referrer">
-  <meta http-equiv="refresh" content="0; url=https://flood-map-capstone.pages.dev/#map">
-  <title>Opening Puerto Princesa Flood Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#06251c">
+  <title>Puerto Princesa Flood Map — Introduction</title>
   <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f7f6; color: #102b22; }
-    main { max-width: 34rem; padding: 2rem; text-align: center; line-height: 1.55; }
-    a { color: #075f55; font-weight: 700; }
+    :root {
+      --forest: #06251c;
+      --forest-raised: #0b382c;
+      --forest-soft: #125141;
+      --paper: #edf8f1;
+      --mint: #9aebce;
+      --mint-dim: #73bca4;
+      --peach: #ffad84;
+      --peach-deep: #e97956;
+      --mist: #c9dfd4;
+      --muted: #9dbaae;
+      --line: rgba(203, 245, 227, .2);
+      --ease: cubic-bezier(.2, .76, .2, 1);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--forest); }
+    body { color: var(--paper); }
+    a, button { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid var(--peach); outline-offset: 4px; }
+
+    .skip-link {
+      position: fixed; z-index: 30; top: .9rem; left: 1rem; padding: .72rem .95rem;
+      border-radius: .65rem; color: #082b21; background: var(--mint); font-size: .78rem;
+      font-weight: 850; text-decoration: none; transform: translateY(-190%); transition: transform .18s ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    .intro {
+      position: relative; isolation: isolate; width: 100%; height: 100%; min-height: 31rem;
+      overflow: hidden; background: radial-gradient(circle at 72% 16%, #1d624e 0%, var(--forest) 42%, #041a13 100%);
+    }
+    .intro::before {
+      content: ""; position: absolute; z-index: -2; inset: 0; opacity: .14;
+      background-image: linear-gradient(rgba(212,245,230,.24) 1px, transparent 1px), linear-gradient(90deg, rgba(212,245,230,.24) 1px, transparent 1px);
+      background-size: 4rem 4rem; mask-image: radial-gradient(circle at 50% 50%, black, transparent 78%);
+    }
+    .intro::after {
+      content: ""; position: absolute; z-index: 12; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 8rem rgba(0,0,0,.24);
+    }
+    .wrap { width: min(calc(100% - 2.5rem), 78rem); margin-inline: auto; }
+
+    .topbar {
+      position: absolute; z-index: 15; top: 0; left: 0; right: 0; display: flex; align-items: center;
+      justify-content: space-between; gap: 1rem; padding-top: clamp(1rem, 2.2vw, 1.7rem);
+    }
+    .brand { display: inline-flex; align-items: center; gap: .65rem; user-select: none; }
+    .brand img { width: 2.35rem; height: 2.35rem; border-radius: .72rem; box-shadow: 0 8px 20px rgba(0,0,0,.24); }
+    .brand strong { display: block; font-size: .8rem; letter-spacing: .01em; }
+    .brand small { display: block; margin-top: .12rem; color: var(--muted); font-size: .6rem; font-weight: 750; letter-spacing: .11em; text-transform: uppercase; }
+    .local-status { display: inline-flex; align-items: center; gap: .45rem; color: var(--mist); font-size: .66rem; font-weight: 760; letter-spacing: .075em; text-transform: uppercase; }
+    .local-status i { width: .48rem; height: .48rem; border-radius: 50%; background: var(--peach); box-shadow: 0 0 0 .28rem rgba(255,173,132,.12); }
+
+    .scene-stack { position: absolute; inset: 0; }
+    .scene {
+      position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, .84fr);
+      align-items: center; gap: clamp(2.5rem, 7vw, 8rem); width: min(calc(100% - 2.5rem), 78rem); margin: auto;
+      padding: 6rem 0 5rem; opacity: 0; visibility: hidden; pointer-events: none;
+      transform: translate3d(2.2rem, 0, 0) scale(.985); transition: opacity .72s var(--ease), transform .72s var(--ease), visibility 0s linear .72s;
+    }
+    .scene.is-active { z-index: 2; opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition-delay: .05s, .05s, 0s; }
+    .scene.is-leaving { z-index: 3; opacity: 0; visibility: visible; transform: translate3d(-2.1rem, 0, 0) scale(.98); transition-delay: 0s; }
+    .scene.is-entering { transform: translate3d(2.2rem, 0, 0) scale(.985); }
+    .scene.is-entering.is-active { transform: none; }
+    .scene:not(.is-active) * { animation-play-state: paused !important; }
+
+    .scene-copy { position: relative; z-index: 4; }
+    .scene-kicker { display: flex; align-items: center; gap: .55rem; margin: 0 0 1.1rem; color: var(--mint); font-size: .7rem; font-weight: 850; letter-spacing: .145em; text-transform: uppercase; }
+    .scene-kicker::before { content: ""; width: 1.65rem; height: 1px; background: currentColor; }
+    h1, h2 { max-width: 10ch; margin: 0; font-size: clamp(3.3rem, 7.2vw, 7rem); line-height: .9; letter-spacing: -.08em; }
+    h1 em, h2 em { color: var(--peach); font-style: normal; }
+    .scene-copy p:not(.scene-kicker) { max-width: 33rem; margin: 1.5rem 0 0; color: var(--mist); font-size: clamp(.98rem, 1.45vw, 1.16rem); line-height: 1.7; }
+    .scene-copy p strong { color: var(--paper); }
+    .micro-note { display: flex; align-items: center; gap: .5rem; margin-top: 1.75rem !important; color: var(--muted) !important; font-size: .7rem !important; font-weight: 700; letter-spacing: .025em; }
+    .micro-note span { width: .45rem; height: .45rem; border-radius: 50%; background: var(--peach); }
+
+    .art { position: relative; min-height: min(30rem, 56vh); overflow: hidden; border: 1px solid var(--line); border-radius: 1.45rem; background: linear-gradient(145deg, rgba(172,239,211,.1), rgba(2,25,18,.24)); box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+    .art::before { content: ""; position: absolute; inset: 0; opacity: .22; background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(218,255,239,.08) 11px 12px); mask-image: linear-gradient(90deg, transparent, black 40%, transparent); }
+    .art-label { position: absolute; z-index: 5; top: 1rem; left: 1.05rem; color: var(--mist); font-size: .62rem; font-weight: 780; letter-spacing: .11em; text-transform: uppercase; }
+    .art-label::before { content: ""; display: inline-block; width: .45rem; height: .45rem; margin-right: .42rem; border-radius: 50%; background: var(--peach); box-shadow: 0 0 0 .25rem rgba(255,173,132,.11); }
+    .art-footer { position: absolute; z-index: 5; right: 1rem; bottom: 1rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; }
+
+    /* Scene 1: signal */
+    .signal-orbit { position: absolute; width: 18.5rem; height: 18.5rem; top: 50%; left: 50%; border: 1px solid rgba(154,235,206,.46); border-radius: 50%; transform: translate(-50%, -50%); animation: expand 3.8s ease-out infinite; }
+    .signal-orbit.two { width: 11.5rem; height: 11.5rem; animation-delay: 1.26s; }
+    .signal-orbit.three { width: 5.8rem; height: 5.8rem; border-color: rgba(255,173,132,.7); animation-delay: 2.52s; }
+    .signal-pin { position: absolute; z-index: 2; top: 50%; left: 50%; width: 3.8rem; height: 3.8rem; border-radius: 50% 50% 50% 0; background: var(--peach); transform: translate(-50%, -57%) rotate(-45deg); box-shadow: 0 0 0 .65rem rgba(255,173,132,.1), 0 20px 35px rgba(0,0,0,.25); animation: float 3.3s ease-in-out infinite; }
+    .signal-pin::after { content: ""; position: absolute; inset: 1.08rem; border-radius: 50%; background: var(--forest); }
+    .signal-rain { position: absolute; inset: 0; overflow: hidden; }
+    .signal-rain i { position: absolute; width: 1px; height: 4rem; background: linear-gradient(transparent, rgba(154,235,206,.55)); transform: rotate(20deg); animation: rain 2.8s linear infinite; }
+    .signal-rain i:nth-child(1) { left: 17%; animation-delay: -.7s; } .signal-rain i:nth-child(2) { left: 31%; top: -20%; animation-delay: -1.5s; } .signal-rain i:nth-child(3) { left: 70%; animation-delay: -2.3s; } .signal-rain i:nth-child(4) { left: 82%; top: -15%; animation-delay: -1.2s; } .signal-rain i:nth-child(5) { left: 50%; animation-delay: -.1s; }
+
+    /* Scene 2: resident observation card, adapted from the reference's record-first rhythm. */
+    .observation-card, .review-card { position: absolute; inset: 13% 9%; display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(203,245,227,.23); border-radius: 1rem; background: rgba(4,30,22,.78); box-shadow: 0 20px 48px rgba(0,0,0,.19); animation: cardFloat 4.5s ease-in-out infinite; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: .7rem; padding: .86rem 1rem; border-bottom: 1px solid rgba(203,245,227,.13); color: var(--mist); font-size: .6rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .card-top span { display: inline-flex; align-items: center; gap: .38rem; } .card-top b { width: .4rem; height: .4rem; border-radius: 50%; background: var(--peach); box-shadow: 0 0 0 .22rem rgba(255,173,132,.1); }
+    .card-state { padding: .3rem .48rem; border: 1px solid rgba(255,173,132,.29); border-radius: 999px; color: var(--peach); background: rgba(255,173,132,.08); font-size: .53rem; white-space: nowrap; }
+    .observation-main { padding: clamp(1.2rem, 4vw, 2rem) 1rem 1.1rem; }
+    .record-place { display: flex; align-items: center; gap: .46rem; color: var(--mint); font: .59rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .record-place i { width: .58rem; height: .58rem; border-radius: 50% 50% 50% 0; background: var(--peach); transform: rotate(-45deg); }
+    .observation-main h3 { max-width: 14ch; margin: 1rem 0 .58rem; font-size: clamp(1.45rem, 3.2vw, 2.25rem); line-height: 1.06; letter-spacing: -.055em; }
+    .observation-main p { max-width: 27rem; margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.6; }
+    .record-metadata { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: auto; padding: .85rem 1rem; border-top: 1px solid rgba(203,245,227,.13); }
+    .record-metadata span { color: var(--muted); font-size: .55rem; line-height: 1.45; } .record-metadata strong { display: block; margin-top: .15rem; color: var(--paper); font-size: .65rem; letter-spacing: .02em; }
+
+    /* Scene 3: reviewer decision panel. */
+    .review-card { inset: 14% 10%; animation-delay: -.8s; }
+    .review-main { display: grid; gap: .58rem; padding: 1rem; }
+    .review-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .64rem .72rem; border: 1px solid rgba(203,245,227,.12); border-radius: .62rem; background: rgba(154,235,206,.045); color: var(--mist); font-size: .66rem; }
+    .review-row small { color: var(--muted); font-size: .56rem; } .review-row strong { color: var(--paper); font-size: .67rem; }
+    .review-action { display: flex; gap: .5rem; margin-top: auto; padding: .9rem 1rem; border-top: 1px solid rgba(203,245,227,.13); }
+    .review-action span { flex: 1; padding: .52rem; border: 1px solid rgba(203,245,227,.18); border-radius: .52rem; color: var(--mint); background: rgba(154,235,206,.08); text-align: center; font-size: .59rem; font-weight: 820; }
+    .review-action span:last-child { color: var(--peach); border-color: rgba(255,173,132,.25); background: rgba(255,173,132,.07); }
+
+    /* Scene 4: a single shared-service view for browser, Android, and Windows. */
+    .device-field { position: absolute; inset: 0; display: grid; place-items: center; }
+    .device-link { position: absolute; width: 54%; height: 54%; border: 1px dashed rgba(154,235,206,.32); border-radius: 50%; animation: spin 16s linear infinite; }
+    .device-link::after { content: ""; position: absolute; top: -3px; left: 50%; width: .42rem; height: .42rem; border-radius: 50%; background: var(--peach); box-shadow: 0 0 0 .26rem rgba(255,173,132,.12); }
+    .device-grid { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); gap: .68rem; width: min(82%, 26rem); }
+    .device-card { display: grid; place-items: center; min-height: 8.7rem; padding: .8rem .45rem; border: 1px solid rgba(203,245,227,.22); border-radius: .86rem; background: rgba(5,34,25,.79); text-align: center; animation: deviceIn .7s var(--ease) both; }
+    .device-card:nth-child(2) { animation-delay: .14s; } .device-card:nth-child(3) { animation-delay: .28s; }
+    .device-icon { position: relative; width: 2.65rem; height: 2.2rem; margin-bottom: .7rem; border: 1.4px solid var(--mint); border-radius: .28rem; color: var(--mint); }
+    .device-card:nth-child(2) .device-icon { width: 1.45rem; height: 2.55rem; border-radius: .34rem; border-color: var(--peach); color: var(--peach); }
+    .device-card:nth-child(3) .device-icon { width: 2.85rem; height: 1.75rem; border-radius: .24rem; border-color: #c9d6ff; color: #c9d6ff; }
+    .device-icon::after { content: ""; position: absolute; left: 50%; bottom: -.45rem; width: .8rem; height: .35rem; border-top: 1.4px solid currentColor; transform: translateX(-50%); }
+    .device-card strong { color: var(--paper); font-size: .67rem; } .device-card small { display: flex; align-items: center; gap: .26rem; margin-top: .35rem; color: var(--muted); font-size: .5rem; } .device-card small i { width: .28rem; height: .28rem; border-radius: 50%; background: var(--mint); }
+    .device-card:nth-child(2) small i { background: var(--peach); } .device-card:nth-child(3) small i { background: #c9d6ff; }
+
+    /* Scene 5: ready */
+    .ready-sun { position: absolute; top: 20%; left: 50%; width: 9rem; height: 9rem; border-radius: 50%; background: radial-gradient(circle at 36% 33%, #fff5cf, var(--peach) 58%, var(--peach-deep)); transform: translateX(-50%); box-shadow: 0 0 0 1.6rem rgba(255,173,132,.06), 0 0 5rem rgba(255,150,100,.23); animation: sun 4.8s ease-in-out infinite; }
+    .ready-wave { position: absolute; left: -12%; width: 125%; height: 8rem; border: 1px solid rgba(154,235,206,.48); border-radius: 50% 50% 0 0; transform: rotate(-3deg); animation: wave 4.2s ease-in-out infinite; }
+    .ready-wave.one { bottom: 20%; } .ready-wave.two { bottom: 10%; opacity: .6; animation-delay: -.8s; } .ready-wave.three { bottom: 0; opacity: .35; animation-delay: -1.7s; }
+    .ready-dot { position: absolute; top: 57%; left: 50%; width: .8rem; height: .8rem; border-radius: 50%; background: var(--forest); transform: translate(-50%, -50%); box-shadow: 0 0 0 .42rem var(--mint), 0 0 0 .9rem rgba(154,235,206,.15); animation: dot 2.7s ease-in-out infinite; }
+
+    .scene-five h2 { max-width: 11ch; }
+    .enter-map { display: inline-flex; align-items: center; gap: .7rem; margin-top: 2rem; padding: .9rem 1rem; border-radius: .75rem; color: #062b20; background: var(--mint); box-shadow: 0 14px 30px rgba(0,0,0,.2); font-size: .86rem; font-weight: 880; text-decoration: none; transition: transform .2s ease, box-shadow .2s ease; }
+    .enter-map:hover { transform: translateY(-2px); box-shadow: 0 20px 35px rgba(0,0,0,.28); }
+    .enter-map svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .deck-controls { position: absolute; z-index: 20; left: 50%; bottom: clamp(1rem, 2.5vw, 1.6rem); display: flex; align-items: center; gap: .8rem; transform: translateX(-50%); }
+    .nav-button { display: grid; place-items: center; width: 2.35rem; height: 2.35rem; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: var(--paper); background: rgba(3,27,19,.38); cursor: pointer; transition: transform .18s ease, background .18s ease, opacity .18s ease; }
+    .nav-button:hover:not(:disabled) { transform: translateY(-2px); background: rgba(30,91,72,.72); }
+    .nav-button:disabled { opacity: .3; cursor: default; }
+    .nav-button svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .dots { display: flex; align-items: center; gap: .38rem; }
+    .dot { position: relative; width: 1.55rem; height: .35rem; padding: 0; border: 0; border-radius: 99px; overflow: hidden; background: rgba(203,245,227,.27); cursor: pointer; }
+    .dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--peach); transform: translateX(-105%); }
+    .dot.is-active::after { animation: progress var(--scene-time, 6500ms) linear forwards; }
+    .dot.is-done::after { transform: none; }
+    .click-cue { position: absolute; z-index: 15; right: max(1.25rem, calc((100% - 78rem) / 2)); bottom: clamp(1.25rem, 2.5vw, 1.7rem); display: flex; align-items: center; gap: .55rem; color: var(--mist); font-size: .65rem; font-weight: 740; letter-spacing: .06em; text-transform: uppercase; animation: cue 2.2s ease-in-out infinite; }
+    .click-cue i { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid var(--line); border-radius: 50%; font-style: normal; font-size: .8rem; }
+    .scene-five .click-cue { display: none; }
+
+    @keyframes cardFloat { 50% { translate: 0 -7px; box-shadow: 0 27px 55px rgba(0,0,0,.28); } }
+    @keyframes spin { to { rotate: 360deg; } }
+    @keyframes deviceIn { from { opacity: 0; translate: 0 1rem; } to { opacity: 1; translate: 0; } }
+    @keyframes expand { 0% { opacity: .9; transform: translate(-50%, -50%) scale(.62); } 85%,100% { opacity: 0; transform: translate(-50%, -50%) scale(1.45); } }
+    @keyframes float { 50% { translate: 0 -12px; } }
+    @keyframes rain { from { translate: -2rem -6rem; opacity: 0; } 15% { opacity: 1; } to { translate: 2.5rem 34rem; opacity: 0; } }
+    @keyframes island { 50% { transform: rotate(-4deg) translateY(-5px) scale(1.02); } }
+    @keyframes lineGrow { from { scale: .5 1; opacity: .26; } to { scale: 1 1; opacity: 1; } }
+    @keyframes dash { to { stroke-dashoffset: -52; } }
+    @keyframes travel { 0%, 100% { top: 32%; left: 25%; opacity: 0; } 10%, 78% { opacity: 1; } 48% { top: 62%; left: 48%; } 82% { top: 32%; left: 77%; } }
+    @keyframes cell { 0%, 100% { background: rgba(131,211,180,.06); border-color: rgba(202,244,227,.18); } 45% { background: rgba(131,211,180,.42); border-color: rgba(202,244,227,.54); } }
+    @keyframes sun { 50% { translate: 0 -9px; scale: 1.04; } }
+    @keyframes wave { 50% { translate: 0 -14px; scale: 1.02 1; } }
+    @keyframes dot { 50% { box-shadow: 0 0 0 .7rem var(--mint), 0 0 0 1.45rem rgba(154,235,206,.05); } }
+    @keyframes progress { to { transform: none; } }
+    @keyframes cue { 50% { opacity: .42; translate: 0 -3px; } }
+
+    @media (max-width: 800px) {
+      .scene { grid-template-columns: 1fr; gap: 1.5rem; align-content: center; padding: 5.7rem 0 5rem; }
+      .scene-copy { max-width: 42rem; } h1, h2 { max-width: 11ch; }
+      .art { min-height: min(21rem, 37vh); width: min(100%, 29rem); }
+      .scene-copy p:not(.scene-kicker) { margin-top: 1rem; line-height: 1.55; }
+      .micro-note { margin-top: 1.15rem !important; }
+      .click-cue { display: none; }
+    }
+    @media (max-width: 480px) {
+      html, body, .intro { min-height: 35rem; }
+      .wrap, .scene { width: min(calc(100% - 2rem), 78rem); }
+      .brand small { display: none; } .local-status { font-size: .57rem; }
+      .scene { padding-top: 5.2rem; gap: 1rem; }
+      h1, h2 { font-size: clamp(2.85rem, 14vw, 4.4rem); }
+      .scene-copy p:not(.scene-kicker) { font-size: .93rem; }
+      .art { min-height: 17.5rem; border-radius: 1.1rem; }
+      .art-footer { font-size: .53rem; } .deck-controls { bottom: 1rem; } .dot { width: 1.12rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
   </style>
-  <script>
-    try {
-      for (let index = localStorage.length - 1; index >= 0; index--) {
-        const key = localStorage.key(index);
-        if (key && key.startsWith("ppfm")) localStorage.removeItem(key);
-      }
-      for (let index = sessionStorage.length - 1; index >= 0; index--) {
-        const key = sessionStorage.key(index);
-        if (key && key.startsWith("ppfm")) sessionStorage.removeItem(key);
-      }
-      indexedDB.deleteDatabase("ppfm-report-queue:/");
-    } catch { /* Storage cleanup is best effort before opening the shared service. */ }
-    location.replace("https://flood-map-capstone.pages.dev/#map");
-  </script>
 </head>
 <body>
-  <main>
-    <h1>Opening the shared Puerto Princesa Flood Map</h1>
-    <p>PPRM Main now uses the secure shared PPFM web system. If it does not open automatically, use the link below.</p>
-    <p><a href="https://flood-map-capstone.pages.dev/#map">Open Puerto Princesa Flood Map</a></p>
+  <a class="skip-link" href="https://flood-map-capstone.pages.dev/#map">Skip introduction and open the map</a>
+
+  <main class="intro" id="intro" tabindex="0" aria-label="Puerto Princesa Flood Map five-page introduction">
+    <header class="topbar wrap">
+      <div class="brand" aria-label="Puerto Princesa Flood Map">
+        <img src="../icons/icon-192.png" alt="">
+        <span><strong>Puerto Princesa Flood Map</strong><small>Community signal system</small></span>
+      </div>
+      <span class="local-status"><i aria-hidden="true"></i> Local intro</span>
+    </header>
+
+    <div class="scene-stack" aria-live="polite">
+      <section class="scene scene-one is-active" data-scene="0" aria-label="Page 1 of 5: Opening signal">
+        <div class="scene-copy">
+          <p class="scene-kicker">01 · Start with a signal</p>
+          <h1>See the water.<br><em>Share the signal.</em></h1>
+          <p>Flooding can change street by street. PPRM begins with what people can safely observe and turns it into a clearer shared picture of the city.</p>
+          <p class="micro-note"><span aria-hidden="true"></span> Click or tap anywhere to continue</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <span class="art-label">Observation field</span>
+          <div class="signal-rain"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="signal-orbit"></div><div class="signal-orbit two"></div><div class="signal-orbit three"></div><div class="signal-pin"></div>
+          <span class="art-footer">Place · depth · time</span>
+        </div>
+      </section>
+
+      <section class="scene scene-two" data-scene="1" aria-label="Page 2 of 5: Resident observation">
+        <div class="scene-copy">
+          <p class="scene-kicker">02 · Begin with what you saw</p>
+          <h2>A resident observation is a <em>starting point.</em></h2>
+          <p>Choose an approximate place, time, and observed depth. It gives a reviewer context without asking you to make a prediction.</p>
+          <p class="micro-note"><span aria-hidden="true"></span> Approximate place · no emergency dispatch</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <span class="art-label">Observation record</span>
+          <article class="observation-card">
+            <div class="card-top"><span><b></b> Resident observation</span><small class="card-state">Submitted</small></div>
+            <div class="observation-main">
+              <span class="record-place"><i></i> Approximate location</span>
+              <h3>Barangay context comes before a public pin.</h3>
+              <p>A clear record starts with what was safely seen, not with a guess about what will happen next.</p>
+            </div>
+            <div class="record-metadata"><span>Place<strong>Approximate barangay</strong></span><span>Observed depth<strong>Resident-described</strong></span><span>Time<strong>When it was seen</strong></span></div>
+          </article>
+          <span class="art-footer">A record, not a prediction</span>
+        </div>
+      </section>
+
+      <section class="scene scene-three" data-scene="2" aria-label="Page 3 of 5: Human review">
+        <div class="scene-copy">
+          <p class="scene-kicker">03 · Human review is a safeguard</p>
+          <h2>Signals are reviewed by people, not a <em>black box.</em></h2>
+          <p>A protected reviewer decision can publish, hold, or return an observation. That deliberate step keeps the public view clearer about what it shows.</p>
+          <p class="micro-note"><span aria-hidden="true"></span> Protected intake · reviewer-led</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <span class="art-label">Reviewer decision</span>
+          <article class="review-card">
+            <div class="card-top"><span><b></b> Review queue</span><small class="card-state">Protected</small></div>
+            <div class="review-main">
+              <div class="review-row"><span>Location context<br><small>Approximate barangay</small></span><strong>Check</strong></div>
+              <div class="review-row"><span>Time observed<br><small>Resident-provided</small></span><strong>Check</strong></div>
+              <div class="review-row"><span>Report description<br><small>Safe public wording</small></span><strong>Check</strong></div>
+            </div>
+            <div class="review-action"><span>Publish shared signal</span><span>Hold for review</span></div>
+          </article>
+          <span class="art-footer">Human judgment matters</span>
+        </div>
+      </section>
+
+      <section class="scene scene-four" data-scene="3" aria-label="Page 4 of 5: One shared map">
+        <div class="scene-copy">
+          <p class="scene-kicker">04 · One view, across devices</p>
+          <h2>The same map stays <em>in step.</em></h2>
+          <p>Browser, Android, and Windows use the same shared map—not separate copies or a local queue. Published signals are available wherever you check the map.</p>
+          <p class="micro-note"><span aria-hidden="true"></span> One shared service · public map</p>
+        </div>
+        <div class="art" aria-hidden="true">
+          <span class="art-label">Shared map surface</span>
+          <div class="device-field"><span class="device-link"></span><div class="device-grid">
+            <span class="device-card"><i class="device-icon"></i><strong>Browser</strong><small><i></i> Web map</small></span>
+            <span class="device-card"><i class="device-icon"></i><strong>Android</strong><small><i></i> Shared view</small></span>
+            <span class="device-card"><i class="device-icon"></i><strong>Windows</strong><small><i></i> Shared view</small></span>
+          </div></div>
+          <span class="art-footer">One published view</span>
+        </div>
+      </section>
+
+      <section class="scene scene-five" data-scene="4" aria-label="Page 5 of 5: Enter the map">
+        <div class="scene-copy">
+          <p class="scene-kicker">05 · Open the shared view</p>
+          <h2>Start with the map. Keep your <em>context.</em></h2>
+          <p>The shared flood map is the system of record for published observations and safe reporting. It is not a substitute for emergency services; for immediate danger, call 911 first.</p>
+          <a class="enter-map" href="https://flood-map-capstone.pages.dev/#map">
+            Enter the shared flood map
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+        <div class="art" aria-hidden="true">
+          <span class="art-label">Puerto Princesa · shared view</span><span class="ready-sun"></span><span class="ready-dot"></span><span class="ready-wave one"></span><span class="ready-wave two"></span><span class="ready-wave three"></span><span class="art-footer">Start safely</span>
+        </div>
+      </section>
+    </div>
+
+    <nav class="deck-controls" aria-label="Introduction page controls">
+      <button class="nav-button" id="previous" type="button" aria-label="Previous introduction page" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+      <div class="dots" aria-label="Introduction progress">
+        <button class="dot is-active" type="button" aria-label="Go to page 1" aria-current="step"></button>
+        <button class="dot" type="button" aria-label="Go to page 2"></button>
+        <button class="dot" type="button" aria-label="Go to page 3"></button>
+        <button class="dot" type="button" aria-label="Go to page 4"></button>
+        <button class="dot" type="button" aria-label="Go to page 5"></button>
+      </div>
+      <button class="nav-button" id="next" type="button" aria-label="Next introduction page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+    </nav>
+    <p class="click-cue" id="click-cue"><i aria-hidden="true">↗</i> Click anywhere</p>
   </main>
+
+  <script>
+    (() => {
+      const intro = document.querySelector('#intro');
+      const scenes = [...document.querySelectorAll('.scene')];
+      const dots = [...document.querySelectorAll('.dot')];
+      const previous = document.querySelector('#previous');
+      const next = document.querySelector('#next');
+      const cue = document.querySelector('#click-cue');
+      const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const sceneDuration = 6500;
+      let active = 0;
+      let timer = 0;
+      let changing = false;
+      let pointerStart = null;
+
+      function stopTimer() { clearTimeout(timer); timer = 0; }
+      function schedule() {
+        stopTimer();
+        if (!reducedMotion && active < scenes.length - 1) timer = setTimeout(() => move(active + 1), sceneDuration);
+      }
+      function updateControls() {
+        previous.disabled = active === 0;
+        next.disabled = active === scenes.length - 1;
+        next.setAttribute('aria-label', active === scenes.length - 1 ? 'Final introduction page' : 'Next introduction page');
+        cue.hidden = active === scenes.length - 1;
+        dots.forEach((dot, index) => {
+          dot.classList.toggle('is-active', index === active);
+          dot.classList.toggle('is-done', index < active);
+          if (index === active) dot.setAttribute('aria-current', 'step'); else dot.removeAttribute('aria-current');
+        });
+      }
+      function move(target) {
+        if (changing || target < 0 || target >= scenes.length || target === active) return;
+        changing = true;
+        stopTimer();
+        const outgoing = scenes[active];
+        const incoming = scenes[target];
+        outgoing.classList.remove('is-active');
+        outgoing.classList.add('is-leaving');
+        incoming.classList.add('is-entering', 'is-active');
+        requestAnimationFrame(() => incoming.classList.remove('is-entering'));
+        active = target;
+        updateControls();
+        setTimeout(() => {
+          outgoing.classList.remove('is-leaving');
+          changing = false;
+          schedule();
+        }, 760);
+      }
+      function advance() { if (active < scenes.length - 1) move(active + 1); }
+
+      previous.addEventListener('click', (event) => { event.stopPropagation(); move(active - 1); });
+      next.addEventListener('click', (event) => { event.stopPropagation(); advance(); });
+      dots.forEach((dot, index) => dot.addEventListener('click', (event) => { event.stopPropagation(); move(index); }));
+      intro.addEventListener('click', (event) => {
+        if (event.target.closest('a, button')) return;
+        advance();
+      });
+      intro.addEventListener('keydown', (event) => {
+        if (['ArrowRight', 'Enter', ' '].includes(event.key)) { event.preventDefault(); advance(); }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); move(active - 1); }
+        if (event.key === 'Home') { event.preventDefault(); move(0); }
+        if (event.key === 'End') { event.preventDefault(); move(scenes.length - 1); }
+      });
+      intro.addEventListener('pointerdown', (event) => {
+        if (!event.target.closest('a, button')) intro.focus({ preventScroll: true });
+        pointerStart = { x: event.clientX, y: event.clientY };
+      });
+      intro.addEventListener('pointerup', (event) => {
+        if (!pointerStart || event.target.closest('a, button')) return;
+        const distance = event.clientX - pointerStart.x;
+        const vertical = event.clientY - pointerStart.y;
+        pointerStart = null;
+        if (Math.abs(distance) < 55 || Math.abs(distance) < Math.abs(vertical)) return;
+        if (distance < 0) advance(); else move(active - 1);
+      });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) stopTimer(); else schedule(); });
+      updateControls();
+      schedule();
+    })();
+  </script>
 </body>
 </html>
