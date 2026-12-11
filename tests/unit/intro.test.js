@@ -44,7 +44,11 @@ test("native wrappers begin at the hosted walkthrough and retain the approved or
   assert.match(desktop, /const APP_URL = `\$\{APP_ORIGIN\}\/intro\.html`;/);
   assert.match(desktop, /parsed\?\.origin === APP_ORIGIN/);
   assert.match(android, /private const val APP_URL = "\$APP_ORIGIN\/intro\.html"/);
-  assert.match(android, /uri\?\.scheme == "https" && uri\.host == Uri\.parse\(APP_ORIGIN\)\.host/);
+  assert.match(android, /candidate\.scheme == "https"/);
+  assert.match(android, /candidate\.port == approved\.port/);
+  assert.match(android, /request\.hasGesture\(\)/);
+  assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
+  assert.doesNotMatch(android, /restoreState|saveState/);
   assert.match(androidBuild, /versionCode = 4/);
   assert.match(androidBuild, /versionName = "1\.1\.0"/);
   assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
