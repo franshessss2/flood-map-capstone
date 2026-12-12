@@ -27,16 +27,10 @@ header.site-header {
   padding: 8px max(20px, calc((100vw - 1200px) / 2));
   background: linear-gradient(115deg, var(--accent) 0%, var(--accent) 52%, var(--accent-glow) 100%);
   color: var(--on-accent);
-  border-bottom: 1px solid rgb(255 255 255 / 14%);
-  box-shadow: var(--shadow-card);
-}
-header.site-header::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent-glow), color-mix(in srgb, var(--on-accent) 55%, var(--accent-glow)) 48%, transparent 100%);
-  pointer-events: none;
+  /* Keep the accent in normal layout. An absolutely positioned pseudo-element here
+     can be left behind as a stray horizontal band by Android WebView compositing. */
+  border-bottom: 3px solid var(--accent-glow);
+  box-shadow: none;
 }
 .header-bar {
   display: grid;
