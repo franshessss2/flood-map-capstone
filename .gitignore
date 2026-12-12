@@ -21,3 +21,7 @@ android/.idea/
 desktop/app/
 desktop/dist/
 desktop/node_modules/
+
+# Generated self-contained source for Supabase Dashboard Edge Function deployments.
+supabase/functions/submit-report/deploy.generated.ts
+deno.lock

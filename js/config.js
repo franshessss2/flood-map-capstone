@@ -5,9 +5,9 @@ export const CFG = {
   SUPABASE_URL: "https://lhpshpcdoxcaxpmanosr.supabase.co",
   SUPABASE_KEY: "sb_publishable_m4s4xgj3KgIVYKEJRTL8qw_J1icwGGb",
   REPORT_MODE: "edge",
-  // Set only after the matching Cloudflare Turnstile site has been created for the Pages origin.
-  // An empty key deliberately keeps public intake fail-closed until that deployment is verified.
-  TURNSTILE_SITE_KEY: "",
+  // Public Turnstile site key for the exact approved Pages origin. The paired secret
+  // exists only in Supabase Edge Function secrets, never in the browser bundle.
+  TURNSTILE_SITE_KEY: "0x4AAAAAAGsE13vIjj7yhs7F",
   CENTER: [9.7392, 118.7353],
   BOUNDS: [[9.48, 118.40], [10.32, 119.17]],
   TILES_URL: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",

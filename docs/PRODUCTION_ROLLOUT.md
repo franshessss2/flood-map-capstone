@@ -9,7 +9,7 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 
 ## Operator-owned prerequisites
 
-1. Apply `schema.sql`, `supabase/city-boundary.sql`, and `supabase/aggregation.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. Verify `flood_private.city_boundary` exists and a test point outside Puerto Princesa returns `outside` from `insert_resident_report`.
+1. Apply `schema.sql`, `supabase/city-boundary.sql`, and `supabase/aggregation.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. Verify `flood_private.report_city_boundary` exists, its `reports_city_boundary` trigger is installed, and a test point outside Puerto Princesa returns `outside` from `insert_resident_report`.
 2. In Cloudflare Turnstile, create a site for exactly `flood-map-capstone.pages.dev` and configure the `submit_report` action. Put the public site key in `js/config.js`; keep the secret out of the repository.
 3. Generate independent `IP_HASH_KEY` and `REPORT_WEBHOOK_SECRET` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and, only if email alerts are desired, the documented Resend settings.
 4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.

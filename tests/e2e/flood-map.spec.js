@@ -13,6 +13,9 @@ test.beforeEach(async ({ page }) => {
     body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'
   }));
   await page.route("https://api.open-meteo.com/**", route => route.abort());
+  // This suite never submits a real Turnstile token. Keep the unavailable-widget
+  // branch deterministic rather than contacting the production challenge service.
+  await page.route("https://challenges.cloudflare.com/turnstile/**", route => route.abort());
 });
 
 test("the public map starts from the shared service, not fictional browser records", async ({ page }) => {
@@ -34,9 +37,9 @@ test("map tools retain local boundary matching without storing a report on the d
   await page.locator("#fd input[value='waist']").check();
   await page.getByRole("button", { name: "Review and send" }).click();
   await expect(page.locator("#report-step-3")).toBeVisible();
-  await expect(page.locator("#challenge-msg")).toContainText("Secure reporting is temporarily unavailable");
+  await expect(page.locator("#challenge-msg")).toContainText("Security check unavailable");
   await page.getByRole("button", { name: "Submit report" }).click();
-  await expect(page.locator("#toast")).toContainText("Secure reporting is temporarily unavailable");
+  await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);

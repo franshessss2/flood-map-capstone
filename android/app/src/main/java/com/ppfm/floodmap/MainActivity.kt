@@ -10,11 +10,13 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -23,6 +25,9 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -36,21 +41,75 @@ private const val LOCATION_REQUEST = 614
  * contains no flood records, draft queue, local reviewer workflow, or native data store.
  */
 class MainActivity : Activity() {
-    private lateinit var webView: WebView
+    private var webView: WebView? = null
     private var pendingGeolocation: GeolocationPermissions.Callback? = null
     private var pendingGeolocationOrigin: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        applySystemBarStyle(APP_URL)
-        WebView.setWebContentsDebuggingEnabled(false)
-        webView = buildWebView()
-        setContentView(webView)
-        applyWebViewInsets()
-        // Every native launch deliberately returns to the hosted walkthrough rather
-        // than reviving an arbitrary old WebView page or stale scroll position.
-        webView.clearHistory()
-        webView.loadUrl(APP_URL)
+        // Affected Android 16 builds on this device family terminate the host before
+        // WebView can report a renderer failure. Use the same approved HTTPS portal
+        // through the platform browser instead of creating an embedded renderer.
+        if (Build.VERSION.SDK_INT >= 36) showAndroid16BrowserFallback() else startHostedPortal()
+    }
+
+    private fun showAndroid16BrowserFallback() {
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        val padding = (24 * resources.displayMetrics.density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(padding, padding, padding, padding)
+            setBackgroundColor(Color.rgb(245, 247, 246))
+        }
+        val title = TextView(this).apply {
+            text = "Opening Puerto Princesa Flood Map"
+            setTextColor(Color.rgb(16, 43, 34))
+            textSize = 24f
+        }
+        val message = TextView(this).apply {
+            text = "This Android 16 device cannot safely start its embedded WebView. The same secure shared map will open in your browser instead."
+            setTextColor(Color.rgb(38, 73, 61))
+            textSize = 16f
+            setPadding(0, padding / 2, 0, padding)
+        }
+        val open = Button(this).apply {
+            text = "Open flood map"
+            setOnClickListener { openApprovedPortalInBrowser() }
+        }
+        content.addView(title)
+        content.addView(message)
+        content.addView(open)
+        setContentView(content)
+        content.post { openApprovedPortalInBrowser() }
+    }
+
+    private fun openApprovedPortalInBrowser() {
+        val portal = Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL)).addCategory(Intent.CATEGORY_BROWSABLE)
+        if (portal.resolveActivity(packageManager) != null) runCatching { startActivity(portal) }
+    }
+
+    /**
+     * Build a fresh WebView for each native launch. A broken or disabled Android
+     * WebView provider must show a recoverable native screen, never terminate PPFM.
+     */
+    private fun startHostedPortal() {
+        disposeWebView()
+        try {
+            applySystemBarStyle(APP_URL)
+            WebView.setWebContentsDebuggingEnabled(false)
+            val hostedWebView = buildWebView()
+            webView = hostedWebView
+            setContentView(hostedWebView)
+            applyWebViewInsets(hostedWebView)
+            // Every native launch deliberately returns to the hosted walkthrough rather
+            // than reviving an arbitrary old WebView page or stale scroll position.
+            hostedWebView.clearHistory()
+            hostedWebView.loadUrl(APP_URL)
+        } catch (_: RuntimeException) {
+            disposeWebView()
+            showWebViewUnavailable()
+        }
     }
 
     /**
@@ -58,16 +117,59 @@ class MainActivity : Activity() {
      * releases where target SDK 35 forces edge-to-edge drawing. The explicit inset
      * padding avoids page headings being hidden behind the status bar on real phones.
      */
-    private fun applyWebViewInsets() {
+    private fun applyWebViewInsets(hostedWebView: WebView) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(hostedWebView) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        ViewCompat.requestApplyInsets(webView)
+        ViewCompat.requestApplyInsets(hostedWebView)
+    }
+
+    private fun disposeWebView(view: WebView? = webView) {
+        if (view === webView) webView = null
+        runCatching {
+            view?.apply {
+                stopLoading()
+                clearHistory()
+                removeAllViews()
+                destroy()
+            }
+        }
+    }
+
+    private fun showWebViewUnavailable() {
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        applySystemBarStyle(APP_ORIGIN)
+        val padding = (24 * resources.displayMetrics.density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(padding, padding, padding, padding)
+            setBackgroundColor(Color.rgb(245, 247, 246))
+        }
+        val title = TextView(this).apply {
+            text = "WebView required"
+            setTextColor(Color.rgb(16, 43, 34))
+            textSize = 24f
+        }
+        val message = TextView(this).apply {
+            text = "Puerto Princesa Flood Map needs Android System WebView or Chrome. Update or enable it, then try again."
+            setTextColor(Color.rgb(38, 73, 61))
+            textSize = 16f
+            setPadding(0, padding / 2, 0, padding)
+        }
+        val retry = Button(this).apply {
+            text = "Try again"
+            setOnClickListener { startHostedPortal() }
+        }
+        content.addView(title)
+        content.addView(message)
+        content.addView(retry)
+        setContentView(content)
     }
 
     /**
@@ -146,7 +248,11 @@ class MainActivity : Activity() {
 
     private fun showConnectionRequired() {
         applySystemBarStyle(APP_ORIGIN)
-        webView.loadDataWithBaseURL(
+        val hostedWebView = webView ?: run {
+            showWebViewUnavailable()
+            return
+        }
+        hostedWebView.loadDataWithBaseURL(
             APP_ORIGIN,
             """
             <!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -188,6 +294,21 @@ class MainActivity : Activity() {
             handler.cancel()
             showConnectionRequired()
         }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // Returning true tells Android that this wrapper handled a crashed/killed
+            // WebView renderer. Without this callback, the default behaviour kills
+            // the entire Activity and appears to residents as “PPRM keeps stopping”.
+            if (view === webView) {
+                pendingGeolocation = null
+                pendingGeolocationOrigin = null
+                disposeWebView(view)
+                showWebViewUnavailable()
+            } else {
+                disposeWebView(view)
+            }
+            return true
+        }
     }
 
     private inner class PpfmChromeClient : WebChromeClient() {
@@ -224,18 +345,14 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        val hostedWebView = webView
+        if (hostedWebView?.canGoBack() == true) hostedWebView.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
         pendingGeolocation = null
         pendingGeolocationOrigin = null
-        webView.apply {
-            stopLoading()
-            clearHistory()
-            removeAllViews()
-            destroy()
-        }
+        disposeWebView()
         super.onDestroy()
     }
 }
