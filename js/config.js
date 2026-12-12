@@ -38,6 +38,10 @@ export const D = {
   chest: ["Chest or higher", "#b22335"]
 };
 export const BRGY = ["San Manuel", "Sicsican", "Bancao-Bancao", "Mandaragat", "Tiniguiban", "San Pedro"];
+// Keep this aligned with the Supabase Auth password policy. Client-side checks improve
+// recovery feedback, but the hosted policy is the enforcement boundary.
+export const REVIEWER_PASSWORD_MIN_LENGTH = 12;
+
 export const live = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_KEY);
 export const usesChallenge = live && CFG.REPORT_MODE === "edge";
 export const acceptsPhotos = usesChallenge;

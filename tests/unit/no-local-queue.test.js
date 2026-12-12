@@ -21,7 +21,8 @@ test("resident reporting has no browser-local queue or stale saved-report copy",
 
   assert.doesNotMatch(html, localQueueCopy);
   assert.doesNotMatch(report, /localStorage|sessionStorage|indexedDB|Saved reports|waiting to send/i);
-  assert.match(api, /cache: "no-store"/);
+  assert.match(api, /function noStoreFetch\(input, init = \{\}\) \{\s*return globalThis\.fetch\(input, \{ \.\.\.init, cache: "no-store" \}\);\s*\}/);
+  assert.match(api, /global: \{ fetch: noStoreFetch \}/);
   assert.doesNotMatch(api, /cache: allowPublicCache \? "default" : "no-store"/);
   assert.doesNotMatch(map, /Offline view—showing map data last saved/);
   assert.match(map, /Map data served by the shared service cache/);

@@ -14,7 +14,8 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 3. Generate independent `IP_HASH_KEY` and `REPORT_WEBHOOK_SECRET` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and, only if email alerts are desired, the documented Resend settings.
 4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.
 5. Verify the existing Supabase Auth user matches the existing `public.admins` allowlist row. Do not add an unreviewed administrator automatically.
-6. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
+6. In Supabase Auth, enforce a minimum reviewer password length of **12 characters**, enable breached-password screening, and enable the password-changed notification email. These are server-side controls: the recovery form repeats the minimum for immediate feedback but cannot replace the hosted Auth policy.
+7. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
 
 ## Required hosted acceptance checks
 

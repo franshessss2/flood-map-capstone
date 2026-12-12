@@ -31,6 +31,10 @@ test("translation helper covers fixed and changing UI text and keeps English fal
   assert.equal(translate("On this page: 4 pending reports on this page; oldest is 2 minutes old.", "fil"),
     "Sa pahinang ito: 4 nakabinbing ulat; 2 minuto na ang pinakamatanda.");
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");
+  assert.equal(translate("Use at least 12 characters for your new password.", "fil"),
+    "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
+  assert.equal(translate("Use at least {count} characters for your new password.", "fil", { count: 12 }),
+    "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
   assert.equal(translate("Filipino", "en"), "Filipino");
   assert.equal(translate("A user supplied report note", "fil"), "A user supplied report note");
 });

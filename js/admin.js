@@ -1,6 +1,6 @@
 import { API } from "./api.js";
 import { resetAdvisoryEditor, showAdvisoryEditor } from "./advisories.js";
-import { live } from "./config.js";
+import { live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { $, button, dd, fmt, node, options, toast } from "./dom.js";
 import { csvCell, dateBoundary } from "./domain.js";
 import { barangayNames } from "./map.js";
@@ -370,6 +370,11 @@ export function initAdmin() {
     event.preventDefault();
     const password = $("#reset-password").value;
     const confirmation = $("#reset-password-confirm").value;
+    if (password.length < REVIEWER_PASSWORD_MIN_LENGTH) {
+      toast("Use at least " + REVIEWER_PASSWORD_MIN_LENGTH + " characters for your new password.");
+      $("#reset-password").focus();
+      return;
+    }
     if (password !== confirmation) {
       toast("Passwords do not match.");
       $("#reset-password-confirm").focus();

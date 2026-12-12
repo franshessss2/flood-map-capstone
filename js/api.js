@@ -1,4 +1,4 @@
-import { CFG, live } from "./config.js";
+import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { loadScript } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
@@ -31,6 +31,12 @@ function requireLive() {
   if (!live) throw new RequestError("The shared flood-reporting service is not configured.", 503, "not_configured");
 }
 
+// Supabase SDK calls include reviewer records, private media, and Auth responses. Use the
+// same no-store policy as direct REST calls so those records never enter browser caches.
+function noStoreFetch(input, init = {}) {
+  return globalThis.fetch(input, { ...init, cache: "no-store" });
+}
+
 function rememberFreshness(key, response) {
   if (!key) return;
   const sharedCachedAt = Number(response.headers.get("x-ppfm-cached-at"));
@@ -48,6 +54,7 @@ async function adminSdk() {
         // Review sessions are intentionally memory-only. A one-time recovery link is the
         // sole exception: Supabase may read it once to let the reviewer set a new password.
         auth: { persistSession: false, detectSessionInUrl: isPasswordRecoveryUrl(), autoRefreshToken: true },
+        global: { fetch: noStoreFetch },
         realtime: { worker: false }
       })).catch(error => { sdkPromise = null; throw error; });
   }
@@ -67,7 +74,7 @@ async function request(path, init = {}) {
   requireLive();
   let response;
   try {
-    response = await fetch(origin + path, {
+    response = await noStoreFetch(origin + path, {
       ...init,
       headers: { apikey: CFG.SUPABASE_KEY, ...init.headers },
       // Public records still come from the shared service on every request. Never
@@ -167,6 +174,9 @@ export const API = {
   },
 
   async updatePassword(password) {
+    if (typeof password !== "string" || password.length < REVIEWER_PASSWORD_MIN_LENGTH) {
+      throw new RequestError("Use at least " + REVIEWER_PASSWORD_MIN_LENGTH + " characters for your new password.", 400, "weak_password");
+    }
     const sdk = await adminSdk();
     result(await sdk.auth.updateUser({ password }));
   },

@@ -292,6 +292,7 @@ export const FILIPINO = Object.freeze({
   "If this email is eligible for reviewer sign-in, reset instructions are on the way.": "Kung ang email na ito ay kwalipikado para sa pag-sign in ng tagasuri, papunta na ang mga tagubilin sa pag-reset.",
   "This password reset link is invalid or expired. Request a new reset email.": "Hindi wasto o nag-expire na ang link para sa pag-reset ng password. Humiling ng bagong email para sa pag-reset.",
   "Passwords do not match.": "Hindi magkatugma ang mga password.",
+  "Use at least {count} characters for your new password.": "Gumamit ng hindi bababa sa {count} character para sa bagong password.",
   "Password updated. Sign in with your new password.": "Na-update ang password. Mag-sign in gamit ang bagong password.",
   "Password update could not be completed. Request a new reset email and try again.": "Hindi makumpleto ang pag-update ng password. Humiling ng bagong email para sa pag-reset at subukang muli.",
   "Enter a reason for rejecting the report.": "Maglagay ng dahilan sa pagtanggi sa ulat.",
@@ -391,6 +392,8 @@ function dynamicFilipino(source) {
   if (match) return "Beripikahin ang " + match[1] + " napiling ulat? Lalabas ang mga ito sa pampublikong mapa.";
   match = source.match(/^Reject (\d+) selected reports\? You will enter one shared reason before submitting\.$/);
   if (match) return "Tanggihan ang " + match[1] + " napiling ulat? Maglalagay ka muna ng iisang dahilan bago isumite.";
+  match = source.match(/^Use at least (\d+) characters for your new password\.$/);
+  if (match) return "Gumamit ng hindi bababa sa " + match[1] + " character para sa bagong password.";
   return null;
 }
 

@@ -27,6 +27,8 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(intro, /https:\/\/flood-map-capstone\.pages\.dev\/#map/);
   assert.match(css, /\.walkthrough-steps/);
   assert.match(intro, /CDRRMO REVIEW DESK/);
+  assert.match(intro, /PPFM resident report/);
+  assert.doesNotMatch(intro, /PPRM resident report/);
   assert.match(intro, /class="review-console" aria-hidden="true"/);
   assert.match(intro, /class="observation-meter" aria-hidden="true"/);
   assert.match(intro, /class="distribution-link" aria-hidden="true"/);
