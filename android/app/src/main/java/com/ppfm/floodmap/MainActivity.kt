@@ -3,6 +3,7 @@ package com.ppfm.floodmap
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -16,6 +17,7 @@ import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -29,6 +31,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -327,6 +330,13 @@ class MainActivity : Activity() {
     }
 
     private inner class PpfmChromeClient : WebChromeClient() {
+        // Geolocation is handled by the narrower origin-checked callback below. The
+        // portal has no camera, microphone, or protected-media feature, so deny every
+        // other WebView permission request rather than inheriting a future default.
+        override fun onPermissionRequest(request: PermissionRequest) {
+            request.deny()
+        }
+
         override fun onShowFileChooser(
             view: WebView,
             filePathCallback: ValueCallback<Array<Uri>>,
@@ -354,8 +364,13 @@ class MainActivity : Activity() {
             return try {
                 startActivityForResult(Intent.createChooser(picker, "Choose a flood photo"), FILE_CHOOSER_REQUEST)
                 true
-            } catch (_: RuntimeException) {
+            } catch (_: ActivityNotFoundException) {
                 cancelPendingFileChooser()
+                Toast.makeText(
+                    this@MainActivity,
+                    "Photo picker is unavailable. Update or enable Files or Photos, then try again.",
+                    Toast.LENGTH_LONG
+                ).show()
                 true
             }
         }

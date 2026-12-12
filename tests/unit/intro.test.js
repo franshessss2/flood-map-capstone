@@ -89,6 +89,7 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /candidate\.port == approved\.port/);
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
+  assert.match(android, /override fun onPermissionRequest\(request: PermissionRequest\)[\s\S]*?request\.deny\(\)/);
   assert.match(android, /private var pendingFileChooser: ValueCallback<Array<Uri>>\? = null/);
   assert.match(android, /override fun onShowFileChooser\(/);
   assert.match(android, /view !== webView \|\| !isApprovedPpfmUri\(Uri\.parse\(view\.url \?: ""\)\)/);
@@ -96,6 +97,7 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /addCategory\(Intent\.CATEGORY_OPENABLE\)/);
   assert.match(android, /arrayOf\("image\/jpeg", "image\/png", "image\/webp"\)/);
   assert.match(android, /Intent\.FLAG_GRANT_READ_URI_PERMISSION/);
+  assert.match(android, /ActivityNotFoundException[\s\S]*?Photo picker is unavailable/);
   assert.match(android, /uri\?\.takeIf \{ it\.scheme == "content" \}\?\.let \{ arrayOf\(it\) \}/);
   assert.match(android, /private fun cancelPendingFileChooser\(\)/);
   assert.doesNotMatch(android, /ACTION_GET_CONTENT|ACTION_IMAGE_CAPTURE/);

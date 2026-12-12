@@ -10,7 +10,7 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | SRC-02 | Run `npm test` | Unit tests for geometry, aggregation, identity, i18n, CSP publish assets, and contrast pass. |
 | SRC-03 | Run `npm run build` | The static publish tree contains the configured public Supabase client, CSP-safe walkthrough assets, live-data bootstrap, and no retired queue module. |
 | SRC-04 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | The Windows package is a hardened remote wrapper that begins at the hosted walkthrough with no packaged local report runtime. |
-| SRC-05 | Inspect Android wrapper source | Only the approved HTTPS origin and hosted walkthrough path are embedded; no native report/review store, cleartext traffic, or file URLs are enabled. Report-photo selection uses an explicit image-only system picker with a temporary content URI and no storage/media permission. |
+| SRC-05 | Inspect Android wrapper source | Only the approved HTTPS origin and hosted walkthrough path are embedded; no native report/review store, cleartext traffic, file URLs, or unrequested WebView permissions are enabled. Report-photo selection uses an explicit image-only system picker with a temporary content URI and no storage/media permission. |
 
 ## Browser behavior
 
