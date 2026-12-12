@@ -3,6 +3,15 @@ import { mockSharedPublicApi } from "./live-api.js";
 
 const geolocation = { latitude: 9.77807129, longitude: 118.76037558 };
 
+function jpegHeader(width, height) {
+  return Buffer.from([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08,
+    height >> 8, height & 0xff, width >> 8, width & 0xff,
+    0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00,
+    0xff, 0xd9
+  ]);
+}
+
 test.use({ geolocation, permissions: ["geolocation"] });
 
 test.beforeEach(async ({ page }) => {
@@ -67,6 +76,19 @@ test("map tools retain local boundary matching without storing a report on the d
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);
+});
+
+test("report photos are checked before an oversized source image can become a preview", async ({ page }) => {
+  await page.goto("/#report");
+  await page.locator("#fp").setInputFiles({
+    name: "oversized.jpg",
+    mimeType: "image/jpeg",
+    buffer: jpegHeader(4001, 4000)
+  });
+
+  await expect(page.locator("#toast")).toContainText("Choose a photo no larger than 16 megapixels.");
+  await expect.poll(() => page.locator("#fp").evaluate(input => input.files.length)).toBe(0);
+  await expect(page.locator("#summary-photo")).toBeHidden();
 });
 
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {

@@ -47,15 +47,18 @@ test("accepts a normal source photo but rejects an image bomb before decode", ()
   assert.equal(MAX_SOURCE_IMAGE_PIXELS, 16_000_000);
 });
 
-test("report intake checks source dimensions before allocating a decoded image", async () => {
+test("report intake validates a selected source image before previewing or decoding it", async () => {
   const [report, html] = await Promise.all([
     readFile(new URL("../../js/report.js", import.meta.url), "utf8"),
     readFile(new URL("../../index.html", import.meta.url), "utf8")
   ]);
+  assert.match(report, /async function inspectPhotoSource\(file\)/);
   assert.match(report, /sourceImageDimensions\(new Uint8Array\(await file\.arrayBuffer\(\)\)\)/);
-  assert.match(report, /if \(sourceDimensions && !isSourceImageWithinLimit\(sourceDimensions\)\)/);
+  assert.match(report, /if \(!sourceDimensions\) throw new Error\("The selected image could not be opened\."\)/);
+  assert.match(report, /if \(!isSourceImageWithinLimit\(sourceDimensions\)\)/);
   assert.match(report, /if \(!isSourceImageWithinLimit\(\{ width: image\.width, height: image\.height \}\)\)/);
   assert.match(report, /const source = URL\.createObjectURL\(file\)/);
   assert.ok(report.indexOf("sourceImageDimensions") < report.indexOf("new Image()"));
+  assert.match(report, /\$\("#fp"\)\.onchange = async \(\) => \{[\s\S]*?await inspectPhotoSource\(file\);[\s\S]*?photoPreview = URL\.createObjectURL\(file\);/);
   assert.match(html, /JPEG, PNG, or WebP up to 12 MB and 16 megapixels\./);
 });
