@@ -1,12 +1,12 @@
 # Puerto Princesa Flood Map · Android
 
-The Android app is a thin, hardened WebView wrapper for the same shared PPFM HTTPS system used in a browser and in the Windows app. It begins at the hosted guided walkthrough, then the walkthrough opens the shared map on the same approved origin:
+The Android app is a thin, hardened WebView wrapper for the same shared PPFM HTTPS system used in a browser and in the Windows app. It begins at the hosted guided walkthrough, where an explicit control opens the shared map on the same approved origin:
 
 `https://flood-map-capstone.pages.dev/intro.html`
 
 ## What it does
 
-- Opens the hosted five-page walkthrough first; clicking or tapping it opens the shared map, where verified flood records, advisories, protected resident reporting, and the allowlisted reviewer workflow come from the shared live service. It does **not** contain a sample map, local report queue, local reviewer data, or an independent database.
+- Opens the hosted five-page walkthrough first; visible Previous, Next, and Open shared map controls keep the path usable without autoplay or continuous decorative motion. Verified flood records, advisories, protected resident reporting, and the allowlisted reviewer workflow come from the shared live service. It does **not** contain a sample map, local report queue, local reviewer data, or an independent database.
 - Uses the PPFM flood-pin adaptive launcher icon.
 - Requires HTTPS and blocks cleartext content, file/content URL access, mixed content, webview embedding, and certificate errors.
 - Enables location only when a person uses the website's map-location control and Android grants the requested location permission to the approved PPFM origin.

@@ -35,6 +35,6 @@ The application now uses the shared Supabase project as the source of truth. Bro
 | HST-06 | Sign in with a non-allowlisted Auth user | Review, advisory management, and pending/private media access are denied. |
 | HST-07 | Submit beyond rate limit from the same verified staging IP | Function returns `429` with `Retry-After`; a distinct staging egress is independently counted. |
 | HST-08 | Check Realtime and optional alert webhook | Reviewer receives pending notification; configured alert fires once without leaking private photo content. |
-| HST-09 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`; tapping the walkthrough opens the same approved-origin map and hosted records as a browser. |
+| HST-09 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`; visible walkthrough controls open the same approved-origin map and hosted records as a browser without autoplay. |
 
 Playwright browser execution is environment-dependent because its Chromium binary is not present in this workspace. CI installs Chromium before running the suite.

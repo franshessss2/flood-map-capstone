@@ -39,19 +39,17 @@ Edit these files when changing the walkthrough:
 | --- | --- |
 | `intro.html` | CSP-safe walkthrough markup served from the Pages root. |
 | `css/intro.css` | Walkthrough visual system and responsive styling. |
-| `js/intro.js` | Timed progression, one-pass behavior, click/tap-to-map behavior, swipe, and keyboard support. |
+| `js/intro.js` | Manual Previous/Next/Open shared map controls, swipe, and keyboard support. |
 
 `prototypes/deepseek-ui-concept.html` is now only a local-preview redirect to `../intro.html`. It is **not** the content source to edit.
 
 ### Current behavior
 
 - Five full-screen pages: overview, safe observation, human review, shared map, and final readiness page.
-- Pages 1–4 advance automatically once after roughly 9–10 seconds each.
-- The walkthrough does **not** loop. Page 5 holds.
-- Clicking or tapping any non-link area on any page opens the shared map immediately.
-- Swipe and keyboard navigation still allow someone to inspect the walkthrough without opening the map.
-- The final-page hint remains visible and no visible previous/next controls, CTA button, or arrow glyphs are shown.
-- The visual map panel is illustrative only. It does not claim precise locations, prediction, emergency dispatch, or official clearance.
+- Visible **Previous** and **Next** controls keep all steps available without autoplay; the final page shows **Open shared map**.
+- The skip link, swipe, and keyboard navigation provide equivalent paths without relying on animation.
+- Continuous decorative illustration loops are disabled; the visual map panel is illustrative only and does not claim precise locations, prediction, emergency dispatch, or official clearance.
+- The walkthrough opens the approved shared map only after an explicit user action and shows no arrow glyphs.
 
 ## Native applications
 
@@ -111,7 +109,7 @@ Additional checks confirm that:
 - The walkthrough has no inline script or style block, so it works with the strict Pages CSP in `_headers`.
 - The walkthrough only directs users to the approved shared map origin.
 - The Windows and Android sources begin at `/intro.html` and retain their origin restrictions.
-- The walkthrough reaches its final page once and does not schedule another autoplay cycle.
+- The walkthrough uses no autoplay cycle or timed progression; its visible controls, keyboard flow, and swipe navigation reach every page.
 
 ## Important deployment and release gate
 

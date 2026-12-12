@@ -429,3 +429,65 @@
   .closing-signal i:nth-child(2) { transform: translate(-50%, -50%) scale(2.2); }
   .closing-signal i:nth-child(3) { transform: translate(-50%, -50%) scale(3); }
 }
+
+/* The walkthrough is intentionally manual: every step remains available without
+   waiting for autoplay or relying on decorative motion. */
+.page { cursor: default; }
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 16px;
+  border: 1px solid #c6ac6273;
+  border-radius: 10px;
+  background: #101714;
+  color: #d5d6bb;
+  font: 10px var(--mono);
+  text-decoration: none;
+}
+.nav a:hover,
+.nav a:focus-visible { border-color: var(--amber); outline: 2px solid #e9b95655; outline-offset: 2px; }
+.progress i.current::after { animation: none; transform: translateX(-101%); }
+
+/* Keep the walkthrough illustrations informative but still. Continuous decorative
+   effects do not communicate a changing flood condition or review status. */
+.mark,
+.ppfm-map .grid,
+.ppfm-map .route,
+.map-signal span,
+.observation-level i,
+.review-console,
+.review-console::before,
+.review-console-head span i,
+.review-console-flow i,
+.review-stage.decision b,
+.review-rail::after,
+.distribution-link,
+.distribution-link i::after,
+.devices .device::after,
+.devices .device span i,
+.closing-signal i { animation: none !important; }
+.map-signal span { opacity: .65; transform: translate(-50%, -50%) scale(2.2); }
+.map-signal span:nth-child(2) { opacity: .4; transform: translate(-50%, -50%) scale(3.5); }
+.map-signal span:nth-child(3) { opacity: .2; transform: translate(-50%, -50%) scale(4.8); }
+.observation-level i { opacity: .82; transform: none; }
+.review-rail::after,
+.distribution-link i::after { opacity: 1; transform: none; }
+.devices .device::after { opacity: .55; transform: scaleX(1); }
+.devices .device span i { opacity: 1; transform: none; }
+.closing-signal i { opacity: .18; }
+.closing-signal i:nth-child(1) { transform: translate(-50%, -50%) scale(1.4); }
+.closing-signal i:nth-child(2) { transform: translate(-50%, -50%) scale(2.2); }
+.closing-signal i:nth-child(3) { transform: translate(-50%, -50%) scale(3); }
+
+@media (max-width: 720px) {
+  .nav a { padding: 10px 11px; font-size: 8px; }
+}
+@media (max-width: 380px) {
+  .nav a { padding: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .page.active,
+  .page.leaving { animation: none !important; transition: none !important; transform: none; }
+}
