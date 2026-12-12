@@ -11,5 +11,6 @@ test("portal header accent stays in normal layout instead of a detached scroll o
   assert.match(header, /border-bottom: 3px solid var\(--accent-glow\);/);
   assert.match(header, /box-shadow: none;/);
   assert.doesNotMatch(styles, /header\.site-header::after/);
+  assert.match(styles, /\.site-nav \.language-toggle \{[\s\S]*?background: var\(--accent\);/);
   assert.match(styles, /@media \(max-width: 760px\) \{[\s\S]*?header\.site-header \{ position: static;/);
 });

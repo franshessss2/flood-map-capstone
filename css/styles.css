@@ -145,10 +145,12 @@ nav a.p[aria-current="page"] { color: var(--on-accent); border-color: transparen
   padding: 6px 12px;
   border-color: rgb(255 255 255 / 42%);
   color: var(--on-accent);
-  background: rgb(255 255 255 / 8%);
+  /* Use an opaque control surface: transparency over a header gradient is not
+     consistently resolved by Android WebView or contrast tooling. */
+  background: var(--accent);
   font-size: 14px;
 }
-.site-nav .language-toggle:hover { background: rgb(255 255 255 / 18%); border-color: var(--on-accent); }
+.site-nav .language-toggle:hover { background: #092737; border-color: var(--on-accent); }
 @media (prefers-color-scheme: dark) {
   .site-nav a.p, .site-nav a.p[aria-current="page"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 }
