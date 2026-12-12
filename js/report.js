@@ -16,6 +16,15 @@ let challenge;
 let sending = false;
 let activeStep = 1;
 let photoPreview;
+// Keep an attempted report's UUID only in memory. If a response is lost after the
+// server commits, the next user-initiated retry can resolve as the same submission.
+let reportRequestId;
+let reportVersion = 0;
+
+function invalidateReportRetry() {
+  reportVersion++;
+  reportRequestId = null;
+}
 
 function clearLocationError(clearMessage = false) {
   $("#pin").removeAttribute("aria-invalid");
@@ -72,6 +81,7 @@ async function setPin(lat, lng) {
     return;
   }
   clearLocationError(true);
+  invalidateReportRetry();
   const request = ++pinChange;
   $("#lat").value = lat.toFixed(6);
   $("#lng").value = lng.toFixed(6);
@@ -256,6 +266,7 @@ function revokePhotoPreview() {
 }
 
 function resetReport() {
+  invalidateReportRetry();
   form.reset();
   form.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
   $("#depth-error").hidden = true;
@@ -341,12 +352,16 @@ export function initReport() {
       if ($("#lat").value && $("#lng").value) void setPin($("#lat").valueAsNumber, $("#lng").valueAsNumber);
     };
     field.oninput = () => {
+      invalidateReportRetry();
       const latitude = $("#lat");
       const longitude = $("#lng");
       if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
     };
   }
-  $("#fb").oninput = clearBarangayError;
+  $("#fb").oninput = () => {
+    invalidateReportRetry();
+    clearBarangayError();
+  };
   $("#fb").onchange = () => {
     if (canonicalBarangay($("#fb").value)) validateBarangay();
   };
@@ -376,6 +391,7 @@ export function initReport() {
   };
   $("#fd").addEventListener("input", event => {
     if (!event.target.checked) return;
+    invalidateReportRetry();
     $("#depth-error").textContent = "";
     $("#depth-error").hidden = true;
     $("#fd").removeAttribute("aria-invalid");
@@ -383,9 +399,13 @@ export function initReport() {
   });
   $("#back-details").onclick = () => setStep(1);
   $("#back-review").onclick = () => setStep(2);
-  $("#fn").oninput = () => updateNoteCount();
+  $("#fn").oninput = () => {
+    invalidateReportRetry();
+    updateNoteCount();
+  };
   $("#fn").onblur = () => updateNoteCount(true);
   $("#fp").onchange = () => {
+    invalidateReportRetry();
     revokePhotoPreview();
     const file = $("#fp").files[0];
     if (!file) return;
@@ -414,12 +434,19 @@ export function initReport() {
     sending = true;
     $("#send-report").disabled = true;
     try {
+      const version = reportVersion;
       const data = validateReport({
         barangay: $("#fb").value, lat: $("#lat").valueAsNumber, lng: $("#lng").valueAsNumber,
         depth: $('#fd input[name="depth"]:checked')?.value ?? "", note: $("#fn").value
       });
-      const id = crypto.randomUUID();
-      await API.add({ ...data, id, photo: acceptsPhotos ? await shrink($("#fp").files[0]) : null }, challengeToken());
+      const photo = acceptsPhotos ? await shrink($("#fp").files[0]) : null;
+      if (version !== reportVersion) {
+        throw new Error("Report details changed while the photo was processing. Review and submit again.");
+      }
+      // The Edge Function recognizes this UUID and matching payload as an idempotent
+      // replay, which covers an ambiguous network failure after a server-side commit.
+      const id = reportRequestId ??= crypto.randomUUID();
+      await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);
       resetReport();

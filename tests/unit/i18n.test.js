@@ -34,6 +34,8 @@ test("translation helper covers fixed and changing UI text and keeps English fal
   assert.equal(translate("Verified reports (all time)", "fil"), "Mga beripikadong ulat (lahat ng panahon)");
   assert.equal(translate("Choose a photo no larger than 16 megapixels.", "fil"),
     "Pumili ng larawang hindi lalampas sa 16 megapixel.");
+  assert.equal(translate("Report details changed while the photo was processing. Review and submit again.", "fil"),
+    "Nagbago ang detalye ng ulat habang pinoproseso ang larawan. Suriin at isumite itong muli.");
   assert.equal(translate("Use at least 12 characters for your new password.", "fil"),
     "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
   assert.equal(translate("Use at least {count} characters for your new password.", "fil", { count: 12 }),

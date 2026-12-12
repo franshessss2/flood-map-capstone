@@ -98,6 +98,7 @@ export const FILIPINO = Object.freeze({
   "Photo (optional)": "Larawan (opsyonal)",
   "Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.": "Kumuha lamang ng larawan mula sa ligtas na lugar. JPEG, PNG, o WebP na hanggang 12 MB at 16 megapixel. Pinapaliit ito ng browser sa JPEG na mas mababa sa 500 KB at inaalis ang metadata—iwasang makuhanan ang mga mukha o plaka.",
   "Choose a photo no larger than 16 megapixels.": "Pumili ng larawang hindi lalampas sa 16 megapixel.",
+  "Report details changed while the photo was processing. Review and submit again.": "Nagbago ang detalye ng ulat habang pinoproseso ang larawan. Suriin at isumite itong muli.",
   "Notes (optional)": "Mga tala (opsyonal)",
   "Mention landmarks, road passability, or drainage. Omit names, phone numbers, or house numbers.": "Banggitin ang mga palatandaan, kung madaraanan ang kalsada, o daloy ng kanal. Huwag magsama ng pangalan, numero ng telepono, o numero ng bahay.",
   "Back: Location": "Bumalik: Lokasyon",
