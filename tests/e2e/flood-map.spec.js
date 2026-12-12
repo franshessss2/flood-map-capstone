@@ -73,6 +73,9 @@ test("the service worker is retired and does not cache an offline report queue",
 
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
   const submissions = [];
+  // This test needs a deterministic challenge callback instead of the shared suite's
+  // offline Turnstile route.
+  await page.unroute("https://challenges.cloudflare.com/turnstile/**");
   await page.route("https://challenges.cloudflare.com/turnstile/**", route => route.fulfill({
     contentType: "text/javascript; charset=utf-8",
     body: `
