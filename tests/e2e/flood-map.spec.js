@@ -73,24 +73,20 @@ test("the service worker is retired and does not cache an offline report queue",
 
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
   const submissions = [];
-  // This test needs a deterministic challenge callback instead of the shared suite's
-  // offline Turnstile route.
-  await page.unroute("https://challenges.cloudflare.com/turnstile/**");
-  await page.route("https://challenges.cloudflare.com/turnstile/**", route => route.fulfill({
-    contentType: "text/javascript; charset=utf-8",
-    body: `
-      let callback;
-      let number = 0;
-      globalThis.turnstile = {
-        render(_target, options) {
-          callback = options.callback;
-          queueMicrotask(() => callback("challenge-" + ++number));
-          return 1;
-        },
-        reset() { queueMicrotask(() => callback("challenge-" + ++number)); }
-      };
-    `
-  }));
+  // Seed the callback before app scripts run. This avoids contacting the shared suite's
+  // deliberately offline Turnstile route while exercising the same widget contract.
+  await page.addInitScript(() => {
+    let callback;
+    let number = 0;
+    globalThis.turnstile = {
+      render(_target, options) {
+        callback = options.callback;
+        queueMicrotask(() => callback("challenge-" + ++number));
+        return 1;
+      },
+      reset() { queueMicrotask(() => callback("challenge-" + ++number)); }
+    };
+  });
   await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
     submissions.push(JSON.parse(route.request().postData()));
     if (submissions.length === 1) return route.abort("failed");
