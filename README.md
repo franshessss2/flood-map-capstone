@@ -225,7 +225,7 @@ Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check
 
 - A verified report means a CDRRMO reviewer accepted the submitted observation. Recurrence shading uses the configured threshold and time window across verified data. It remains visible while report filters change.
 - A barangay label is a suggested match from the published polygons. Manual entry is available near shared edges or if geometry cannot load. The operator deploys the source city boundary SQL and reviewers resolve uncertain locations.
-- The report timestamp is the server receipt time in live mode. Charts and date filters use Manila time, including the displayed day boundary. A queued submission can arrive later than the observation.
+- The report timestamp is the shared server receipt time. Charts and date filters use Manila time, including the displayed day boundary. The website does not queue submissions on a device.
 - A successful browser submission is a pending report in the shared service. Reports, review decisions, and advisories are never retained as browser-local workflow records. Weather is a model estimate at the reference point. No hotline or CDRRMO contact has been configured.
 
 ## Limitations

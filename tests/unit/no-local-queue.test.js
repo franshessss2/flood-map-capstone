@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+
+async function source(path) {
+  return readFile(new URL(path, root), "utf8");
+}
+
+test("resident reporting has no browser-local queue or stale saved-report copy", async () => {
+  const [html, report, translations, readme] = await Promise.all([
+    source("index.html"),
+    source("js/report.js"),
+    source("js/i18n.js"),
+    source("README.md")
+  ]);
+  const localQueueCopy = /Saved reports|Retry saved reports|Reports can be saved on this device|waiting to send|Discard saved report/i;
+
+  assert.doesNotMatch(html, localQueueCopy);
+  assert.doesNotMatch(report, /localStorage|sessionStorage|indexedDB|Saved reports|waiting to send/i);
+  assert.doesNotMatch(translations, localQueueCopy);
+  assert.doesNotMatch(readme, /A queued submission can arrive later than the observation\./);
+  assert.match(readme, /does not queue submissions on a device/);
+});
