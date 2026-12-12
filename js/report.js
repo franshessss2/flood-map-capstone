@@ -3,6 +3,7 @@ import { API } from "./api.js";
 import { $, loadScript, node, toast } from "./dom.js";
 import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
+import { isSourceImageWithinLimit, sourceImageDimensions } from "./photo.js";
 import { L, reportMap } from "./map.js";
 
 const form = $("#f");
@@ -96,11 +97,22 @@ async function shrink(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12_000_000) {
     throw new Error("Choose a JPEG, PNG, or WebP photo up to 12 MB.");
   }
+  // A small compressed file can still expand to an enormous pixel buffer. Inspect its
+  // header before Image.decode() so the reporting form remains usable on low-memory phones.
+  const sourceDimensions = sourceImageDimensions(new Uint8Array(await file.arrayBuffer()));
+  if (sourceDimensions && !isSourceImageWithinLimit(sourceDimensions)) {
+    throw new Error("Choose a photo no larger than 16 megapixels.");
+  }
   const source = URL.createObjectURL(file);
   try {
     const image = new Image();
     image.src = source;
     await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    // Headers are only a fast preflight. Re-check the decoded image because formats may
+    // carry a later frame with different dimensions.
+    if (!isSourceImageWithinLimit({ width: image.width, height: image.height })) {
+      throw new Error("Choose a photo no larger than 16 megapixels.");
+    }
     const scale = Math.min(1, 800 / Math.max(image.width, image.height));
     const canvas = node("canvas");
     canvas.width = Math.max(1, Math.round(image.width * scale));
