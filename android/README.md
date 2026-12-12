@@ -8,7 +8,8 @@ The Android app is a thin, hardened WebView wrapper for the same shared PPFM HTT
 
 - Opens the hosted five-page walkthrough first; visible Previous, Next, and Open shared map controls keep the path usable without autoplay or continuous decorative motion. Verified flood records, advisories, protected resident reporting, and the allowlisted reviewer workflow come from the shared live service. It does **not** contain a sample map, local report queue, local reviewer data, or an independent database.
 - Uses the PPFM flood-pin adaptive launcher icon.
-- Requires HTTPS and blocks cleartext content, file/content URL access, mixed content, webview embedding, and certificate errors.
+- Requires HTTPS and blocks cleartext content, file URLs, mixed content, webview embedding, certificate errors, and unrequested WebView camera, microphone, or protected-media permissions.
+- Opens the Android system document picker only after a person selects the report-photo control. It accepts JPEG, PNG, and WebP, returns one temporary read-only content URI to the approved PPFM page, and requests no storage or media permission.
 - Enables location only when a person uses the website's map-location control and Android grants the requested location permission to the approved PPFM origin.
 - Opens non-PPFM HTTPS, telephone, and email links through Android rather than allowing them to navigate the embedded app.
 - On Android 16, uses the device browser as a compatibility fallback for the exact approved walkthrough URL. This preserves the one shared service and avoids local data or an alternate backend.
