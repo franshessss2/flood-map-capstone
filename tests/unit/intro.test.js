@@ -37,6 +37,7 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(css, /@keyframes water-readout/);
   assert.match(css, /\.map-signal span,[\s\S]*?\.closing-signal i \{ animation: none !important; \}/);
   assert.match(css, /\.page\.active,[\s\S]*?transition: none !important/);
+  assert.match(css, /\.nav a\[hidden\] \{ display: none; \}/);
   assert.match(intro, /id="walkthrough-previous" type="button" disabled>Previous<\/button>/);
   assert.match(intro, /id="walkthrough-next" type="button">Next<\/button>/);
   assert.match(intro, /id="walkthrough-open-map" href="https:\/\/flood-map-capstone\.pages\.dev\/#map" hidden>Open shared map<\/a>/);
