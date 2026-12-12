@@ -33,10 +33,10 @@ function requireLive() {
 
 function rememberFreshness(key, response) {
   if (!key) return;
-  const cachedAt = Number(response.headers.get("x-ppfm-cached-at"));
+  const sharedCachedAt = Number(response.headers.get("x-ppfm-cached-at"));
   publicFreshness.set(key, {
-    cached: Number.isFinite(cachedAt) && cachedAt > 0,
-    updatedAt: Number.isFinite(cachedAt) && cachedAt > 0 ? cachedAt : Date.now()
+    sharedCached: Number.isFinite(sharedCachedAt) && sharedCachedAt > 0,
+    updatedAt: Number.isFinite(sharedCachedAt) && sharedCachedAt > 0 ? sharedCachedAt : Date.now()
   });
 }
 
@@ -63,14 +63,16 @@ export class RequestError extends Error {
   }
 }
 
-async function request(path, init = {}, allowPublicCache = false) {
+async function request(path, init = {}) {
   requireLive();
   let response;
   try {
     response = await fetch(origin + path, {
       ...init,
       headers: { apikey: CFG.SUPABASE_KEY, ...init.headers },
-      cache: allowPublicCache ? "default" : "no-store",
+      // Public records still come from the shared service on every request. Never
+      // retain report, advisory, or aggregate responses as browser-local data.
+      cache: "no-store",
       signal: AbortSignal.timeout(18000)
     });
   } catch {
@@ -89,7 +91,7 @@ async function publicRows(table, params, freshnessKey) {
   const rows = [];
   for (let offset = 0; ; ) {
     const query = new URLSearchParams({ ...params, limit: String(pageSize), offset: String(offset) });
-    const response = await request("/rest/v1/" + table + "?" + query, { headers: { Prefer: "count=exact" } }, true);
+    const response = await request("/rest/v1/" + table + "?" + query, { headers: { Prefer: "count=exact" } });
     rememberFreshness(freshnessKey, response);
     const batch = await response.json();
     rows.push(...batch);
@@ -121,14 +123,14 @@ export const API = {
     const params = new URLSearchParams({
       min_reports: String(CFG.PRONE_MIN), days: String(CFG.PRONE_DAYS), cell_size: String(CFG.CELL)
     });
-    return request("/rest/v1/rpc/prone_cells?" + params, {}, true).then(response => {
+    return request("/rest/v1/rpc/prone_cells?" + params).then(response => {
       rememberFreshness("prone-cells", response);
       return response.json();
     });
   },
 
   async publicStats() {
-    return request("/rest/v1/rpc/public_stats", {}, true).then(response => {
+    return request("/rest/v1/rpc/public_stats").then(response => {
       rememberFreshness("stats", response);
       return response.json();
     });
@@ -191,7 +193,7 @@ export const API = {
   },
 
   async metrics() {
-    return (await request("/rest/v1/rpc/report_metrics", {}, true)).json();
+    return (await request("/rest/v1/rpc/report_metrics")).json();
   },
 
   async listAdmin(filters = {}, offset = 0, limit = 25) {

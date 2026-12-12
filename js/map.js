@@ -250,10 +250,10 @@ function renderMapFreshness() {
     setMapDataStatus("Map data is available.");
     return;
   }
-  const cached = sources.filter(source => source.cached);
-  const timestamp = Math.min(...(cached.length ? cached : sources).map(source => source.updatedAt));
-  if (cached.length) {
-    setMapDataStatus("Offline view—showing map data last saved " + fmt(timestamp) + ".", true);
+  const sharedCached = sources.filter(source => source.sharedCached);
+  const timestamp = Math.min(...(sharedCached.length ? sharedCached : sources).map(source => source.updatedAt));
+  if (sharedCached.length) {
+    setMapDataStatus(translate("Map data served by the shared service cache, updated {date}.", getLocale(), { date: fmt(timestamp) }));
     return;
   }
   setMapDataStatus("Map data fetched at " + fmt(timestamp) + ".");
@@ -367,5 +367,7 @@ mainMap.on("moveend", () => {
   viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
 });
 document.addEventListener("ppfm:localechange", () => {
-  if (hasDrawn) renderReportList();
+  if (!hasDrawn) return;
+  renderReportList();
+  renderMapFreshness();
 });

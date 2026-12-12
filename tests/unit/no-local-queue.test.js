@@ -9,9 +9,11 @@ async function source(path) {
 }
 
 test("resident reporting has no browser-local queue or stale saved-report copy", async () => {
-  const [html, report, translations, readme] = await Promise.all([
+  const [html, report, api, map, translations, readme] = await Promise.all([
     source("index.html"),
     source("js/report.js"),
+    source("js/api.js"),
+    source("js/map.js"),
     source("js/i18n.js"),
     source("README.md")
   ]);
@@ -19,6 +21,10 @@ test("resident reporting has no browser-local queue or stale saved-report copy",
 
   assert.doesNotMatch(html, localQueueCopy);
   assert.doesNotMatch(report, /localStorage|sessionStorage|indexedDB|Saved reports|waiting to send/i);
+  assert.match(api, /cache: "no-store"/);
+  assert.doesNotMatch(api, /cache: allowPublicCache \? "default" : "no-store"/);
+  assert.doesNotMatch(map, /Offline view—showing map data last saved/);
+  assert.match(map, /Map data served by the shared service cache/);
   assert.doesNotMatch(translations, localQueueCopy);
   assert.doesNotMatch(readme, /A queued submission can arrive later than the observation\./);
   assert.match(readme, /does not queue submissions on a device/);

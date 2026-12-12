@@ -16,6 +16,7 @@ export const FILIPINO = Object.freeze({
   "Dismiss": "Isara",
   "Verified reports, advisories, and reviews use the shared PPFM service.": "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.",
   "Map data is available.": "Handa na ang datos ng mapa.",
+  "Map data served by the shared service cache, updated {date}.": "Inihatid ng cache ng pinagsasaluhang serbisyo ang datos ng mapa; na-update noong {date}.",
   "Loading latest map data…": "Nilo-load ang pinakabagong datos ng mapa…",
   "Emergency safety": "Pangkaligtasang pang-emergency",
   "For immediate danger, call 911": "Para sa agarang panganib, tumawag sa 911",
