@@ -69,10 +69,11 @@ test("public reporting config uses the Turnstile site key without browser secret
 });
 
 test("native wrappers and installed PWA begin at the hosted walkthrough", async () => {
-  const [desktop, android, androidBuild, androidTheme, desktopPackage, manifest] = await Promise.all([
+  const [desktop, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),
     source("android/app/build.gradle.kts"),
+    source("android/app/src/main/AndroidManifest.xml"),
     source("android/app/src/main/res/values/themes.xml"),
     source("desktop/package.json"),
     source("manifest.webmanifest")
@@ -88,9 +89,20 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /candidate\.port == approved\.port/);
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
+  assert.match(android, /private var pendingFileChooser: ValueCallback<Array<Uri>>\? = null/);
+  assert.match(android, /override fun onShowFileChooser\(/);
+  assert.match(android, /view !== webView \|\| !isApprovedPpfmUri\(Uri\.parse\(view\.url \?: ""\)\)/);
+  assert.match(android, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
+  assert.match(android, /addCategory\(Intent\.CATEGORY_OPENABLE\)/);
+  assert.match(android, /arrayOf\("image\/jpeg", "image\/png", "image\/webp"\)/);
+  assert.match(android, /Intent\.FLAG_GRANT_READ_URI_PERMISSION/);
+  assert.match(android, /uri\?\.takeIf \{ it\.scheme == "content" \}\?\.let \{ arrayOf\(it\) \}/);
+  assert.match(android, /private fun cancelPendingFileChooser\(\)/);
+  assert.doesNotMatch(android, /ACTION_GET_CONTENT|ACTION_IMAGE_CAPTURE/);
   assert.doesNotMatch(android, /restoreState|saveState/);
-  assert.match(androidBuild, /versionCode = 6/);
-  assert.match(androidBuild, /versionName = "1\.1\.2"/);
+  assert.match(androidBuild, /versionCode = 7/);
+  assert.match(androidBuild, /versionName = "1\.1\.3"/);
+  assert.doesNotMatch(androidManifest, /READ_MEDIA_IMAGES|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE/);
   assert.doesNotMatch(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
   assert.match(android, /Build\.VERSION\.SDK_INT >= 36/);
   assert.match(android, /Intent\(Intent\.ACTION_VIEW, Uri\.parse\(APP_URL\)\)/);
