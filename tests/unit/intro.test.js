@@ -9,11 +9,10 @@ async function source(path) {
 }
 
 test("hosted walkthrough is CSP-safe and opens only the approved shared map", async () => {
-  const [intro, css, script, prototype, server] = await Promise.all([
+  const [intro, css, script, server] = await Promise.all([
     source("intro.html"),
     source("css/intro.css"),
     source("js/intro.js"),
-    source("prototypes/deepseek-ui-concept.html"),
     source("scripts/serve.mjs")
   ]);
 
@@ -53,7 +52,6 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(script, /next\.addEventListener\("click", advance\);/);
   assert.doesNotMatch(script, /autoplay|window\.location\.assign|setTimeout\(\(\) => show\(current \+ 1\)/i);
   assert.doesNotMatch(script, /Arrow(?:Left|Right)/);
-  assert.match(prototype, /url=\.\.\/intro\.html/);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {
