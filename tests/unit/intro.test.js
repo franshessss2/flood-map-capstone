@@ -47,7 +47,8 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(script, /const isFinalPage = current === pages\.length - 1;/);
   assert.match(script, /previous\.disabled = current === 0;/);
   assert.match(script, /openMap\.hidden = !isFinalPage;/);
-  assert.match(script, /if \(isFinalPage && document\.activeElement === next\) openMap\.focus\(\);/);
+  assert.match(script, /const moveFocusToMap = isFinalPage && document\.activeElement === next;/);
+  assert.match(script, /if \(moveFocusToMap\) openMap\.focus\(\);/);
   assert.match(script, /previous\.addEventListener\("click", \(\) => show\(current - 1\)\);/);
   assert.match(script, /next\.addEventListener\("click", advance\);/);
   assert.doesNotMatch(script, /autoplay|window\.location\.assign|setTimeout\(\(\) => show\(current \+ 1\)/i);

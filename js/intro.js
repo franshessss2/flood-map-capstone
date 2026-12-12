@@ -18,11 +18,13 @@
       bar.classList.toggle("current", index === current && current < pages.length - 1);
     });
     const isFinalPage = current === pages.length - 1;
+    const moveFocusToMap = isFinalPage && document.activeElement === next;
+    const moveFocusToPrevious = !isFinalPage && document.activeElement === openMap;
     previous.disabled = current === 0;
     next.hidden = isFinalPage;
     openMap.hidden = !isFinalPage;
-    if (isFinalPage && document.activeElement === next) openMap.focus();
-    if (!isFinalPage && document.activeElement === openMap) previous.focus();
+    if (moveFocusToMap) openMap.focus();
+    if (moveFocusToPrevious) previous.focus();
     document.title = `${String(current + 1).padStart(2, "0")} — ${names[current]} · Puerto Princesa Flood Map`;
   }
 
