@@ -9,15 +9,17 @@ async function source(path) {
 }
 
 test("hosted walkthrough is CSP-safe and opens only the approved shared map", async () => {
-  const [intro, css, script, prototype] = await Promise.all([
+  const [intro, css, script, prototype, server] = await Promise.all([
     source("intro.html"),
     source("css/intro.css"),
     source("js/intro.js"),
-    source("prototypes/deepseek-ui-concept.html")
+    source("prototypes/deepseek-ui-concept.html"),
+    source("scripts/serve.mjs")
   ]);
 
   assert.match(intro, /<link rel="stylesheet" href="\.\/css\/intro\.css">/);
   assert.match(intro, /<script src="\.\/js\/intro\.js" defer><\/script>/);
+  assert.match(server, /index\\\.html\|intro\\\.html/);
   assert.doesNotMatch(intro, /<style[\s>]/);
   assert.doesNotMatch(intro, /<script>(?:\s|.)*?<\/script>/s);
   assert.match(intro, /src="\.\/icons\/icon-192\.png"/);
