@@ -19,3 +19,13 @@ test("CI actions are immutable commit pins rather than mutable release tags", as
     }
   }
 });
+
+test("desktop build tooling uses the patched node-tar release", async () => {
+  const [desktopPackage, desktopLock] = await Promise.all([
+    readFile(new URL("../../desktop/package.json", import.meta.url), "utf8"),
+    readFile(new URL("../../desktop/package-lock.json", import.meta.url), "utf8")
+  ]);
+
+  assert.equal(JSON.parse(desktopPackage).overrides.tar, "8.0.2");
+  assert.match(desktopLock, /"node_modules\/tar": \{\s+"version": "8\.0\.2"/);
+});

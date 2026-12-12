@@ -34,8 +34,10 @@ function takeaway(selector, values, lead) {
 }
 
 const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
+let statsRequest = 0;
 
 export async function drawStats() {
+  const request = ++statsRequest;
   const chartContainers = ["#sb", "#sm", "#sd"];
   const takeaways = ["#sb-takeaway", "#sm-takeaway", "#sd-takeaway"];
   $("#stats-error").hidden = true;
@@ -56,6 +58,7 @@ export async function drawStats() {
   try {
     const [aggregate, metrics] = await Promise.all([API.publicStats(), API.metrics().catch(() => null)]);
     const names = new Map((await barangayNames(aggregate.by_barangay.map(([name]) => name))).map(name => [name.toLowerCase(), name]));
+    if (request !== statsRequest) return;
     const barangayCounts = aggregate.by_barangay.map(([name, count]) => [names.get(name.toLowerCase()) ?? name, count]).sort(byCount);
     const months = new Map();
     for (const [day, count] of aggregate.by_day) {
@@ -77,6 +80,7 @@ export async function drawStats() {
     $("#sv").textContent = Number.isFinite(metrics?.verified) ? String(metrics.verified) : "n/a";
     $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
   } catch (error) {
+    if (request !== statsRequest) return;
     $("#stats-error p").textContent = error?.message
       ? "Statistics could not be loaded: " + error.message
       : "Statistics could not be loaded.";
@@ -89,8 +93,10 @@ export async function drawStats() {
     $("#sv").textContent = "Unavailable";
     $("#st").textContent = "Unavailable";
   } finally {
-    for (const id of ["sv", "st"]) $("#" + id).classList.remove("skeleton");
-    $("#stats-grid").setAttribute("aria-busy", "false");
+    if (request === statsRequest) {
+      for (const id of ["sv", "st"]) $("#" + id).classList.remove("skeleton");
+      $("#stats-grid").setAttribute("aria-busy", "false");
+    }
   }
 }
 

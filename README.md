@@ -219,7 +219,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check`, `deno task lint` and `deno task test`. The browser suite controls tile and weather requests for repeatability. The verification matrix records separate browser, database, Edge and hosted checks. CI runs against pushes and pull requests. [Test cases](docs/TEST_CASES.md).
+Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check`, `deno task lint` and `deno task test`. The browser suite controls tile and weather requests for repeatability. The verification matrix records separate browser, database, Edge and hosted checks. CI runs on pull requests and pushes to `master`, avoiding duplicate source-test runs for a PR update. [Test cases](docs/TEST_CASES.md).
 
 ## Assumptions
 
