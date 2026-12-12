@@ -75,7 +75,7 @@ test("a recovery link opens a one-time password form, removes its token, and sig
   await page.locator("#reset-password-confirm").fill("different password");
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page.locator("#toast")).toContainText("Passwords do not match.");
-  await expect(page.evaluate(() => globalThis.__reviewerPassword)).toBeUndefined();
+  expect(await page.evaluate(() => globalThis.__reviewerPassword)).toBeUndefined();
 
   await page.locator("#reset-password-confirm").fill("a secure new password");
   await page.getByRole("button", { name: "Save new password" }).click();
