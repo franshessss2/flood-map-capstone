@@ -53,7 +53,7 @@ The mobile report CTA is fixed outside the Map and Report routes and reserves pa
 
 ## Motion
 
-Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and report-sheet transition, a 1300 ms skeleton shimmer, and a selected-marker outline. Focus changes and status announcements happen immediately. Toasts remain for five seconds unless dismissed. The document pauses shimmer when hidden; reduced-motion mode removes the shimmer and view fade and disables sheet motion. Reference token values above 250 ms are not applied to interface transitions because the project brief caps motion at 250 ms except for the loading shimmer. There is no parallax, looping decoration or automatic map movement.
+Motion uses CSS only: 120 ms button/focus feedback, a 150 ms view fade and report-sheet transition, a 1300 ms skeleton shimmer, and a selected-marker outline. Focus changes and status announcements happen immediately. Toasts remain for five seconds unless dismissed. The document pauses shimmer when hidden; reduced-motion mode removes the shimmer and view fade and disables sheet motion. The separate, optional five-page walkthrough also has slow semantic motion graphics—a map signal pulse, a CDRRMO review packet, and a reviewed-record distribution trace—to explain the protected handoff rather than decorate a live portal view. Every walkthrough animation has a reduced-motion static state. Reference token values above 250 ms are not applied to portal interface transitions because the project brief caps motion at 250 ms except for loading and the explanatory walkthrough. The portal itself has no parallax, automatic map movement, or looping decoration.
 
 ## Accessibility audit
 
