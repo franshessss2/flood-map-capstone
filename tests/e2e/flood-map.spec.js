@@ -28,6 +28,30 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("the home advisory retires promptly when its published expiry passes", async ({ page }) => {
+  const now = Date.now();
+  const advisory = {
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "Short-lived advisory",
+    body: "This notice should disappear at its configured expiry.",
+    severity: "watch",
+    expires_at: new Date(now + 2_000).toISOString(),
+    created_at: new Date(now - 1_000).toISOString(),
+    updated_at: new Date(now - 1_000).toISOString()
+  };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/advisories\?/, route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "content-range": "0-0/1" },
+    body: JSON.stringify([advisory])
+  }));
+
+  await page.goto("/");
+  await expect(page.locator("#home-advisory")).toBeVisible();
+  await expect(page.locator("#home-advisory-title")).toHaveText("Short-lived advisory");
+  await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
+});
+
 test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
