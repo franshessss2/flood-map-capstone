@@ -113,16 +113,21 @@ grant select (id, barangay, lat, lng, depth, note, photo_path, status, created_a
 grant select on public.reports to authenticated;
 grant select on public.reports to service_role;
 
+-- This public aggregate must never reveal pending or rejected report volume. Keep both
+-- its row source and its output limited to the same verified reports residents can read.
 create or replace function public.report_metrics() returns jsonb
-language sql stable security definer set search_path = ''
+language sql stable security invoker set search_path = ''
 as $$
+  with verified as (
+    select created_at, reviewed_at
+    from public.reports
+    where status = 'verified'
+  )
   select jsonb_build_object(
-    'total', count(*),
-    'verified', count(*) filter (where status = 'verified'),
-    'reviewed', count(*) filter (where status = 'verified' and reviewed_at >= created_at),
+    'verified', count(*),
     'average_hours', round((avg(extract(epoch from reviewed_at - created_at) / 3600)
-      filter (where status = 'verified' and reviewed_at >= created_at))::numeric, 2)
-  ) from public.reports
+      filter (where reviewed_at >= created_at))::numeric, 2)
+  ) from verified
 $$;
 revoke all on function public.report_metrics() from public, anon, authenticated;
 grant execute on function public.report_metrics() to anon, authenticated;

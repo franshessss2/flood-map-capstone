@@ -18,7 +18,7 @@ export async function mockSharedPublicApi(page) {
       return route.fulfill({ status: 200, headers, body: JSON.stringify({ by_barangay: [], by_depth: [], by_day: [] }) });
     }
     if (url.pathname === "/rest/v1/rpc/report_metrics") {
-      return route.fulfill({ status: 200, headers, body: JSON.stringify({ total: 0, verified: 0, reviewed: 0, average_hours: null }) });
+      return route.fulfill({ status: 200, headers, body: JSON.stringify({ verified: 0, average_hours: null }) });
     }
     return route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: "Not mocked" }) });
   });

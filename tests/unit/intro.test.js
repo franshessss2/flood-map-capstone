@@ -9,26 +9,49 @@ async function source(path) {
 }
 
 test("hosted walkthrough is CSP-safe and opens only the approved shared map", async () => {
-  const [intro, css, script, prototype] = await Promise.all([
+  const [intro, css, script, server] = await Promise.all([
     source("intro.html"),
     source("css/intro.css"),
     source("js/intro.js"),
-    source("prototypes/deepseek-ui-concept.html")
+    source("scripts/serve.mjs")
   ]);
 
   assert.match(intro, /<link rel="stylesheet" href="\.\/css\/intro\.css">/);
+  assert.match(intro, /<meta name="referrer" content="no-referrer">/);
   assert.match(intro, /<script src="\.\/js\/intro\.js" defer><\/script>/);
+  assert.match(server, /index\\\.html\|intro\\\.html/);
   assert.doesNotMatch(intro, /<style[\s>]/);
   assert.doesNotMatch(intro, /<script>(?:\s|.)*?<\/script>/s);
   assert.match(intro, /src="\.\/icons\/icon-192\.png"/);
   assert.match(intro, /https:\/\/flood-map-capstone\.pages\.dev\/#map/);
   assert.match(css, /\.walkthrough-steps/);
-  assert.match(script, /const sharedMapUrl = 'https:\/\/flood-map-capstone\.pages\.dev\/#map';/);
-  assert.match(script, /window\.location\.assign\(sharedMapUrl\)/);
-  assert.match(script, /let autoplayFinished = false;/);
-  assert.match(script, /autoplayFinished \|\| document\.hidden/);
-  assert.doesNotMatch(script, /%pages\.length/);
-  assert.match(prototype, /url=\.\.\/intro\.html/);
+  assert.match(intro, /CDRRMO REVIEW DESK/);
+  assert.match(intro, /PPFM resident report/);
+  assert.doesNotMatch(intro, /PPRM resident report/);
+  assert.match(intro, /class="review-console" aria-hidden="true"/);
+  assert.match(intro, /class="observation-meter" aria-hidden="true"/);
+  assert.match(intro, /class="distribution-link" aria-hidden="true"/);
+  assert.doesNotMatch(intro, /[←→➜➝➞]/);
+  assert.match(css, /@keyframes review-packet/);
+  assert.match(css, /@keyframes water-readout/);
+  assert.match(css, /\.map-signal span,[\s\S]*?\.closing-signal i \{ animation: none !important; \}/);
+  assert.match(css, /\.page\.active,[\s\S]*?transition: none !important/);
+  assert.match(css, /\.nav a\[hidden\] \{ display: none; \}/);
+  assert.match(intro, /id="walkthrough-previous" type="button" disabled>Previous<\/button>/);
+  assert.match(intro, /id="walkthrough-next" type="button">Next<\/button>/);
+  assert.match(intro, /id="walkthrough-open-map" href="https:\/\/flood-map-capstone\.pages\.dev\/#map" hidden>Open shared map<\/a>/);
+  assert.match(script, /const previous = document\.getElementById\("walkthrough-previous"\);/);
+  assert.match(script, /const next = document\.getElementById\("walkthrough-next"\);/);
+  assert.match(script, /const openMap = document\.getElementById\("walkthrough-open-map"\);/);
+  assert.match(script, /const isFinalPage = current === pages\.length - 1;/);
+  assert.match(script, /previous\.disabled = current === 0;/);
+  assert.match(script, /openMap\.hidden = !isFinalPage;/);
+  assert.match(script, /const moveFocusToMap = isFinalPage && document\.activeElement === next;/);
+  assert.match(script, /if \(moveFocusToMap\) openMap\.focus\(\);/);
+  assert.match(script, /previous\.addEventListener\("click", \(\) => show\(current - 1\)\);/);
+  assert.match(script, /next\.addEventListener\("click", advance\);/);
+  assert.doesNotMatch(script, /autoplay|window\.location\.assign|setTimeout\(\(\) => show\(current \+ 1\)/i);
+  assert.doesNotMatch(script, /Arrow(?:Left|Right)/);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {

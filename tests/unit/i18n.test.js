@@ -22,8 +22,8 @@ test("translation helper covers fixed and changing UI text and keeps English fal
     "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
   assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),
     "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.");
-  assert.equal(translate("Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.", "fil"),
-    "Kumuha lamang ng larawan mula sa ligtas na lugar. JPEG, PNG, o WebP na hanggang 12 MB. Pinapaliit ito ng browser sa JPEG na mas mababa sa 500 KB at inaalis ang metadata—iwasang makuhanan ang mga mukha o plaka.");
+  assert.equal(translate("Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.", "fil"),
+    "Kumuha lamang ng larawan mula sa ligtas na lugar. JPEG, PNG, o WebP na hanggang 12 MB at 16 megapixel. Pinapaliit ito ng browser sa JPEG na mas mababa sa 500 KB at inaalis ang metadata—iwasang makuhanan ang mga mukha o plaka.");
   assert.equal(translate("Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.", "fil"),
     "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.");
   assert.equal(translate("Map data fetched at 8 Dec 2026, 6:00 PM.", "fil"),
@@ -31,6 +31,15 @@ test("translation helper covers fixed and changing UI text and keeps English fal
   assert.equal(translate("On this page: 4 pending reports on this page; oldest is 2 minutes old.", "fil"),
     "Sa pahinang ito: 4 nakabinbing ulat; 2 minuto na ang pinakamatanda.");
   assert.equal(translate("13–25 of 31", "fil"), "13–25 sa 31");
+  assert.equal(translate("Verified reports (all time)", "fil"), "Mga beripikadong ulat (lahat ng panahon)");
+  assert.equal(translate("Choose a photo no larger than 16 megapixels.", "fil"),
+    "Pumili ng larawang hindi lalampas sa 16 megapixel.");
+  assert.equal(translate("Report details changed while the photo was processing. Review and submit again.", "fil"),
+    "Nagbago ang detalye ng ulat habang pinoproseso ang larawan. Suriin at isumite itong muli.");
+  assert.equal(translate("Use at least 12 characters for your new password.", "fil"),
+    "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
+  assert.equal(translate("Use at least {count} characters for your new password.", "fil", { count: 12 }),
+    "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
   assert.equal(translate("Filipino", "en"), "Filipino");
   assert.equal(translate("A user supplied report note", "fil"), "A user supplied report note");
 });

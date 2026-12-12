@@ -5,6 +5,7 @@ const severities = { info: "Information", watch: "Watch", warning: "Warning" };
 const severityMarks = { info: "ℹ", watch: "▲", warning: "!" };
 let editing = null;
 let request = 0;
+let publicRequest = 0;
 let expiryTimer;
 
 function notice(row) {
@@ -24,14 +25,28 @@ function notice(row) {
 }
 
 export async function showAdvisories() {
-  const rows = await API.advisories();
+  const version = ++publicRequest;
+  clearTimeout(expiryTimer);
+  let rows;
+  try {
+    rows = await API.advisories();
+  } catch (error) {
+    if (version !== publicRequest) return;
+    throw error;
+  }
+  if (version !== publicRequest) return;
   function renderActive() {
+    if (version !== publicRequest) return;
     clearTimeout(expiryTimer);
     const now = Date.now();
     const active = rows.filter(row => Date.parse(row.expires_at) > now);
     $("#notices").replaceChildren(...(active.length ? active.map(notice) : [node("p", "No active advisories.")]));
     const nearest = active.reduce((delay, row) => Math.min(delay, Date.parse(row.expires_at) - now), Infinity);
-    if (Number.isFinite(nearest)) expiryTimer = setTimeout(renderActive, Math.min(nearest + 20, 2_147_483_647));
+    if (Number.isFinite(nearest)) {
+      expiryTimer = setTimeout(() => {
+        if (version === publicRequest) renderActive();
+      }, Math.min(nearest + 20, 2_147_483_647));
+    }
   }
   renderActive();
 }

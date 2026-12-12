@@ -1,6 +1,6 @@
 import { API } from "./api.js";
 import { resetAdvisoryEditor, showAdvisoryEditor } from "./advisories.js";
-import { live } from "./config.js";
+import { live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { $, button, dd, fmt, node, options, toast } from "./dom.js";
 import { csvCell, dateBoundary } from "./domain.js";
 import { barangayNames } from "./map.js";
@@ -9,6 +9,8 @@ import { rain } from "./stats.js";
 const PAGE = 25;
 const statusNames = ["pending", "verified", "rejected"];
 let authed = false;
+let passwordRecovery = false;
+let focusSignIn = false;
 let rows = [];
 let page = 0;
 let count = 0;
@@ -302,16 +304,95 @@ function onNew(event) {
   }, 350);
 }
 
+async function leavePasswordRecovery(message = "") {
+  passwordRecovery = false;
+  $("#reset-password").value = "";
+  $("#reset-password-confirm").value = "";
+  await API.logout().catch(() => {});
+  await showAdmin();
+  $("#lem").focus();
+  if (message) toast(message);
+}
+
 export async function showAdmin() {
-  $("#lf").hidden = authed;
+  $("#lf").hidden = authed || passwordRecovery;
+  $("#password-recovery").hidden = !passwordRecovery;
   $("#ad").hidden = !authed;
   $("#le").hidden = !live;
-  if (!authed) return;
+  if (!authed) {
+    if (passwordRecovery) $("#reset-password").focus();
+    else if (focusSignIn) {
+      focusSignIn = false;
+      $("#lem").focus();
+    }
+    return;
+  }
   void rain().then(value => { if (authed) $("#a4").textContent = value; });
   await Promise.all([populateBarangays(), loadPage(), counts(), showAdvisoryEditor()]);
 }
 
 export function initAdmin() {
+  const recoveryParameters = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  const recoveryAttempted = recoveryParameters.get("type") === "recovery";
+  const showInvalidRecovery = () => {
+    passwordRecovery = false;
+    focusSignIn = true;
+    if (location.hash !== "#admin") location.hash = "admin";
+    else void showAdmin();
+    toast("This password reset link is invalid or expired. Request a new reset email.");
+  };
+  void API.openPasswordRecovery().then(active => {
+    if (!active) {
+      if (recoveryAttempted) showInvalidRecovery();
+      return;
+    }
+    passwordRecovery = true;
+    if (location.hash !== "#admin") location.hash = "admin";
+    else void showAdmin();
+  }).catch(() => { if (recoveryAttempted) showInvalidRecovery(); });
+
+  $("#forgot-password").onclick = async event => {
+    const email = $("#lem");
+    if (!email.reportValidity()) return;
+    const trigger = event.currentTarget;
+    trigger.disabled = true;
+    try {
+      await API.requestPasswordReset(email.value.trim());
+    } catch {
+      // Keep this response identical so request errors cannot become an account-enumeration signal.
+    } finally {
+      toast("If this email is eligible for reviewer sign-in, reset instructions are on the way.");
+      trigger.disabled = false;
+    }
+  };
+
+  $("#password-recovery").onsubmit = async event => {
+    event.preventDefault();
+    const password = $("#reset-password").value;
+    const confirmation = $("#reset-password-confirm").value;
+    if (password.length < REVIEWER_PASSWORD_MIN_LENGTH) {
+      toast("Use at least " + REVIEWER_PASSWORD_MIN_LENGTH + " characters for your new password.");
+      $("#reset-password").focus();
+      return;
+    }
+    if (password !== confirmation) {
+      toast("Passwords do not match.");
+      $("#reset-password-confirm").focus();
+      return;
+    }
+    const submit = event.submitter;
+    submit.disabled = true;
+    try {
+      await API.updatePassword(password);
+      await leavePasswordRecovery("Password updated. Sign in with your new password.");
+    } catch {
+      toast("Password update could not be completed. Request a new reset email and try again.");
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  $("#cancel-password-recovery").onclick = () => void leavePasswordRecovery();
+
   $("#lf").onsubmit = async event => {
     event.preventDefault();
     const submit = event.submitter;

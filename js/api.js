@@ -1,4 +1,4 @@
-import { CFG, live } from "./config.js";
+import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { loadScript } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
@@ -10,16 +10,39 @@ let sdkPromise;
 let session = false;
 const publicFreshness = new Map();
 
+function isPasswordRecoveryUrl() {
+  if (typeof location === "undefined") return false;
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const search = new URLSearchParams(location.search);
+  return (hash.get("type") ?? search.get("type")) === "recovery";
+}
+
+function clearPasswordRecoveryUrl() {
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  const query = new URLSearchParams(location.search);
+  for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
+    query.delete(name);
+  }
+  const remaining = query.toString();
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : ""));
+}
+
 function requireLive() {
   if (!live) throw new RequestError("The shared flood-reporting service is not configured.", 503, "not_configured");
 }
 
+// Supabase SDK calls include reviewer records, private media, and Auth responses. Use the
+// same no-store policy as direct REST calls so those records never enter browser caches.
+function noStoreFetch(input, init = {}) {
+  return globalThis.fetch(input, { ...init, cache: "no-store" });
+}
+
 function rememberFreshness(key, response) {
   if (!key) return;
-  const cachedAt = Number(response.headers.get("x-ppfm-cached-at"));
+  const sharedCachedAt = Number(response.headers.get("x-ppfm-cached-at"));
   publicFreshness.set(key, {
-    cached: Number.isFinite(cachedAt) && cachedAt > 0,
-    updatedAt: Number.isFinite(cachedAt) && cachedAt > 0 ? cachedAt : Date.now()
+    sharedCached: Number.isFinite(sharedCachedAt) && sharedCachedAt > 0,
+    updatedAt: Number.isFinite(sharedCachedAt) && sharedCachedAt > 0 ? sharedCachedAt : Date.now()
   });
 }
 
@@ -28,8 +51,10 @@ async function adminSdk() {
   if (!sdkPromise) {
     sdkPromise = loadScript(new URL("../vendor/supabase/supabase.js", import.meta.url).href, () => Boolean(globalThis.supabase))
       .then(() => globalThis.supabase.createClient(origin, CFG.SUPABASE_KEY, {
-        // Review sessions are intentionally memory-only; closing or reloading the app signs out.
-        auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: true },
+        // Review sessions are intentionally memory-only. A one-time recovery link is the
+        // sole exception: Supabase may read it once to let the reviewer set a new password.
+        auth: { persistSession: false, detectSessionInUrl: isPasswordRecoveryUrl(), autoRefreshToken: true },
+        global: { fetch: noStoreFetch },
         realtime: { worker: false }
       })).catch(error => { sdkPromise = null; throw error; });
   }
@@ -45,14 +70,37 @@ export class RequestError extends Error {
   }
 }
 
-async function request(path, init = {}, allowPublicCache = false) {
+const publicErrorMessages = Object.freeze({
+  challenge_required: "Complete the security check before submitting.",
+  challenge_invalid: "Verification expired or failed. Complete a fresh security check.",
+  duplicate: "A recent report already describes flooding nearby at this depth.",
+  id_conflict: "This report ID was already used. Change the report details and try again.",
+  invalid_photo: "Upload a valid JPEG no larger than 500 KB and 800 pixels per side.",
+  invalid_report: "Check the report details and try again.",
+  rate_limited: "Too many report attempts. Try again in a few minutes.",
+  unavailable: "The shared service is temporarily unavailable. Try again later."
+});
+
+function publicErrorMessage(status, code) {
+  if (typeof code === "string" && Object.hasOwn(publicErrorMessages, code)) return publicErrorMessages[code];
+  if (status === 401 || status === 403) return "The shared service denied that request.";
+  if (status === 413) return "The request is too large. Try a smaller photo or shorter report.";
+  if (status === 415) return "The report could not be read. Refresh the page and try again.";
+  if (status === 429) return "Too many requests. Try again in a few minutes.";
+  if (status >= 500) return "The shared service is temporarily unavailable. Try again later.";
+  return "The shared service could not complete that request. Try again.";
+}
+
+async function request(path, init = {}) {
   requireLive();
   let response;
   try {
-    response = await fetch(origin + path, {
+    response = await noStoreFetch(origin + path, {
       ...init,
       headers: { apikey: CFG.SUPABASE_KEY, ...init.headers },
-      cache: allowPublicCache ? "default" : "no-store",
+      // Public records still come from the shared service on every request. Never
+      // retain report, advisory, or aggregate responses as browser-local data.
+      cache: "no-store",
       signal: AbortSignal.timeout(18000)
     });
   } catch {
@@ -60,9 +108,11 @@ async function request(path, init = {}, allowPublicCache = false) {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    const code = body && typeof body === "object" ? body.code : undefined;
     const retryAfter = Number(response.headers.get("retry-after"));
-    throw new RequestError(body.error || body.message || "The server could not complete that request. Try again.",
-      response.status, body.code, retryAfter);
+    // PostgREST, Storage, and Edge responses can contain implementation details. Public
+    // screens need actionable, stable feedback—not raw server, schema, or proxy errors.
+    throw new RequestError(publicErrorMessage(response.status, code), response.status, code, retryAfter);
   }
   return response;
 }
@@ -71,7 +121,7 @@ async function publicRows(table, params, freshnessKey) {
   const rows = [];
   for (let offset = 0; ; ) {
     const query = new URLSearchParams({ ...params, limit: String(pageSize), offset: String(offset) });
-    const response = await request("/rest/v1/" + table + "?" + query, { headers: { Prefer: "count=exact" } }, true);
+    const response = await request("/rest/v1/" + table + "?" + query, { headers: { Prefer: "count=exact" } });
     rememberFreshness(freshnessKey, response);
     const batch = await response.json();
     rows.push(...batch);
@@ -103,14 +153,14 @@ export const API = {
     const params = new URLSearchParams({
       min_reports: String(CFG.PRONE_MIN), days: String(CFG.PRONE_DAYS), cell_size: String(CFG.CELL)
     });
-    return request("/rest/v1/rpc/prone_cells?" + params, {}, true).then(response => {
+    return request("/rest/v1/rpc/prone_cells?" + params).then(response => {
       rememberFreshness("prone-cells", response);
       return response.json();
     });
   },
 
   async publicStats() {
-    return request("/rest/v1/rpc/public_stats", {}, true).then(response => {
+    return request("/rest/v1/rpc/public_stats").then(response => {
       rememberFreshness("stats", response);
       return response.json();
     });
@@ -126,6 +176,32 @@ export const API = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...report, turnstile_token: token })
     });
+  },
+
+  async requestPasswordReset(email) {
+    const sdk = await adminSdk();
+    result(await sdk.auth.resetPasswordForEmail(email, { redirectTo: CFG.PASSWORD_RESET_REDIRECT_URL }));
+  },
+
+  async openPasswordRecovery() {
+    if (!isPasswordRecoveryUrl()) return false;
+    try {
+      const sdk = await adminSdk();
+      const { data, error } = await sdk.auth.getSession();
+      if (error) throw error;
+      return Boolean(data.session);
+    } finally {
+      // Remove one-time recovery material even when Auth cannot finish initialization.
+      clearPasswordRecoveryUrl();
+    }
+  },
+
+  async updatePassword(password) {
+    if (typeof password !== "string" || password.length < REVIEWER_PASSWORD_MIN_LENGTH) {
+      throw new RequestError("Use at least " + REVIEWER_PASSWORD_MIN_LENGTH + " characters for your new password.", 400, "weak_password");
+    }
+    const sdk = await adminSdk();
+    result(await sdk.auth.updateUser({ password }));
   },
 
   async login(email, password) {
@@ -150,7 +226,7 @@ export const API = {
   },
 
   async metrics() {
-    return (await request("/rest/v1/rpc/report_metrics", {}, true)).json();
+    return (await request("/rest/v1/rpc/report_metrics")).json();
   },
 
   async listAdmin(filters = {}, offset = 0, limit = 25) {
@@ -218,7 +294,9 @@ export const API = {
     let photo;
     if (admin) {
       const sdk = await adminSdk();
-      photo = result(await sdk.storage.from("report-photos").download(report.photo_path, {}, { cache: "no-store" })).data;
+      // The client's configured global fetch applies cache: "no-store". Storage's
+      // third download argument is an AbortSignal, not a RequestInit object.
+      photo = result(await sdk.storage.from("report-photos").download(report.photo_path)).data;
     } else {
       photo = await (await request("/storage/v1/object/authenticated/report-photos/" + report.photo_path)).blob();
     }

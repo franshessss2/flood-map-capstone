@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+
+test("map controls share boundary loading and wait for clustered markers before opening a list selection", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /let boundaryLayerLoad;/);
+  assert.match(map, /async function loadBoundaryLayer\(\)/);
+  assert.match(map, /if \(!boundaryLayerLoad\) \{/);
+  assert.match(map, /boundaryLayerLoad = loadBarangays\(\)/);
+  assert.match(map, /boundaryLayerLoad = null;/);
+  assert.match(map, /async function toggleBarangayBoundaries\(\)[\s\S]*?!mainMap\.hasLayer\(layer\)/);
+  assert.match(map, /function focusReportFromList\(row\)/);
+  assert.match(map, /const needsClusterZoom = mainMap\.getZoom\(\) < CFG\.CLUSTER_UNTIL_ZOOM;/);
+  assert.match(map, /mainMap\.once\("zoomend", openSelectedReport\)/);
+  assert.match(map, /button\(label, \(\) => focusReportFromList\(row\)\)/);
+});

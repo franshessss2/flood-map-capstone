@@ -9,18 +9,20 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 
 ## Operator-owned prerequisites
 
-1. Apply `schema.sql`, `supabase/city-boundary.sql`, and `supabase/aggregation.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. Verify `flood_private.report_city_boundary` exists, its `reports_city_boundary` trigger is installed, and a test point outside Puerto Princesa returns `outside` from `insert_resident_report`.
+1. Apply `schema.sql`, `supabase/city-boundary.sql`, `supabase/aggregation.sql`, and `supabase/verified-metrics.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. The metrics patch must be applied to remove the former public approval-rate aggregate, which could reveal pending/rejected report volume. Verify `flood_private.report_city_boundary` exists, its `reports_city_boundary` trigger is installed, and a test point outside Puerto Princesa returns `outside` from `insert_resident_report`.
 2. In Cloudflare Turnstile, create a site for exactly `flood-map-capstone.pages.dev` and configure the `submit_report` action. Put the public site key in `js/config.js`; keep the secret out of the repository.
 3. Generate independent `IP_HASH_KEY` and `REPORT_WEBHOOK_SECRET` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and, only if email alerts are desired, the documented Resend settings.
 4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.
 5. Verify the existing Supabase Auth user matches the existing `public.admins` allowlist row. Do not add an unreviewed administrator automatically.
-6. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
+6. In Supabase Auth, enforce a minimum reviewer password length of **12 characters**, enable breached-password screening, and enable the password-changed notification email. These are server-side controls: the recovery form repeats the minimum for immediate feedback but cannot replace the hosted Auth policy.
+7. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
 
 ## Required hosted acceptance checks
 
 - Submit one valid report from the Pages origin with a fresh Turnstile token; expect one pending row and, if enabled, one sanitized private JPEG object.
 - Confirm an outside-city pin is rejected by the exact boundary RPC and no photo remains.
 - Sign in as the existing allowlisted reviewer, inspect a pending record, verify it, and confirm only the verified record appears to an anonymous public browser.
+- Request a password reset for the allowlisted reviewer, open the one-time email link at the approved Pages origin, set a new password, and confirm the reviewer can sign in again. Check that the reset token is not left in the address bar.
 - Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
 - Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
 - Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers begin at the same hosted walkthrough URL and open the shared map on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.

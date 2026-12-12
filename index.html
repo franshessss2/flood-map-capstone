@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#102f42">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://lhpshpcdoxcaxpmanosr.supabase.co wss://lhpshpcdoxcaxpmanosr.supabase.co https://api.open-meteo.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'">
   <title>Puerto Princesa Flood Map</title>
   <link rel="manifest" href="./manifest.webmanifest">
@@ -208,7 +208,7 @@
           <fieldset id="fd" class="depth-options" aria-describedby="depth-help depth-error"></fieldset>
           <small id="depth-help" class="muted">Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.</small>
           <p id="depth-error" class="field-error" role="status" aria-live="polite" hidden></p>
-          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small></label>
+          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small></label>
           <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Mention landmarks, road passability, or drainage. Omit names, phone numbers, or house numbers.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
           <div class="bar step-actions">
             <button id="back-details" type="button">Back: Location</button>
@@ -256,7 +256,7 @@
         <button id="print-stats" type="button">Print this page</button>
       </div>
       <div class="kp">
-        <div><small>Verified share of submissions</small><b id="sv" class="skeleton">Loading</b></div>
+        <div><small>Verified reports (all time)</small><b id="sv" class="skeleton">Loading</b></div>
         <div><small>Average verification time</small><b id="st" class="skeleton">Loading</b></div>
       </div>
       <div id="stats-error" class="error-state pan" role="alert" hidden>
@@ -283,9 +283,20 @@
         <h2 id="admin-title">CDRRMO admin</h2>
       </div>
       <form id="lf" class="pan admin-login" hidden>
-        <label id="le">Email<input id="lem" type="email" autocomplete="username"></label>
+        <p class="admin-login-kicker">Authorized reviewer access</p>
+        <label id="le">Email<input id="lem" type="email" autocomplete="username" required></label>
         <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
-        <div><button class="p" type="submit">Log in</button></div>
+        <p class="admin-login-help">Only allowlisted reviewer accounts can open protected reports and advisories.</p>
+        <div class="admin-login-actions"><button class="p" type="submit">Log in</button><button id="forgot-password" type="button" class="text-button">Forgot password?</button></div>
+      </form>
+      <form id="password-recovery" class="pan admin-login" aria-labelledby="password-recovery-title" hidden>
+        <p class="admin-login-kicker">Reviewer account recovery</p>
+        <h3 id="password-recovery-title">Choose a new password</h3>
+        <p class="admin-login-help">Use at least 12 characters. After saving, sign in again with the new password.</p>
+        <label>New password<input id="reset-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-recovery-help"></label>
+        <label>Confirm new password<input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-recovery-help"></label>
+        <p id="password-recovery-help" class="muted" role="status">For security, this recovery session is cleared after you save or leave.</p>
+        <div class="admin-login-actions"><button class="p" type="submit">Save new password</button><button id="cancel-password-recovery" type="button" class="text-button">Back to sign in</button></div>
       </form>
       <div id="ad" hidden>
         <div class="kp">

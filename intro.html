@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06251c">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="referrer" content="no-referrer">
 <title>Puerto Princesa Flood Map — Introduction</title>
 <link rel="stylesheet" href="./css/intro.css">
 </head>
@@ -16,7 +16,7 @@
         <img class="brand-image" src="./icons/icon-192.png" alt="">
         <span class="brand-name">PUERTO PRINCESA FLOOD MAP<small>COMMUNITY FLOOD-SIGNAL MAP</small></span>
       </div>
-      <span class="prototype"><i></i>GUIDED WALKTHROUGH · 4 STEPS</span>
+      <span class="prototype"><i></i>REVIEWER-LED · 4 STEPS</span>
     </header>
 
     <div class="ambient" aria-hidden="true"></div>
@@ -27,6 +27,7 @@
             <div class="panel-head"><span><i></i>PUERTO PRINCESA · SHARED VIEW</span><small>ILLUSTRATION</small></div>
             <div class="map-canvas">
               <div class="grid"></div>
+              <div class="map-signal" aria-hidden="true"><span></span><span></span><span></span></div>
               <svg class="map-svg" viewBox="0 0 500 420" fill="none" aria-hidden="true">
                 <path class="land" d="M65 66C126 38 188 63 224 92c43-47 133-58 194-2 37 34 34 91 7 127 17 62-31 110-91 98-47 47-127 35-164-11-67 7-113-32-105-93 5-39-22-100 0-145Z"/>
                 <path class="contour" pathLength="1" d="M65 66C126 38 188 63 224 92c43-47 133-58 194-2 37 34 34 91 7 127 17 62-31 110-91 98-47 47-127 35-164-11-67 7-113-32-105-93 5-39-22-100 0-145Z"/>
@@ -45,10 +46,10 @@
         <div class="copy">
           <p class="eyebrow">01 / A QUICK WALKTHROUGH</p>
           <h1>Follow one observation to the shared map.</h1>
-          <p class="desc">In less than a minute, this guide shows how a safe resident observation can become useful context on Puerto Princesa’s shared flood map.</p>
-          <p class="detail">It is a simple path: observe safely, add context, let a person review it, then read the published signal on the map.</p>
+          <p class="desc">This guide shows how a safe resident observation can become useful context on Puerto Princesa’s shared flood map.</p>
+          <p class="detail">It is a simple path: observe safely, add context, let an authorized reviewer check it, then read the published signal on the map.</p>
           <div class="walkthrough-steps" aria-label="Walkthrough steps"><span><b>01</b><em>Observe safely</em></span><span><b>02</b><em>Add context</em></span><span><b>03</b><em>Human review</em></span><span><b>04</b><em>Open the map</em></span></div>
-          <p class="page-enter-note"><i></i> Click or tap anywhere to open the shared map</p>
+          <p class="page-enter-note"><i></i> Use Next to review each step, or skip to the shared map.</p>
         </div>
       </article>
 
@@ -58,8 +59,9 @@
           <div class="location"><b>●</b>APPROXIMATE BARANGAY CONTEXT<small>SAFE REPORTING</small></div>
           <p class="observation">Floodwater at ankle depth</p>
           <p class="note">An illustrative record: describe what was safely seen, where, and when—not a prediction of what happens next.</p>
+          <div class="observation-meter" aria-hidden="true"><span>SAFE FIELD CONTEXT</span><div class="observation-level"><i></i><i></i><i></i><i></i><i></i></div><small>ANKLE DEPTH</small></div>
           <div class="receipt" data-state="report"><span class="glyph">●</span><span class="status">Observation received<small>Protected until a reviewer decision</small></span><span class="badge">PENDING</span></div>
-          <div class="record-footer"><span class="avatar">P</span><span>PPRM resident report<small>An approximate place adds civic context before a public pin.</small></span></div>
+          <div class="record-footer"><span class="avatar">P</span><span>PPFM resident report<small>An approximate place adds civic context before a public pin.</small></span></div>
         </div><div class="journey"><span class="reached">01 Observe</span><i></i><span>02 Review</span><i></i><span>03 Share</span></div></div></div>
         <div class="copy">
           <p class="eyebrow">02 / STEP 1 · OBSERVE SAFELY</p>
@@ -78,12 +80,20 @@
           <p class="note">The reviewer sees the submitted context before deciding what can appear on the shared public map.</p>
           <div class="receipt" data-state="review"><span class="glyph">01</span><span class="status">Human review<small>Publish, hold, or return manually</small></span><span class="badge">IN REVIEW</span></div>
           <div class="record-footer"><span class="avatar">R</span><span>Protected reviewer decision<small>Review is human judgment, not automatic clearance.</small></span></div>
+        </div><div class="review-console" aria-hidden="true">
+          <div class="review-console-head"><span><i></i>CDRRMO REVIEW DESK</span><small>ILLUSTRATION</small></div>
+          <div class="review-route">
+            <span class="review-stage incoming"><b>01</b><em>Received</em></span><span class="review-rail first"></span>
+            <span class="review-stage decision"><b>02</b><em>Human decision</em></span><span class="review-rail second"></span>
+            <span class="review-stage mapped"><b>03</b><em>Map-ready</em></span>
+          </div>
+          <div class="review-console-flow"><span>Protected context</span><i></i><span>Human decision</span><i></i><span>Shared signal</span></div>
         </div><div class="journey"><span class="reached">01 Observe</span><i></i><span class="reached">02 Review</span><i></i><span>03 Share</span></div></div></div>
         <div class="copy">
           <p class="eyebrow">03 / STEP 2 · HUMAN REVIEW</p>
           <h1>A person checks it before it becomes public.</h1>
-          <p class="desc">The observation remains protected while a reviewer checks its context and decides whether to publish it, hold it, or return it.</p>
-          <p class="detail">A reviewed community observation is not laboratory confirmation and not a live emergency-service status.</p>
+          <p class="desc">The observation remains protected while a CDRRMO reviewer or other authorized reviewer checks its context and decides whether to publish it, hold it, or return it.</p>
+          <p class="detail">The review desk is a workflow illustration, not automatic clearance, laboratory confirmation, or a live emergency-service status.</p>
           <p class="step-note"><i></i> Step 2 of 4 · A reviewer makes the public decision</p>
         </div>
       </article>
@@ -102,6 +112,7 @@
             <div class="device"><svg viewBox="0 0 48 36" fill="none" aria-hidden="true"><rect x="15" y="2" width="18" height="32" rx="4"/><path d="M21 6h6M22 29h4M19 12h10v10H19z"/></svg><strong>Android</strong><span><i></i>Shared map</span></div>
             <div class="device"><svg viewBox="0 0 48 36" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="26" rx="3"/><path d="M17 34h14M24 29v5M19 11h4v4h-4zm6 0h4v4h-4zm-6 6h4v4h-4zm6 0h4v4h-4z"/></svg><strong>Windows</strong><span><i></i>Shared map</span></div>
           </div>
+          <div class="distribution-link" aria-hidden="true"><span>REVIEWED</span><i></i><span>SHARED SERVICE</span><i></i><span>PUBLIC MAP</span></div>
         </div></div>
         <div class="copy">
           <p class="eyebrow">04 / STEP 3 · ONE SHARED MAP</p>
@@ -114,7 +125,7 @@
 
       <article class="page closing-page" data-index="4" aria-hidden="true">
         <div class="visual"><div class="closing">
-          <div class="closing-identity"><div class="rings"><i></i><i></i><i></i></div><div class="mark"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 29c6-8 12 8 18 0s12 8 18 0M14 39c6-8 12 8 18 0s12 8 18 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="17" r="4" fill="currentColor"/></svg></div></div>
+          <div class="closing-identity"><div class="rings"><i></i><i></i><i></i></div><span class="closing-signal" aria-hidden="true"><i></i><i></i><i></i></span><div class="mark"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M14 29c6-8 12 8 18 0s12 8 18 0M14 39c6-8 12 8 18 0s12 8 18 0" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="17" r="4" fill="currentColor"/></svg></div></div>
           <span class="coordinate">PUERTO PRINCESA · SHARED FLOOD MAP</span>
           <div class="devices">
             <div class="device"><svg viewBox="0 0 48 36" fill="none" aria-hidden="true"><rect x="3" y="3" width="42" height="26" rx="3"/><path d="M3 10h42M8 6h1m4 0h1m4 0h1"/></svg><strong>Browser</strong><span><i></i>Shared map</span></div>
@@ -128,16 +139,20 @@
           <h1>Open the map with context.</h1>
           <p class="desc">The walkthrough ends where the shared flood map begins. Explore published observations and report only when it is safe.</p>
           <p class="detail">The map is the shared system of record for published observations. For immediate danger, call 911 first.</p>
-          <p class="step-note"><i></i> Step 4 of 4 · Click or tap anywhere to open the shared map</p>
+          <p class="step-note"><i></i> Step 4 of 4 · Use Open shared map when you are ready</p>
         </div>
       </article>
     </section>
 
     <footer class="bottom">
-      <div class="progress-wrap"><span class="chapter" id="chapter">01 / 05 · Walkthrough overview</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="progress-wrap"><span class="chapter" id="chapter" aria-live="polite">01 / 05 · Walkthrough overview</span><div class="progress" id="progress" aria-hidden="true"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+      <nav class="nav" aria-label="Walkthrough navigation">
+        <button id="walkthrough-previous" type="button" disabled>Previous</button>
+        <button id="walkthrough-next" type="button">Next</button>
+        <a id="walkthrough-open-map" href="https://flood-map-capstone.pages.dev/#map" hidden>Open shared map</a>
+      </nav>
     </footer>
     <p class="official">Community context, not emergency dispatch.</p>
-    <span class="click-hint">This walkthrough plays once · click or tap anywhere to open the shared map</span>
   </main>
   <script src="./js/intro.js" defer></script>
 </body>

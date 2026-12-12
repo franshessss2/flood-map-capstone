@@ -4,6 +4,9 @@
 export const CFG = {
   SUPABASE_URL: "https://lhpshpcdoxcaxpmanosr.supabase.co",
   SUPABASE_KEY: "sb_publishable_m4s4xgj3KgIVYKEJRTL8qw_J1icwGGb",
+  // Supabase Auth has this exact HTTPS origin in its allowlist. Recovery email links
+  // return here before an authorized reviewer chooses a replacement password.
+  PASSWORD_RESET_REDIRECT_URL: "https://flood-map-capstone.pages.dev",
   REPORT_MODE: "edge",
   // Public Turnstile site key for the exact approved Pages origin. The paired secret
   // exists only in Supabase Edge Function secrets, never in the browser bundle.
@@ -35,6 +38,10 @@ export const D = {
   chest: ["Chest or higher", "#b22335"]
 };
 export const BRGY = ["San Manuel", "Sicsican", "Bancao-Bancao", "Mandaragat", "Tiniguiban", "San Pedro"];
+// Keep this aligned with the Supabase Auth password policy. Client-side checks improve
+// recovery feedback, but the hosted policy is the enforcement boundary.
+export const REVIEWER_PASSWORD_MIN_LENGTH = 12;
+
 export const live = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_KEY);
 export const usesChallenge = live && CFG.REPORT_MODE === "edge";
 export const acceptsPhotos = usesChallenge;

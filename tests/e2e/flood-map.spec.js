@@ -28,6 +28,30 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("the home advisory retires promptly when its published expiry passes", async ({ page }) => {
+  const now = Date.now();
+  const advisory = {
+    id: "00000000-0000-4000-8000-000000000001",
+    title: "Short-lived advisory",
+    body: "This notice should disappear at its configured expiry.",
+    severity: "watch",
+    expires_at: new Date(now + 2_000).toISOString(),
+    created_at: new Date(now - 1_000).toISOString(),
+    updated_at: new Date(now - 1_000).toISOString()
+  };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/advisories\?/, route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "content-range": "0-0/1" },
+    body: JSON.stringify([advisory])
+  }));
+
+  await page.goto("/");
+  await expect(page.locator("#home-advisory")).toBeVisible();
+  await expect(page.locator("#home-advisory-title")).toHaveText("Short-lived advisory");
+  await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
+});
+
 test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
@@ -43,6 +67,13 @@ test("map tools retain local boundary matching without storing a report on the d
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);
+});
+
+test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
+  await page.goto("/#stats");
+  await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#sv")).toHaveText("0");
+  await expect(page.locator("#v-stats .kp").getByText("Verified reports (all time)", { exact: true })).toBeVisible();
 });
 
 test("shared review requires an account instead of a browser-local practice password", async ({ page }) => {
@@ -62,4 +93,55 @@ test("the service worker is retired and does not cache an offline report queue",
     return (await indexedDB.databases()).map(database => database.name).filter(Boolean);
   });
   expect(databases.filter(name => name.startsWith("ppfm"))).toEqual([]);
+});
+
+test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
+  const submissions = [];
+  // Seed the callback before app scripts run. This avoids contacting the shared suite's
+  // deliberately offline Turnstile route while exercising the same widget contract.
+  await page.addInitScript(() => {
+    let callback;
+    let number = 0;
+    globalThis.turnstile = {
+      render(_target, options) {
+        callback = options.callback;
+        queueMicrotask(() => callback("challenge-" + ++number));
+        return 1;
+      },
+      reset() { queueMicrotask(() => callback("challenge-" + ++number)); }
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
+    submissions.push(JSON.parse(route.request().postData()));
+    if (submissions.length === 1) return route.abort("failed");
+    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
+      id: submissions[0].id, status: "pending", replayed: true
+    }) });
+  });
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect.poll(() => submissions.length).toBe(1);
+  await expect(page.locator("#send-report")).toBeEnabled();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1].id).toBe(submissions[0].id);
+  expect(submissions[1]).toMatchObject({
+    barangay: submissions[0].barangay,
+    lat: submissions[0].lat,
+    lng: submissions[0].lng,
+    depth: submissions[0].depth,
+    note: submissions[0].note,
+    photo: submissions[0].photo
+  });
 });

@@ -6,7 +6,7 @@ This directory packages a 64-bit Windows wrapper for the shared **Puerto Princes
 
 ## Scope
 
-- The executable opens the hosted five-page walkthrough first, then the same live PPFM map experience used in a browser and on Android. Verified map records, advisories, resident reports, and reviewer activity come from the shared hosted service; it does not embed sample reports, a local review queue, or a device-local report database.
+- The executable opens the hosted five-page walkthrough first. Visible Previous, Next, and Open shared map controls keep the path usable without autoplay or continuous decorative motion before opening the same live PPFM map experience used in a browser and on Android. Verified map records, advisories, resident reports, and reviewer activity come from the shared hosted service; it does not embed sample reports, a local review queue, or a device-local report database.
 - The wrapper permits only the deployed PPFM origin for top-level navigation. External HTTPS, telephone, and email links open through Windows instead of inside the app.
 - Node integration is disabled, the renderer is sandboxed and isolated, embedded webviews are blocked, and only an on-page request from the approved origin can request geolocation.
 - The artifact is an unsigned portable `.exe`; Windows may show a publisher/reputation warning until a project owner signs it with a code-signing certificate.

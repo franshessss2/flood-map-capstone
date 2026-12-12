@@ -27,16 +27,10 @@ header.site-header {
   padding: 8px max(20px, calc((100vw - 1200px) / 2));
   background: linear-gradient(115deg, var(--accent) 0%, var(--accent) 52%, var(--accent-glow) 100%);
   color: var(--on-accent);
-  border-bottom: 1px solid rgb(255 255 255 / 14%);
-  box-shadow: var(--shadow-card);
-}
-header.site-header::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent-glow), color-mix(in srgb, var(--on-accent) 55%, var(--accent-glow)) 48%, transparent 100%);
-  pointer-events: none;
+  /* Keep the accent in normal layout. An absolutely positioned pseudo-element here
+     can be left behind as a stray horizontal band by Android WebView compositing. */
+  border-bottom: 3px solid var(--accent-glow);
+  box-shadow: none;
 }
 .header-bar {
   display: grid;
@@ -151,10 +145,14 @@ nav a.p[aria-current="page"] { color: var(--on-accent); border-color: transparen
   padding: 6px 12px;
   border-color: rgb(255 255 255 / 42%);
   color: var(--on-accent);
-  background: rgb(255 255 255 / 8%);
+  /* Use an opaque control surface: transparency over a header gradient is not
+     consistently resolved by Android WebView or contrast tooling. */
+  background: var(--accent);
   font-size: 14px;
 }
-.site-nav .language-toggle:hover { background: rgb(255 255 255 / 18%); border-color: var(--on-accent); }
+/* The general button hover selector has several :not() clauses and would otherwise
+   override this control with the light page surface. Keep its hover state opaque too. */
+button#language-toggle:hover:not(:disabled) { background: #092737; border-color: var(--on-accent); }
 @media (prefers-color-scheme: dark) {
   .site-nav a.p, .site-nav a.p[aria-current="page"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 }
@@ -815,7 +813,13 @@ h2[tabindex="-1"]:focus-visible {
 }
 
 /* Admin */
-#lf.admin-login { max-width: 440px; padding: 24px; }
+#lf.admin-login, #password-recovery.admin-login { max-width: 440px; padding: 24px; }
+.admin-login h3 { margin: -2px 0 0; }
+.admin-login-kicker { margin: 0; color: var(--primary); font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.admin-login-help { margin: -4px 0 0; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
+.admin-login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 2px; }
+.text-button { min-height: 40px; padding-inline: 8px; border-color: transparent; background: transparent; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.text-button:hover:not(:disabled) { background: var(--surface-tint); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
 .adm { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 16px; }
 .adm > * { min-width: 0; }
 .admin-actions { align-items: center; margin-top: 16px; }
@@ -1284,6 +1288,8 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .step-actions, #filter-form { grid-template-columns: 1fr; }
   #filter-form > button { grid-column: auto; }
   .admin-actions { grid-template-columns: 1fr; }
+  .admin-login-actions { display: grid; grid-template-columns: 1fr; }
+  .admin-login-actions > * { width: 100%; }
 }
 
 @media (min-width: 761px) and (max-width: 1020px) {

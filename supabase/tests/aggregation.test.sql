@@ -37,11 +37,17 @@ from jsonb_to_recordset(current_setting('ppfm.aggregation_fixture')::jsonb -> 'r
   created_at timestamptz, offset_ms bigint
 );
 
+-- A conspicuously long unverified review time catches accidental inclusion in the
+-- public metric. Only verified reports contribute to the expected two-hour mean.
+update public.reports set reviewed_at = created_at + interval '2 hours' where status = 'verified';
+update public.reports set reviewed_at = created_at + interval '720 hours' where status <> 'verified';
+
 set local role anon;
 
 do $$
 declare
   stats jsonb := public.public_stats();
+  metrics jsonb := public.report_metrics();
   cells jsonb := public.prone_cells();
   rounded jsonb;
   expected jsonb := current_setting('ppfm.aggregation_fixture')::jsonb -> 'expected_cells';
@@ -52,6 +58,12 @@ begin
     or not coalesce(stats -> 'by_day' @> '[["2000-01-01",1],["2000-01-02",1]]'::jsonb, false)
     or (select count(*) from jsonb_object_keys(stats)) <> 3 then
     raise exception 'Verified-only counts or Manila days differ: %', stats;
+  end if;
+  if (metrics ->> 'verified')::integer is distinct from 8
+    or (metrics ->> 'average_hours')::numeric is distinct from 2::numeric
+    or metrics ? 'total' or metrics ? 'reviewed'
+    or (select count(*) from jsonb_object_keys(metrics)) <> 2 then
+    raise exception 'Public metrics exposed anything besides verified-report aggregates: %', metrics;
   end if;
 
   select jsonb_agg(jsonb_build_object('lat', round((cell->>'lat')::numeric, 10),
@@ -91,14 +103,19 @@ reset role;
 
 -- The function's verified filter must also apply to callers that can see unverified rows.
 do $$
+declare
+  metrics jsonb := public.report_metrics();
 begin
   if public.public_stats() -> 'by_barangay' is distinct from '[["San Manuel",4]]'::jsonb
-    or (public.prone_cells() -> 0 ->> 'count')::integer is distinct from 3 then
+    or (public.prone_cells() -> 0 ->> 'count')::integer is distinct from 3
+    or (metrics ->> 'verified')::integer is distinct from 8
+    or (metrics ->> 'average_hours')::numeric is distinct from 2::numeric
+    or metrics ? 'total' or metrics ? 'reviewed' then
     raise exception 'Aggregation exposed unverified rows to the database owner';
   end if;
 end
 $$;
 
-select 'Verified-only statistics, Manila days, exact 90-day cutoff, thresholds and anon permissions passed'
+select 'Verified-only statistics and metrics, Manila days, exact 90-day cutoff, thresholds and anon permissions passed'
   as aggregation_test;
 rollback;

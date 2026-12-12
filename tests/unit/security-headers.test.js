@@ -22,5 +22,7 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
   }
 
   assert.match(headers, /frame-ancestors 'none'/);
+  assert.match(headers, /Referrer-Policy: no-referrer/);
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.match(headers, /Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(\)/);
 });

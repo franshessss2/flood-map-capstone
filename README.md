@@ -15,7 +15,15 @@ npm start
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
 
-Any web server that serves the frontend directories can serve `index.html`. Use the approved Pages origin for production review and reporting. The [production rollout checklist](docs/PRODUCTION_ROLLOUT.md) and [test cases](docs/TEST_CASES.md) record the remaining hosted checks.
+Any web server that serves the frontend directories can serve `index.html`. Use the approved Pages origin for production review and reporting.
+
+### Project guides
+
+- [User guide](docs/USER_MANUAL.md)
+- [UI design and accessibility decisions](docs/UI_NOTES.md)
+- [Accessibility checklist](docs/ACCESSIBILITY_CHECKLIST.md)
+- [Production rollout checklist](docs/PRODUCTION_ROLLOUT.md)
+- [Validation matrix](docs/TEST_CASES.md)
 
 ## Architecture
 
@@ -136,17 +144,17 @@ Choose **Filipino** in the header to translate the interface, then choose **Engl
 
 ## Data flow and security
 
-1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are resized and re-encoded in the browser, then decoded, bounded and re-encoded again by the server to remove metadata.
-2. Live intake requires a Turnstile token validated against the allowed hostname and `submit_report` action. The Edge Function checks a shared, database-backed IP limit and calls the intake RPC. The database applies the report constraints and a duplicate check for the same depth within approximately 100 m and 15 minutes. A stable UUID lets the client retry a submission without creating a second row.
+1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are capped at 12 MB and 16 megapixels before browser decoding, then resized and re-encoded in the browser; the server decodes, bounds and re-encodes them again to remove metadata.
+2. Live intake requires a Turnstile token validated against the allowed hostname and `submit_report` action. The Edge Function checks a shared, database-backed IP limit and calls the intake RPC. The database applies the report constraints and a duplicate check for the same depth within approximately 100 m and 15 minutes. A stable in-memory UUID lets the client retry unchanged report details after an ambiguous failure without creating a second row.
 3. An insert starts the asynchronous alert webhook. The dashboard can receive new pending reports through an authenticated Realtime subscription. The moderation RPC checks the admin allowlist and records the authenticated reviewer, review time and mandatory rejection reason. Bulk changes apply only to pending rows.
-4. PostgREST RLS exposes verified reports and active advisories to residents. Public statistics show only verified report details and aggregate moderation figures. The private Storage bucket allows the public to download verified report photos. Allowlisted admins can also download pending or rejected report photos through their authenticated session.
+4. PostgREST RLS exposes verified reports and active advisories to residents. Public statistics and metrics aggregate verified reports only; they do not disclose pending or rejected report volume. The private Storage bucket allows the public to download verified report photos. Allowlisted admins can also download pending or rejected report photos through their authenticated session.
 5. DOM text nodes render report and advisory text. Image URLs use validated JPEG blobs in live mode. CSV export escapes quotes and neutralizes formula prefixes. The meta and HTTP CSP use explicit sources and block inline scripts, inline style attributes, plug-ins and native form POSTs. The HTTP configuration also denies framing. Admin sessions stay in memory and need a new sign-in after a reload.
 
 ## Deploy
 
 ### Set up Supabase and the two Edge Functions
 
-Follow the [Supabase deployment guide](supabase/README.md) to apply `schema.sql` and `supabase/city-boundary.sql`, disable public signups, make the admin account, set the Edge secrets and connect the database webhook. Apply both SQL files before opening public intake. The base schema keeps direct anonymous inserts disabled. For an isolated development or classroom backend, [the deployment guide](supabase/README.md#intake-and-media) explains the explicit direct-PostgREST option and how to revoke it.
+Follow the [Supabase deployment guide](supabase/README.md) to apply `schema.sql`, `supabase/city-boundary.sql`, `supabase/aggregation.sql`, and `supabase/verified-metrics.sql`, disable public signups, make the admin account, set the Edge secrets and connect the database webhook. Apply all four SQL files before opening public intake. The base schema keeps direct anonymous inserts disabled. For an isolated development or classroom backend, [the deployment guide](supabase/README.md#intake-and-media) explains the explicit direct-PostgREST option and how to revoke it.
 
 Edit [js/config.js](js/config.js) for the website deployment.
 
@@ -193,21 +201,20 @@ Copy-Item -Path index.html,intro.html,_headers,manifest.webmanifest,sw.js,css,js
 - **GitHub Pages** can serve that same static tree from a publishing branch or a Pages workflow artifact. Add an empty `.nojekyll` for branch publishing. Relative paths support a project subdirectory. The in-page CSP works there. Choose a host that applies the provided HTTP headers when you need HTTP framing protection. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 - The supplied `sw.js` retires prior local PPFM caches and does not install a report queue. If using a custom Supabase hostname, add its HTTPS and WSS origins to `index.html` and `_headers`.
 
-## Integrations and version records
+## Integration references
 
-Provider documentation and pricing checked on 7 December 2026. Hosted API version paths are kept as published by each vendor. Hosted vendors manage the underlying service revisions.
+Dependency versions are pinned in package manifests, lockfiles, and CI workflows. Provider plans, quotas, and hosted-service revisions change independently of this repository, so use the upstream documentation when making an operational or cost decision.
 
-| Integration | API or exact pin | Use and reviewed terms |
+| Integration | Project use | Reference |
 | --- | --- | --- |
-| Leaflet | `1.9.4`, vendored with license | Base map, tiles, pins and in-app grouping. [Leaflet download and API](https://leafletjs.com/download) |
-| OpenStreetMap | `tile.openstreetmap.org/{z}/{x}/{y}.png` | Default online tiles with attribution. Best-effort and subject to tile policy. Configure a separate provider or run a tile server for heavier use. [Tile policy and alternatives](https://operations.osmfoundation.org/policies/tiles/) |
-| Barangay boundaries | HDX Philippines COD-AB v03 | NAMRIA and PSA shapes, 66 barangays, CC BY 3.0 IGO. [Provenance and extraction](data/BOUNDARIES.md) |
-| Open-Meteo | `/v1/forecast` | Use 24 completed hourly precipitation values at the city reference point. Free open access for noncommercial use allows up to 10,000 calls per day. [Forecast API](https://open-meteo.com/en/docs), [pricing](https://open-meteo.com/en/pricing) |
-| Supabase | `/rest/v1`, `/functions/v1`, `/storage/v1`, browser SDK `2.120.0`, CLI `3.5.0` | PostgREST, Auth, Realtime, Storage and Edge Functions. Free plan figures include 500 MB database, 1 GB Storage and 500,000 Edge invocations. [Pricing](https://supabase.com/pricing), [Realtime](https://supabase.com/docs/guides/realtime/postgres-changes), [SDK](https://www.npmjs.com/package/@supabase/supabase-js/v/2.120.0), [CLI release](https://github.com/supabase/cli/releases/tag/v3.5.0) |
-| Cloudflare Turnstile | Browser `/turnstile/v0/api.js`, server `/turnstile/v0/siteverify` | Free plan includes unlimited challenges within its widget and hostname limits. Responses expire in five minutes and are single use. [Plans](https://developers.cloudflare.com/turnstile/plans/), [validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) |
-| Resend email | `POST /emails` | Webhook sends an ID and admin link. Free tier lists 3,000 emails per month and 100 per day. Normal delivery requires a verified sender domain. [Send API](https://resend.com/docs/api-reference/emails/send-email), [pricing](https://resend.com/pricing) |
-| Image validation | `jpeg-js 0.4.4`, Deno lockfile | Bounded JPEG decoding and clean re-encoding on Edge. [jpeg-js release](https://github.com/jpeg-js/jpeg-js/releases/tag/v0.4.4) |
-| Development and CI | Node `24.23.0` in CI, Playwright `1.65.2`, ESLint `10.16.0`, `@eslint/js 10.0.1`, `globals 17.15.0`, Deno `2.9.6` | Exact npm dependencies in the lockfile and GitHub Actions pinned by commit SHA. [Node](https://nodejs.org/en/blog/release/v24.23.0), [Playwright](https://github.com/microsoft/playwright/releases/tag/v1.65.2), [ESLint](https://eslint.org/blog/2026/11/eslint-v10.16.0-released/), [Deno](https://github.com/denoland/deno/releases/tag/v2.9.6), [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
+| Leaflet | Base map, markers, and clustering | [Leaflet download and API](https://leafletjs.com/download) |
+| OpenStreetMap | Default online map tiles and attribution | [Tile policy and alternatives](https://operations.osmfoundation.org/policies/tiles/) |
+| Barangay boundaries | Puerto Princesa barangay selection context | [Boundary provenance](data/BOUNDARIES.md) |
+| Open-Meteo | Precipitation estimate | [Forecast API](https://open-meteo.com/en/docs) |
+| Supabase | Auth, PostgREST, Realtime, Storage, and Edge Functions | [Supabase documentation](https://supabase.com/docs) |
+| Cloudflare Turnstile | Protected public report intake | [Turnstile validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) |
+| Resend | Optional administrator email alerts | [Resend email API](https://resend.com/docs/api-reference/emails/send-email) |
+| `jpeg-js` | Server-side JPEG validation and re-encoding | [Project release](https://github.com/jpeg-js/jpeg-js/releases) |
 
 ## Tests
 
@@ -219,21 +226,21 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check`, `deno task lint` and `deno task test`. The browser suite controls tile and weather requests for repeatability. The verification matrix records separate browser, database, Edge and hosted checks. CI runs against pushes and pull requests. [Test cases](docs/TEST_CASES.md).
+Run Edge checks from `supabase/functions` with Deno 2.9.6 using `deno task check`, `deno task lint` and `deno task test`. The browser suite controls tile and weather requests for repeatability. The verification matrix records separate browser, database, Edge and hosted checks. CI runs on pull requests and pushes to `master`, avoiding duplicate source-test runs for a PR update. [Test cases](docs/TEST_CASES.md).
 
 ## Assumptions
 
 - A verified report means a CDRRMO reviewer accepted the submitted observation. Recurrence shading uses the configured threshold and time window across verified data. It remains visible while report filters change.
 - A barangay label is a suggested match from the published polygons. Manual entry is available near shared edges or if geometry cannot load. The operator deploys the source city boundary SQL and reviewers resolve uncertain locations.
-- The report timestamp is the server receipt time in live mode. Charts and date filters use Manila time, including the displayed day boundary. A queued submission can arrive later than the observation.
+- The report timestamp is the shared server receipt time. Charts and date filters use Manila time, including the displayed day boundary. The website does not queue submissions on a device.
 - A successful browser submission is a pending report in the shared service. Reports, review decisions, and advisories are never retained as browser-local workflow records. Weather is a model estimate at the reference point. No hotline or CDRRMO contact has been configured.
 
 ## Limitations
 
 - The public Supabase project and approved Pages origin are configured in the source. Exact city-boundary enforcement, the Turnstile site/secret, required Edge secrets, deployed `submit-report` function, and hosted intake verification remain prerequisites for opening public submissions. Until then the report form fails closed. Follow the [production rollout checklist](docs/PRODUCTION_ROLLOUT.md).
-- Email was selected for the prototype. SMS is optional in the specification and is omitted. Asynchronous webhooks have no durable application-level retry. The pending dashboard remains available when alerts fail.
+- Email is the configured alert channel; SMS is intentionally omitted. Asynchronous webhooks have no durable application-level retry. The pending dashboard remains available when alerts fail.
 - An internet connection is required for the shared map, review, reporting, and provider services. The retired service worker removes prior PPFM caches; the website does not queue report drafts or review decisions on a device. A current Turnstile challenge is required for each protected submission.
-- Readouts depend on data volume, provider quotas and the currency of the source polygons. Date range and barangay filters have server-side pagination in admin. The prototype public map and statistics page load verified reports in batches and summarize in the browser. Large deployments may need server-side map and chart aggregation.
+- Readouts depend on data volume, provider quotas, and the currency of the source polygons. Date range and barangay filters have server-side pagination in admin. The public map and statistics page load verified reports in batches and summarize in the browser. Large deployments may need server-side map and chart aggregation.
 - The source boundaries represent the published administrative reference edition. Flood shading reflects reporting patterns. Consult the city's official advisories and hazard maps for emergency and planning decisions.
 - Keyboard and responsive checks cover core flows. A complete WCAG conformance audit and assistive technology testing across browsers remain unverified. Browser installation prompts vary by platform.
 - Filipino interface copy has not been reviewed by a native speaker and may need edits for local terminology and clarity.

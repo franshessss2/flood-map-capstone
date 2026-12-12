@@ -29,6 +29,7 @@ let selectedMarker;
 let userLocationMarker;
 let userAccuracyCircle;
 let barangayBoundaryLayer;
+let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
 
@@ -53,6 +54,35 @@ function setBoundaryButton() {
   control.classList.toggle("is-active", boundariesVisible);
 }
 
+async function loadBoundaryLayer() {
+  if (barangayBoundaryLayer) return barangayBoundaryLayer;
+  if (!boundaryLayerLoad) {
+    boundaryLayerLoad = loadBarangays().then(data => {
+      if (!data.features?.length) return null;
+      const line = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
+      return L.geoJSON({ type: "FeatureCollection", features: data.features }, {
+        style: {
+          color: line,
+          weight: 1.25,
+          opacity: .7,
+          fillColor: line,
+          fillOpacity: .025
+        },
+        onEachFeature: (feature, layer) => {
+          const name = feature.properties?.name;
+          if (!name) return;
+          layer.bindTooltip("Brgy. " + name, { sticky: true, direction: "top" });
+          layer.on("click", () => layer.openTooltip());
+        }
+      });
+    }).then(layer => {
+      if (layer) barangayBoundaryLayer = layer;
+      return layer;
+    }).finally(() => { boundaryLayerLoad = null; });
+  }
+  return boundaryLayerLoad;
+}
+
 async function toggleBarangayBoundaries() {
   boundariesVisible = !boundariesVisible;
   setBoundaryButton();
@@ -60,32 +90,24 @@ async function toggleBarangayBoundaries() {
     barangayBoundaryLayer?.remove();
     return;
   }
-  if (!barangayBoundaryLayer) {
-    const data = await loadBarangays();
-    if (!data.features?.length) {
+  let layer;
+  try {
+    layer = await loadBoundaryLayer();
+  } catch (error) {
+    if (!boundariesVisible) return;
+    boundariesVisible = false;
+    setBoundaryButton();
+    throw error;
+  }
+  if (!layer) {
+    if (boundariesVisible) {
       boundariesVisible = false;
       setBoundaryButton();
       toast("Barangay boundary lines are unavailable. Try again when connected.");
-      return;
     }
-    const line = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
-    barangayBoundaryLayer = L.geoJSON({ type: "FeatureCollection", features: data.features }, {
-      style: {
-        color: line,
-        weight: 1.25,
-        opacity: .7,
-        fillColor: line,
-        fillOpacity: .025
-      },
-      onEachFeature: (feature, layer) => {
-        const name = feature.properties?.name;
-        if (!name) return;
-        layer.bindTooltip("Brgy. " + name, { sticky: true, direction: "top" });
-        layer.on("click", () => layer.openTooltip());
-      }
-    });
+    return;
   }
-  if (boundariesVisible) barangayBoundaryLayer.addTo(mainMap);
+  if (boundariesVisible && !mainMap.hasLayer(layer)) layer.addTo(mainMap);
 }
 
 function centerOnUserLocation() {
@@ -228,13 +250,25 @@ function renderMapFreshness() {
     setMapDataStatus("Map data is available.");
     return;
   }
-  const cached = sources.filter(source => source.cached);
-  const timestamp = Math.min(...(cached.length ? cached : sources).map(source => source.updatedAt));
-  if (cached.length) {
-    setMapDataStatus("Offline view—showing map data last saved " + fmt(timestamp) + ".", true);
+  const sharedCached = sources.filter(source => source.sharedCached);
+  const timestamp = Math.min(...(sharedCached.length ? sharedCached : sources).map(source => source.updatedAt));
+  if (sharedCached.length) {
+    setMapDataStatus(translate("Map data served by the shared service cache, updated {date}.", getLocale(), { date: fmt(timestamp) }));
     return;
   }
   setMapDataStatus("Map data fetched at " + fmt(timestamp) + ".");
+}
+
+function focusReportFromList(row) {
+  const openSelectedReport = () => {
+    const marker = reportMarkers.get(row.id);
+    marker?.openPopup();
+    marker?.getElement()?.focus();
+  };
+  const needsClusterZoom = mainMap.getZoom() < CFG.CLUSTER_UNTIL_ZOOM;
+  if (needsClusterZoom) mainMap.once("zoomend", openSelectedReport);
+  mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
+  if (!needsClusterZoom) openSelectedReport();
 }
 
 function renderReportList() {
@@ -244,12 +278,7 @@ function renderReportList() {
   $("#map-list").replaceChildren(...shown.map(row => {
     const item = node("li");
     const label = row.barangay + " · " + depthLabel(row.depth, locale) + " · " + fmt(row.created_at);
-    item.append(button(label, () => {
-      mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
-      const marker = reportMarkers.get(row.id);
-      marker?.openPopup();
-      marker?.getElement()?.focus();
-    }));
+    item.append(button(label, () => focusReportFromList(row)));
     return item;
   }));
   $("#map-list-limit").hidden = drawn.length <= shown.length;
@@ -338,5 +367,7 @@ mainMap.on("moveend", () => {
   viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
 });
 document.addEventListener("ppfm:localechange", () => {
-  if (hasDrawn) renderReportList();
+  if (!hasDrawn) return;
+  renderReportList();
+  renderMapFreshness();
 });

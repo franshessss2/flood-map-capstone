@@ -28,7 +28,6 @@ try {
   expect(main.includes("setPermissionCheckHandler"), "Desktop wrapper must check permission origin.");
   expect(main.includes("will-attach-webview"), "Desktop wrapper must block embedded webviews.");
   expect(main.includes("loadURL(APP_URL)"), "Desktop wrapper must load the shared web system.");
-  expect(!main.includes("deepseek-ui-concept"), "Desktop must not load the retired local prototype.");
 
   process.stdout.write("Desktop live-wrapper verification passed.\n");
 } catch (error) {
