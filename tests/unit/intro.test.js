@@ -89,10 +89,13 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /candidate\.port == approved\.port/);
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
+  assert.match(android, /allowContentAccess = false/);
+  assert.match(android, /override fun onPageStarted\(view: WebView, url: String, favicon: Bitmap\?\)[\s\S]*?view\.settings\.allowContentAccess = false/);
   assert.match(android, /override fun onPermissionRequest\(request: PermissionRequest\)[\s\S]*?request\.deny\(\)/);
   assert.match(android, /private var pendingFileChooser: ValueCallback<Array<Uri>>\? = null/);
   assert.match(android, /override fun onShowFileChooser\(/);
   assert.match(android, /view !== webView \|\| !isApprovedPpfmUri\(Uri\.parse\(view\.url \?: ""\)\)/);
+  assert.match(android, /onShowFileChooser[\s\S]*?view\.settings\.allowContentAccess = true/);
   assert.match(android, /Intent\(Intent\.ACTION_OPEN_DOCUMENT\)/);
   assert.match(android, /addCategory\(Intent\.CATEGORY_OPENABLE\)/);
   assert.match(android, /arrayOf\("image\/jpeg", "image\/png", "image\/webp"\)/);

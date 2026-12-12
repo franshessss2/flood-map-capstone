@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
@@ -233,10 +234,9 @@ class MainActivity : Activity() {
             cacheMode = WebSettings.LOAD_NO_CACHE
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
-            // A user-selected content URI is required for the report photo input. The
-            // app has no broad media/storage permission, and only the approved origin
-            // can remain in this WebView to receive the temporary picker grant.
-            allowContentAccess = true
+            // Content URIs remain unavailable until the approved page explicitly opens
+            // the system photo picker. The app has no broad media/storage permission.
+            allowContentAccess = false
             allowFileAccessFromFileURLs = false
             allowUniversalAccessFromFileURLs = false
             setGeolocationEnabled(true)
@@ -286,6 +286,14 @@ class MainActivity : Activity() {
     }
 
     private inner class PpfmClient : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            // A picked content URI belongs only to its current document. Do not leave a
+            // chooser callback or temporary content access alive across navigation.
+            cancelPendingFileChooser()
+            view.settings.allowContentAccess = false
+        }
+
         override fun onPageCommitVisible(view: WebView, url: String) {
             super.onPageCommitVisible(view, url)
             applySystemBarStyle(url)
@@ -352,6 +360,9 @@ class MainActivity : Activity() {
             // WebView permits only one active chooser callback. Resolve an abandoned
             // request before replacing it so a second tap cannot leave the page stuck.
             cancelPendingFileChooser()
+            // The current approved document can now receive only the URI returned by
+            // this user-initiated system picker; navigation resets this access above.
+            view.settings.allowContentAccess = true
             pendingFileChooser = filePathCallback
             val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
@@ -366,6 +377,7 @@ class MainActivity : Activity() {
                 true
             } catch (_: ActivityNotFoundException) {
                 cancelPendingFileChooser()
+                view.settings.allowContentAccess = false
                 Toast.makeText(
                     this@MainActivity,
                     "Photo picker is unavailable. Update or enable Files or Photos, then try again.",
