@@ -11,6 +11,8 @@ test("the CDRRMO handoff walkthrough remains contained on a phone and honors red
   await page.locator("#intro").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator(".page.active")).toHaveAttribute("data-index", "1");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".page.active")).toHaveAttribute("data-index", "2");
   await expect(page.locator(".review-console")).toBeVisible();
   await expect(page.locator(".review-console")).toContainText("CDRRMO REVIEW DESK");
 
