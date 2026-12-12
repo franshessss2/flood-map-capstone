@@ -271,7 +271,9 @@ export const API = {
     let photo;
     if (admin) {
       const sdk = await adminSdk();
-      photo = result(await sdk.storage.from("report-photos").download(report.photo_path, {}, { cache: "no-store" })).data;
+      // The client's configured global fetch applies cache: "no-store". Storage's
+      // third download argument is an AbortSignal, not a RequestInit object.
+      photo = result(await sdk.storage.from("report-photos").download(report.photo_path)).data;
     } else {
       photo = await (await request("/storage/v1/object/authenticated/report-photos/" + report.photo_path)).blob();
     }

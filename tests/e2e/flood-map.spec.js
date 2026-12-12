@@ -45,6 +45,13 @@ test("map tools retain local boundary matching without storing a report on the d
   expect(local).toEqual([]);
 });
 
+test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
+  await page.goto("/#stats");
+  await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator("#sv")).toHaveText("0");
+  await expect(page.locator("#v-stats .kp").getByText("Verified reports (all time)", { exact: true })).toBeVisible();
+});
+
 test("shared review requires an account instead of a browser-local practice password", async ({ page }) => {
   await page.goto("/#admin");
   await expect(page.locator("#lf")).toBeVisible();

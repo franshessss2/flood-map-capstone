@@ -72,7 +72,9 @@ export async function drawStats() {
     takeaway("#sm-takeaway", monthCounts, "Month with the most verified reports: ");
     takeaway("#sd-takeaway", depthCounts, "Most reported water depth: ");
     for (const selector of takeaways) $(selector).classList.remove("skeleton");
-    $("#sv").textContent = metrics?.total > 0 ? (metrics.verified / metrics.total * 100).toFixed(1) + "%" : "n/a";
+    // Metrics intentionally contain verified-report aggregates only. Do not derive a
+    // public approval rate from pending or rejected report volume.
+    $("#sv").textContent = Number.isFinite(metrics?.verified) ? String(metrics.verified) : "n/a";
     $("#st").textContent = Number.isFinite(metrics?.average_hours) ? metrics.average_hours.toFixed(1) + " hours" : "n/a";
   } catch (error) {
     $("#stats-error p").textContent = error?.message

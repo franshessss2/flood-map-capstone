@@ -121,7 +121,7 @@ export const FILIPINO = Object.freeze({
   "Flood statistics": "Mga istatistika ng baha",
   "Aggregated counts across verified flood reports and verification turnaround.": "Pinagsamang bilang ng mga beripikadong ulat ng baha at bilis ng beripikasyon.",
   "Print this page": "I-print ang pahinang ito",
-  "Verified share of submissions": "Bahagi ng mga ipinasang naberipika",
+  "Verified reports (all time)": "Mga beripikadong ulat (lahat ng panahon)",
   "Average verification time": "Karaniwang oras ng beripikasyon",
   "Statistics could not be loaded.": "Hindi ma-load ang mga istatistika.",
   "Retry statistics": "Subukang muli ang mga istatistika",
