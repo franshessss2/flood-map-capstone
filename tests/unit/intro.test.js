@@ -18,6 +18,7 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   ]);
 
   assert.match(intro, /<link rel="stylesheet" href="\.\/css\/intro\.css">/);
+  assert.match(intro, /<meta name="referrer" content="no-referrer">/);
   assert.match(intro, /<script src="\.\/js\/intro\.js" defer><\/script>/);
   assert.match(server, /index\\\.html\|intro\\\.html/);
   assert.doesNotMatch(intro, /<style[\s>]/);
