@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - run: npm audit --audit-level=high
+      - run: npm --prefix desktop audit --audit-level=high
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json check
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json lint
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json test

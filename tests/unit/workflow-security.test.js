@@ -29,3 +29,10 @@ test("desktop build tooling uses the patched node-tar release", async () => {
   assert.equal(JSON.parse(desktopPackage).overrides.tar, "8.0.2");
   assert.match(desktopLock, /"node_modules\/tar": \{\s+"version": "8\.0\.2"/);
 });
+
+test("source CI gates high-severity dependency advisories in both package roots", async () => {
+  const source = await readFile(new URL("../../.github/workflows/test.yml", import.meta.url), "utf8");
+
+  assert.match(source, /npm audit --audit-level=high/);
+  assert.match(source, /npm --prefix desktop audit --audit-level=high/);
+});

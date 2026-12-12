@@ -70,6 +70,27 @@ export class RequestError extends Error {
   }
 }
 
+const publicErrorMessages = Object.freeze({
+  challenge_required: "Complete the security check before submitting.",
+  challenge_invalid: "Verification expired or failed. Complete a fresh security check.",
+  duplicate: "A recent report already describes flooding nearby at this depth.",
+  id_conflict: "This report ID was already used. Change the report details and try again.",
+  invalid_photo: "Upload a valid JPEG no larger than 500 KB and 800 pixels per side.",
+  invalid_report: "Check the report details and try again.",
+  rate_limited: "Too many report attempts. Try again in a few minutes.",
+  unavailable: "The shared service is temporarily unavailable. Try again later."
+});
+
+function publicErrorMessage(status, code) {
+  if (typeof code === "string" && Object.hasOwn(publicErrorMessages, code)) return publicErrorMessages[code];
+  if (status === 401 || status === 403) return "The shared service denied that request.";
+  if (status === 413) return "The request is too large. Try a smaller photo or shorter report.";
+  if (status === 415) return "The report could not be read. Refresh the page and try again.";
+  if (status === 429) return "Too many requests. Try again in a few minutes.";
+  if (status >= 500) return "The shared service is temporarily unavailable. Try again later.";
+  return "The shared service could not complete that request. Try again.";
+}
+
 async function request(path, init = {}) {
   requireLive();
   let response;
@@ -87,9 +108,11 @@ async function request(path, init = {}) {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
+    const code = body && typeof body === "object" ? body.code : undefined;
     const retryAfter = Number(response.headers.get("retry-after"));
-    throw new RequestError(body.error || body.message || "The server could not complete that request. Try again.",
-      response.status, body.code, retryAfter);
+    // PostgREST, Storage, and Edge responses can contain implementation details. Public
+    // screens need actionable, stable feedback—not raw server, schema, or proxy errors.
+    throw new RequestError(publicErrorMessage(response.status, code), response.status, code, retryAfter);
   }
   return response;
 }
