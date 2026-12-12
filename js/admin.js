@@ -10,6 +10,7 @@ const PAGE = 25;
 const statusNames = ["pending", "verified", "rejected"];
 let authed = false;
 let passwordRecovery = false;
+let focusSignIn = false;
 let rows = [];
 let page = 0;
 let count = 0;
@@ -320,6 +321,10 @@ export async function showAdmin() {
   $("#le").hidden = !live;
   if (!authed) {
     if (passwordRecovery) $("#reset-password").focus();
+    else if (focusSignIn) {
+      focusSignIn = false;
+      $("#lem").focus();
+    }
     return;
   }
   void rain().then(value => { if (authed) $("#a4").textContent = value; });
@@ -329,18 +334,22 @@ export async function showAdmin() {
 export function initAdmin() {
   const recoveryParameters = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
   const recoveryAttempted = recoveryParameters.get("type") === "recovery";
+  const showInvalidRecovery = () => {
+    passwordRecovery = false;
+    focusSignIn = true;
+    if (location.hash !== "#admin") location.hash = "admin";
+    else void showAdmin();
+    toast("This password reset link is invalid or expired. Request a new reset email.");
+  };
   void API.openPasswordRecovery().then(active => {
     if (!active) {
-      if (recoveryAttempted) {
-        if (location.hash !== "#admin") location.hash = "admin";
-        toast("This password reset link is invalid or expired. Request a new reset email.");
-      }
+      if (recoveryAttempted) showInvalidRecovery();
       return;
     }
     passwordRecovery = true;
     if (location.hash !== "#admin") location.hash = "admin";
     else void showAdmin();
-  }).catch(() => toast("This password reset link is invalid or expired. Request a new reset email."));
+  }).catch(() => { if (recoveryAttempted) showInvalidRecovery(); });
 
   $("#forgot-password").onclick = async event => {
     const email = $("#lem");

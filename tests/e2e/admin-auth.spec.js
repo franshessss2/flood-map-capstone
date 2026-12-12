@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mockSharedPublicApi } from "./live-api.js";
 
-async function mockReviewerAuth(page, { recovery = false, resetError = false } = {}) {
+async function mockReviewerAuth(page, { recovery = false, resetError = false, recoveryError = false } = {}) {
   await page.route("**/vendor/supabase/supabase.js", route => route.fulfill({
     contentType: "text/javascript; charset=utf-8",
     body: `
@@ -13,7 +13,7 @@ async function mockReviewerAuth(page, { recovery = false, resetError = false } =
                 globalThis.__reviewerReset = { email, redirectTo: options.redirectTo };
                 return { data: {}, error: ${resetError ? "{ message: 'Account not found' }" : "null"} };
               },
-              getSession: async () => ({ data: { session: ${recovery ? "{ user: { id: 'reviewer-id' } }" : "null"} }, error: null }),
+              getSession: async () => ({ data: { session: ${recovery ? "{ user: { id: 'reviewer-id' } }" : "null"} }, error: ${recoveryError ? "{ message: 'Expired token' }" : "null"} }),
               updateUser: async ({ password }) => {
                 globalThis.__reviewerPassword = password;
                 return { data: {}, error: null };
@@ -60,6 +60,17 @@ test("a reset request stays generic when Auth declines it", async ({ page }) => 
   await page.getByRole("button", { name: "Forgot password?" }).click();
   await expect(page.locator("#toast")).toContainText("If this email is eligible for reviewer sign-in");
   await expect(page.locator("#toast")).not.toContainText("Account not found");
+});
+
+test("an invalid recovery callback clears its token and returns the reviewer to sign-in", async ({ page }) => {
+  await mockReviewerAuth(page, { recoveryError: true });
+  await page.goto("/#access_token=expired-token&token_type=bearer&type=recovery");
+
+  await expect(page).toHaveURL(/#admin$/);
+  await expect(page.locator("#lf")).toBeVisible();
+  await expect(page.locator("#lem")).toBeFocused();
+  await expect(page.locator("#toast")).toContainText("This password reset link is invalid or expired.");
+  expect(page.url()).not.toContain("access_token");
 });
 
 test("a recovery link opens a one-time password form, removes its token, and signs the reviewer out after saving", async ({ page }) => {
