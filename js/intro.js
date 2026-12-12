@@ -14,6 +14,7 @@
     let autoplayFinished = false;
     let pointerStart = null;
     let suppressClickUntil = 0;
+    let queuedIndex = null;
 
     function stopTimer() { clearTimeout(timer); timer = 0; }
     function schedule() {
@@ -33,7 +34,10 @@
     }
     function show(index) {
       const nextIndex = Math.max(0, Math.min(pages.length - 1, index));
-      if (changing) return;
+      if (changing) {
+        queuedIndex = nextIndex;
+        return;
+      }
       if (nextIndex === current && pages[current].classList.contains('active')) {
         updateWalkthroughUI();
         schedule();
@@ -59,6 +63,12 @@
       setTimeout(() => {
         outgoing.classList.remove('leaving');
         changing = false;
+        const queued = queuedIndex;
+        queuedIndex = null;
+        if (queued !== null && queued !== current) {
+          show(queued);
+          return;
+        }
         schedule();
       }, 660);
     }
@@ -83,8 +93,8 @@
       if (horizontal < 0) advance(); else show(current - 1);
     });
     intro.addEventListener('keydown', (event) => {
-      if (['ArrowRight', 'PageDown', 'Enter', ' '].includes(event.key)) { event.preventDefault(); advance(); }
-      else if (['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); show(current - 1); }
+      if (['PageDown', 'Enter', ' '].includes(event.key)) { event.preventDefault(); advance(); }
+      else if (event.key === 'PageUp') { event.preventDefault(); show(current - 1); }
       else if (event.key === 'Home') { event.preventDefault(); show(0); }
       else if (event.key === 'End') { event.preventDefault(); show(pages.length - 1); }
     });

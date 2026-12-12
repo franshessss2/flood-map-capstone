@@ -27,10 +27,16 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(css, /\.walkthrough-steps/);
   assert.match(intro, /CDRRMO REVIEW DESK/);
   assert.match(intro, /class="review-console" aria-hidden="true"/);
+  assert.match(intro, /class="observation-meter" aria-hidden="true"/);
   assert.match(intro, /class="distribution-link" aria-hidden="true"/);
+  assert.doesNotMatch(intro, /[←→➜➝➞]/);
   assert.match(css, /@keyframes review-packet/);
+  assert.match(css, /@keyframes water-readout/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.review-rail::after/);
   assert.match(script, /const sharedMapUrl = 'https:\/\/flood-map-capstone\.pages\.dev\/#map';/);
+  assert.match(script, /let queuedIndex = null;/);
+  assert.match(script, /if \(changing\) \{\s+queuedIndex = nextIndex;/);
+  assert.doesNotMatch(script, /Arrow(?:Left|Right)/);
   assert.match(script, /window\.location\.assign\(sharedMapUrl\)/);
   assert.match(script, /let autoplayFinished = false;/);
   assert.match(script, /autoplayFinished \|\| document\.hidden/);
