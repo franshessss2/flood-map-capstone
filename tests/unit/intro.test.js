@@ -31,6 +31,20 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(prototype, /url=\.\.\/intro\.html/);
 });
 
+test("public reporting config uses the Turnstile site key without browser secrets", async () => {
+  const [config, report, api] = await Promise.all([
+    source("js/config.js"),
+    source("js/report.js"),
+    source("js/api.js")
+  ]);
+
+  assert.match(config, /REPORT_MODE: "edge"/);
+  assert.match(config, /TURNSTILE_SITE_KEY: "0x[0-9A-Za-z_-]+"/);
+  assert.doesNotMatch(config, /TURNSTILE_SECRET_KEY|IP_HASH_KEY|REPORT_WEBHOOK_SECRET|SERVICE_ROLE/i);
+  assert.match(report, /action: "submit_report"/);
+  assert.match(api, /\/functions\/v1\/submit-report/);
+});
+
 test("native wrappers and installed PWA begin at the hosted walkthrough", async () => {
   const [desktop, android, androidBuild, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
@@ -52,13 +66,19 @@ test("native wrappers and installed PWA begin at the hosted walkthrough", async 
   assert.match(android, /request\.hasGesture\(\)/);
   assert.match(android, /setAcceptThirdPartyCookies\(this, false\)/);
   assert.doesNotMatch(android, /restoreState|saveState/);
-  assert.match(androidBuild, /versionCode = 4/);
-  assert.match(androidBuild, /versionName = "1\.1\.0"/);
-  assert.match(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(androidBuild, /versionCode = 6/);
+  assert.match(androidBuild, /versionName = "1\.1\.2"/);
+  assert.doesNotMatch(androidTheme, /android:windowOptOutEdgeToEdgeEnforcement/);
+  assert.match(android, /Build\.VERSION\.SDK_INT >= 36/);
+  assert.match(android, /Intent\(Intent\.ACTION_VIEW, Uri\.parse\(APP_URL\)\)/);
   assert.match(android, /applyWebViewInsets/);
   assert.match(android, /WindowInsetsCompat\.Type\.systemBars/);
   assert.match(android, /View\.OVER_SCROLL_NEVER/);
   assert.match(android, /applySystemBarStyle/);
+  assert.match(android, /private var webView: WebView\? = null/);
+  assert.doesNotMatch(android, /private lateinit var webView/);
+  assert.match(android, /override fun onRenderProcessGone\(view: WebView, detail: RenderProcessGoneDetail\): Boolean/);
+  assert.match(android, /onRenderProcessGone[\s\S]*?showWebViewUnavailable\(\)[\s\S]*?return true/);
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
 
   const installedStart = new URL(JSON.parse(manifest).start_url, "https://flood-map-capstone.pages.dev/");

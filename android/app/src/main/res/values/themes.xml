@@ -1,9 +1,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.PPFM" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <!-- Keep WebView content below system bars on Android 15 / target SDK 35.
-             The wrapper changes the colours and icon contrast for the dark intro route. -->
-        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+        <!-- The wrapper applies inset padding directly to its WebView, avoiding
+             platform-specific edge-to-edge opt-out flags during Android 15+. -->
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:statusBarColor">#EFF7F2</item>
