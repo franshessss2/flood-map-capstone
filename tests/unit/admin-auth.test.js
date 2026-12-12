@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+
+async function source(path) {
+  return readFile(new URL(path, root), "utf8");
+}
+
+test("reviewer sign-in offers a non-enumerating password recovery flow", async () => {
+  const [html, api, admin, config] = await Promise.all([
+    source("index.html"),
+    source("js/api.js"),
+    source("js/admin.js"),
+    source("js/config.js")
+  ]);
+
+  assert.match(html, /id="forgot-password" type="button"/);
+  assert.match(html, /id="password-recovery"/);
+  assert.match(html, /id="reset-password" type="password"[^>]*minlength="12"/);
+  assert.match(html, /id="reset-password-confirm" type="password"[^>]*minlength="12"/);
+  assert.match(config, /PASSWORD_RESET_REDIRECT_URL: "https:\/\/flood-map-capstone\.pages\.dev"/);
+  assert.match(api, /resetPasswordForEmail\(email, \{ redirectTo: CFG\.PASSWORD_RESET_REDIRECT_URL \}\)/);
+  assert.match(api, /detectSessionInUrl: isPasswordRecoveryUrl\(\)/);
+  assert.match(api, /query\.delete\(name\)/);
+  assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\)\)/);
+  assert.match(api, /async updatePassword\(password\)[\s\S]*?sdk\.auth\.updateUser\(\{ password \}\)/);
+  assert.match(admin, /If this email is eligible for reviewer sign-in, reset instructions are on the way\./);
+  assert.doesNotMatch(admin, /Password reset could not be started/);
+  assert.match(admin, /if \(password !== confirmation\)/);
+  assert.match(admin, /await leavePasswordRecovery\("Password updated\. Sign in with your new password\."\)/);
+});

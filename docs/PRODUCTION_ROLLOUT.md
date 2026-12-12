@@ -21,6 +21,7 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 - Submit one valid report from the Pages origin with a fresh Turnstile token; expect one pending row and, if enabled, one sanitized private JPEG object.
 - Confirm an outside-city pin is rejected by the exact boundary RPC and no photo remains.
 - Sign in as the existing allowlisted reviewer, inspect a pending record, verify it, and confirm only the verified record appears to an anonymous public browser.
+- Request a password reset for the allowlisted reviewer, open the one-time email link at the approved Pages origin, set a new password, and confirm the reviewer can sign in again. Check that the reset token is not left in the address bar.
 - Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
 - Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
 - Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers begin at the same hosted walkthrough URL and open the shared map on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.

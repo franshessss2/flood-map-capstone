@@ -4,6 +4,9 @@
 export const CFG = {
   SUPABASE_URL: "https://lhpshpcdoxcaxpmanosr.supabase.co",
   SUPABASE_KEY: "sb_publishable_m4s4xgj3KgIVYKEJRTL8qw_J1icwGGb",
+  // Supabase Auth has this exact HTTPS origin in its allowlist. Recovery email links
+  // return here before an authorized reviewer chooses a replacement password.
+  PASSWORD_RESET_REDIRECT_URL: "https://flood-map-capstone.pages.dev",
   REPORT_MODE: "edge",
   // Public Turnstile site key for the exact approved Pages origin. The paired secret
   // exists only in Supabase Edge Function secrets, never in the browser bundle.

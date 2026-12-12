@@ -10,6 +10,23 @@ let sdkPromise;
 let session = false;
 const publicFreshness = new Map();
 
+function isPasswordRecoveryUrl() {
+  if (typeof location === "undefined") return false;
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const search = new URLSearchParams(location.search);
+  return (hash.get("type") ?? search.get("type")) === "recovery";
+}
+
+function clearPasswordRecoveryUrl() {
+  if (typeof history === "undefined" || typeof location === "undefined") return;
+  const query = new URLSearchParams(location.search);
+  for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
+    query.delete(name);
+  }
+  const remaining = query.toString();
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : ""));
+}
+
 function requireLive() {
   if (!live) throw new RequestError("The shared flood-reporting service is not configured.", 503, "not_configured");
 }
@@ -28,8 +45,9 @@ async function adminSdk() {
   if (!sdkPromise) {
     sdkPromise = loadScript(new URL("../vendor/supabase/supabase.js", import.meta.url).href, () => Boolean(globalThis.supabase))
       .then(() => globalThis.supabase.createClient(origin, CFG.SUPABASE_KEY, {
-        // Review sessions are intentionally memory-only; closing or reloading the app signs out.
-        auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: true },
+        // Review sessions are intentionally memory-only. A one-time recovery link is the
+        // sole exception: Supabase may read it once to let the reviewer set a new password.
+        auth: { persistSession: false, detectSessionInUrl: isPasswordRecoveryUrl(), autoRefreshToken: true },
         realtime: { worker: false }
       })).catch(error => { sdkPromise = null; throw error; });
   }
@@ -126,6 +144,29 @@ export const API = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...report, turnstile_token: token })
     });
+  },
+
+  async requestPasswordReset(email) {
+    const sdk = await adminSdk();
+    result(await sdk.auth.resetPasswordForEmail(email, { redirectTo: CFG.PASSWORD_RESET_REDIRECT_URL }));
+  },
+
+  async openPasswordRecovery() {
+    if (!isPasswordRecoveryUrl()) return false;
+    try {
+      const sdk = await adminSdk();
+      const { data, error } = await sdk.auth.getSession();
+      if (error) throw error;
+      return Boolean(data.session);
+    } finally {
+      // Remove one-time recovery material even when Auth cannot finish initialization.
+      clearPasswordRecoveryUrl();
+    }
+  },
+
+  async updatePassword(password) {
+    const sdk = await adminSdk();
+    result(await sdk.auth.updateUser({ password }));
   },
 
   async login(email, password) {

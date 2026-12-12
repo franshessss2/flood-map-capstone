@@ -37,7 +37,7 @@ The report flow now explains the review criteria and asks users to select a cano
 
 ## Admin review
 
-The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. Hosted Storage access is still covered by staging case STG-03.
+The admin queue summary uses only the already loaded page rows and explicitly labels the count and oldest-item age as page-scoped. Status chips pair their visible word with a decorative symbol. Bulk verification and rejection show the action and selected count before review; rejection keeps the reason editable after choosing a preset. The table stays keyboard-scrollable on narrow screens. Photo enlargement uses a native modal dialog and returns focus to its trigger; Playwright verifies the dialog with a local test Blob. The reviewer sign-in has a generic, non-enumerating password-reset request and a 12-character confirmation form reached only through a one-time Supabase recovery link. Recovery tokens stay memory-only, are removed from the address bar after parsing, and the reviewer must sign in again after changing the password. Hosted Storage access is still covered by staging case STG-03.
 
 ## Map utility controls
 

@@ -283,9 +283,20 @@
         <h2 id="admin-title">CDRRMO admin</h2>
       </div>
       <form id="lf" class="pan admin-login" hidden>
-        <label id="le">Email<input id="lem" type="email" autocomplete="username"></label>
+        <p class="admin-login-kicker">Authorized reviewer access</p>
+        <label id="le">Email<input id="lem" type="email" autocomplete="username" required></label>
         <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
-        <div><button class="p" type="submit">Log in</button></div>
+        <p class="admin-login-help">Only allowlisted reviewer accounts can open protected reports and advisories.</p>
+        <div class="admin-login-actions"><button class="p" type="submit">Log in</button><button id="forgot-password" type="button" class="text-button">Forgot password?</button></div>
+      </form>
+      <form id="password-recovery" class="pan admin-login" aria-labelledby="password-recovery-title" hidden>
+        <p class="admin-login-kicker">Reviewer account recovery</p>
+        <h3 id="password-recovery-title">Choose a new password</h3>
+        <p class="admin-login-help">Use at least 12 characters. After saving, sign in again with the new password.</p>
+        <label>New password<input id="reset-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-recovery-help"></label>
+        <label>Confirm new password<input id="reset-password-confirm" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-recovery-help"></label>
+        <p id="password-recovery-help" class="muted" role="status">For security, this recovery session is cleared after you save or leave.</p>
+        <div class="admin-login-actions"><button class="p" type="submit">Save new password</button><button id="cancel-password-recovery" type="button" class="text-button">Back to sign in</button></div>
       </form>
       <div id="ad" hidden>
         <div class="kp">

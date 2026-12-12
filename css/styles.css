@@ -813,7 +813,13 @@ h2[tabindex="-1"]:focus-visible {
 }
 
 /* Admin */
-#lf.admin-login { max-width: 440px; padding: 24px; }
+#lf.admin-login, #password-recovery.admin-login { max-width: 440px; padding: 24px; }
+.admin-login h3 { margin: -2px 0 0; }
+.admin-login-kicker { margin: 0; color: var(--primary); font-size: 12px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.admin-login-help { margin: -4px 0 0; color: var(--ink-muted); font-size: var(--text-sm); line-height: 1.5; }
+.admin-login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 2px; }
+.text-button { min-height: 40px; padding-inline: 8px; border-color: transparent; background: transparent; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
+.text-button:hover:not(:disabled) { background: var(--surface-tint); border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
 .adm { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; gap: 16px; }
 .adm > * { min-width: 0; }
 .admin-actions { align-items: center; margin-top: 16px; }
@@ -1282,6 +1288,8 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .step-actions, #filter-form { grid-template-columns: 1fr; }
   #filter-form > button { grid-column: auto; }
   .admin-actions { grid-template-columns: 1fr; }
+  .admin-login-actions { display: grid; grid-template-columns: 1fr; }
+  .admin-login-actions > * { width: 100%; }
 }
 
 @media (min-width: 761px) and (max-width: 1020px) {
