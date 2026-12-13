@@ -60,5 +60,6 @@ test("report intake validates a selected source image before previewing or decod
   assert.match(report, /const source = URL\.createObjectURL\(file\)/);
   assert.ok(report.indexOf("sourceImageDimensions") < report.indexOf("new Image()"));
   assert.match(report, /\$\("#fp"\)\.onchange = async \(\) => \{[\s\S]*?await inspectPhotoSource\(file\);[\s\S]*?photoPreview = URL\.createObjectURL\(file\);/);
+  assert.match(report, /\$\("#fp"\)\.value = "";[\s\S]*?if \(activeStep === 3 && !form\.hidden\) updateSummary\(\);/);
   assert.match(html, /JPEG, PNG, or WebP up to 12 MB and 16 megapixels\./);
 });

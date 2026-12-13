@@ -91,6 +91,32 @@ test("report photos are checked before an oversized source image can become a pr
   await expect(page.locator("#summary-photo")).toBeHidden();
 });
 
+test("a rejected photo is removed from an already-open report summary", async ({ page }) => {
+  await page.addInitScript(() => {
+    const arrayBuffer = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function() {
+      const result = arrayBuffer.call(this);
+      if (this.name !== "late-oversized.jpg") return result;
+      return new Promise(resolve => setTimeout(() => { void result.then(resolve); }, 750));
+    };
+  });
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.locator("#fp").setInputFiles({
+    name: "late-oversized.jpg",
+    mimeType: "image/jpeg",
+    buffer: jpegHeader(4001, 4000)
+  });
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await expect(page.locator("#toast")).toContainText("Choose a photo no larger than 16 megapixels.");
+  await expect(page.locator("#summary-photo-text")).toHaveText("No photo attached");
+  await expect(page.locator("#summary-photo")).toBeHidden();
+});
+
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
   await page.goto("/#stats");
   await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");

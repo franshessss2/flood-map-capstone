@@ -428,6 +428,9 @@ export function initReport() {
     } catch (error) {
       if (selection !== photoSelection) return;
       $("#fp").value = "";
+      // Validation can finish after someone has moved to the review step. Refresh the
+      // existing summary so it cannot continue to claim that a rejected file is attached.
+      if (activeStep === 3 && !form.hidden) updateSummary();
       toast(error.message);
     }
   };
