@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the public map starts from the shared service, not fictional browser records", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
@@ -42,7 +42,7 @@ test("the public map starts from the shared service, not fictional browser recor
 });
 
 test("a replacement toast returns focus to its original control when dismissed", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
   await page.locator("#per").focus();
   await page.locator("#per").evaluate(select => select.dispatchEvent(new Event("change")));
@@ -73,7 +73,7 @@ test("the home advisory retires promptly when its published expiry passes", asyn
     body: JSON.stringify([advisory])
   }));
 
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect(page.locator("#home-advisory")).toBeVisible();
   await expect(page.locator("#home-advisory-title")).toHaveText("Short-lived advisory");
   await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
@@ -152,7 +152,7 @@ test("shared review requires an account instead of a browser-local practice pass
 });
 
 test("the service worker is retired and does not cache an offline report queue", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
   const databases = await page.evaluate(async () => {
     if (typeof indexedDB.databases !== "function") return [];

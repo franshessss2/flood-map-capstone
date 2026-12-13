@@ -1,6 +1,6 @@
 # Puerto Princesa Flood Map · User guide
 
-Use the shared HTTPS PPFM site at `https://flood-map-capstone.pages.dev`. The native Windows and Android clients begin at `https://flood-map-capstone.pages.dev/intro.html`, a short guided walkthrough with visible Previous, Next, and Open shared map controls. The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service; the site does not keep report drafts or review decisions on your device.
+Use the shared HTTPS PPFM site at `https://flood-map-capstone.pages.dev`. Browser, PWA, Windows, and Android entries begin with a short guided walkthrough that advances automatically and can be opened to the map by tapping/clicking it or pressing Enter. Use `https://flood-map-capstone.pages.dev/index.html#map` to open the map directly, or `https://flood-map-capstone.pages.dev/index.html#admin` for CDRRMO reviewer sign-in. The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service; the site does not keep report drafts or review decisions on your device.
 
 ## Public map
 

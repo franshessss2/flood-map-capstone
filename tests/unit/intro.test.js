@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
 
 const root = new URL("../../", import.meta.url);
 
@@ -8,7 +9,7 @@ async function source(path) {
   return readFile(new URL(path, root), "utf8");
 }
 
-test("hosted walkthrough is CSP-safe and opens only the approved shared map", async () => {
+test("the supplied walkthrough is CSP-safe, relative, automatic, and has no visible slide controls", async () => {
   const [intro, css, script, server] = await Promise.all([
     source("intro.html"),
     source("css/intro.css"),
@@ -19,39 +20,57 @@ test("hosted walkthrough is CSP-safe and opens only the approved shared map", as
   assert.match(intro, /<link rel="stylesheet" href="\.\/css\/intro\.css">/);
   assert.match(intro, /<meta name="referrer" content="no-referrer">/);
   assert.match(intro, /<script src="\.\/js\/intro\.js" defer><\/script>/);
+  assert.match(intro, /src="\.\/icons\/icon-192\.png"/);
+  assert.match(intro, /href="\.\/index\.html#map"/);
+  assert.match(intro, /class="skip-link"/);
   assert.match(server, /index\\\.html\|intro\\\.html/);
   assert.doesNotMatch(intro, /<style[\s>]/);
   assert.doesNotMatch(intro, /<script>(?:\s|.)*?<\/script>/s);
-  assert.match(intro, /src="\.\/icons\/icon-192\.png"/);
-  assert.match(intro, /https:\/\/flood-map-capstone\.pages\.dev\/#map/);
-  assert.match(css, /\.walkthrough-steps/);
+  assert.doesNotMatch(intro, /https?:\/\//);
+  assert.doesNotMatch(intro, /id="walkthrough-(?:previous|next|open-map)"/);
+  assert.doesNotMatch(intro, /<button\b/);
   assert.match(intro, /CDRRMO REVIEW DESK/);
   assert.match(intro, /PPFM resident report/);
   assert.doesNotMatch(intro, /PPRM resident report/);
   assert.match(intro, /class="review-console" aria-hidden="true"/);
   assert.match(intro, /class="observation-meter" aria-hidden="true"/);
   assert.match(intro, /class="distribution-link" aria-hidden="true"/);
-  assert.doesNotMatch(intro, /[←→➜➝➞]/);
-  assert.match(css, /@keyframes review-packet/);
-  assert.match(css, /@keyframes water-readout/);
-  assert.match(css, /\.map-signal span,[\s\S]*?\.closing-signal i \{ animation: none !important; \}/);
-  assert.match(css, /\.page\.active,[\s\S]*?transition: none !important/);
-  assert.match(css, /\.nav a\[hidden\] \{ display: none; \}/);
-  assert.match(intro, /id="walkthrough-previous" type="button" disabled>Previous<\/button>/);
-  assert.match(intro, /id="walkthrough-next" type="button">Next<\/button>/);
-  assert.match(intro, /id="walkthrough-open-map" href="https:\/\/flood-map-capstone\.pages\.dev\/#map" hidden>Open shared map<\/a>/);
-  assert.match(script, /const previous = document\.getElementById\("walkthrough-previous"\);/);
-  assert.match(script, /const next = document\.getElementById\("walkthrough-next"\);/);
-  assert.match(script, /const openMap = document\.getElementById\("walkthrough-open-map"\);/);
-  assert.match(script, /const isFinalPage = current === pages\.length - 1;/);
-  assert.match(script, /previous\.disabled = current === 0;/);
-  assert.match(script, /openMap\.hidden = !isFinalPage;/);
-  assert.match(script, /const moveFocusToMap = isFinalPage && document\.activeElement === next;/);
-  assert.match(script, /if \(moveFocusToMap\) openMap\.focus\(\);/);
-  assert.match(script, /previous\.addEventListener\("click", \(\) => show\(current - 1\)\);/);
-  assert.match(script, /next\.addEventListener\("click", advance\);/);
-  assert.doesNotMatch(script, /autoplay|window\.location\.assign|setTimeout\(\(\) => show\(current \+ 1\)/i);
-  assert.doesNotMatch(script, /Arrow(?:Left|Right)/);
+  assert.match(css, /\.app\.leaving/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion: reduce\)/);
+  assert.match(script, /const AUTOPLAY_MS = 6500;/);
+  assert.match(script, /const nextIndex = \(index \+ pages\.length\) % pages\.length;/);
+  assert.match(script, /window\.location\.assign\("\.\/index\.html#map"\)/);
+  assert.match(script, /intro\.addEventListener\("click"/);
+  assert.match(script, /\["Enter", " "\]/);
+  assert.match(script, /\["ArrowRight", "PageDown"\]/);
+  assert.match(script, /\["ArrowLeft", "PageUp"\]/);
+  assert.match(script, /pointerdown/);
+  assert.match(script, /visibilitychange/);
+});
+
+test("the bare browser entry uses the intro while map, CDRRMO, and recovery routes remain direct", async () => {
+  const [entry, index, app] = await Promise.all([
+    source("js/entry.js"),
+    source("index.html"),
+    source("js/app.js")
+  ]);
+
+  assert.match(index, /<script src="\.\/js\/entry\.js"><\/script>/);
+  assert.match(entry, /if \(!location\.hash && !location\.search\) location\.replace\("\.\/intro\.html"\);/);
+  assert.match(entry, /Hash routes \(including the[\s\S]*?password-recovery routes\)/);
+  assert.match(app, /const current = Object\.hasOwn\(views, hash\) \? hash : "map";/);
+  assert.match(app, /admin: showAdmin/);
+
+  const redirects = (hash = "", search = "") => {
+    const targets = [];
+    runInNewContext(entry, { location: { hash, search, replace: target => targets.push(target) } });
+    return targets;
+  };
+  assert.deepEqual(redirects(), ["./intro.html"]);
+  assert.deepEqual(redirects("#map"), []);
+  assert.deepEqual(redirects("#admin"), []);
+  assert.deepEqual(redirects("#access_token=one&type=recovery"), []);
+  assert.deepEqual(redirects("", "?type=recovery"), []);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {
@@ -68,7 +87,7 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
-test("native wrappers and installed PWA begin at the hosted walkthrough", async () => {
+test("native wrappers and installed PWA begin at the hosted walkthrough and allow its same-origin map handoff", async () => {
   const [desktop, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),

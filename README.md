@@ -13,9 +13,9 @@ From the repository directory, use Node.js 24.23.0 LTS, pinned in `.nvmrc`. With
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) to begin the public walkthrough. Use [the direct map route](http://127.0.0.1:4173/index.html#map) when you need to open the map immediately, or [the CDRRMO route](http://127.0.0.1:4173/index.html#admin) for reviewer sign-in. The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
 
-Any web server that serves the frontend directories can serve `index.html`. Use the approved Pages origin for production review and reporting.
+Any web server that serves the frontend directories can serve the static app. The bare public entry redirects relatively to the walkthrough; hash routes, query-bearing authentication links, and direct map/admin routes stay on `index.html`. Use the approved Pages origin for production review and reporting.
 
 ### Project guides
 
@@ -190,7 +190,7 @@ Do not enable official mode or insert a city seal until the owner has written au
 
 ### Publish the static site
 
-Create a publish directory containing only `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. `intro.html` is the CSP-safe guided walkthrough used before the shared map in the native wrappers. For example, in PowerShell from the repository root:
+Create a publish directory containing only `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. `intro.html` is the CSP-safe guided walkthrough used before the shared map for browser, PWA, Android, and Windows entries. For example, in PowerShell from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Path publish -Force | Out-Null
