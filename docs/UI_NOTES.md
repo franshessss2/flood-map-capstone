@@ -28,7 +28,7 @@ This note records durable interface decisions. It is not a release report; curre
 ## Motion and accessibility
 
 - Portal interactions use short CSS transitions. Focus and status announcements are immediate. Reduced-motion preferences disable nonessential fades, shimmer, and sheet transitions.
-- The optional walkthrough uses semantic illustrations of reporting, review, and publication. It has visible Previous, Next, and Open shared map controls and static reduced-motion states; it does not autoplay or redirect the visitor.
+- The public walkthrough uses semantic illustrations of reporting, review, and publication. It advances automatically, loops, supports keyboard/swipe movement, and fades to the direct map route on tap/click or Enter. Its assistive-technology skip link remains available, and reduced-motion preferences remove nonessential motion.
 - Automated accessibility checks cover public views at representative viewport sizes, themes, and interface languages. They do not replace assistive-technology testing, physical-device review, authenticated-admin review, or live third-party Turnstile testing. See [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for the criterion-by-criterion record.
 - Validation errors expose `aria-invalid`, associate their explanatory text through `aria-describedby`, and use live status where appropriate. Dialogs support Escape and focus return.
 

@@ -10,7 +10,7 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | SRC-02 | Run `npm test` | Unit tests for geometry, aggregation, identity, i18n, CSP publish assets, and contrast pass. |
 | SRC-03 | Run `npm run build` | The static publish tree contains the configured public Supabase client, CSP-safe walkthrough assets, live-data bootstrap, and no retired queue module. |
 | SRC-04 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | The Windows package is a hardened remote wrapper that begins at the hosted walkthrough with no packaged local report runtime. |
-| SRC-05 | Inspect Android wrapper source | Only the approved HTTPS origin and hosted walkthrough path are embedded; no native report/review store, cleartext traffic, or file/content access is enabled. |
+| SRC-05 | Inspect Android wrapper source | Only the approved HTTPS origin and hosted walkthrough path are embedded; no native report/review store, cleartext traffic, file URLs, or unrequested WebView permissions are enabled. Report-photo selection uses an explicit image-only system picker with a temporary content URI and no storage/media permission; content URL access is reset on navigation. |
 
 ## Browser behavior
 
@@ -35,6 +35,6 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | HST-06 | Sign in with a non-allowlisted Auth user | Review, advisory management, and pending/private media access are denied. |
 | HST-07 | Submit beyond rate limit from the same verified staging IP | Function returns `429` with `Retry-After`; a distinct staging egress is independently counted. |
 | HST-08 | Check Realtime and optional alert webhook | Reviewer receives pending notification; a configured alert fires once without leaking private photo content. |
-| HST-09 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`; visible walkthrough controls open the same approved-origin map and hosted records as a browser without autoplay. |
+| HST-09 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`; the walkthrough advances automatically and its tap/click/Enter handoff opens the same approved-origin map and hosted records as a browser. |
 
 Playwright browser execution is environment-dependent because its Chromium binary is not present in this workspace. CI installs Chromium before running the suite.

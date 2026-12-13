@@ -5,7 +5,7 @@ test("Filipino language selection localizes the interface for the current sessio
   await mockSharedPublicApi(page);
   await page.route("https://tile.openstreetmap.org/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }));
   await page.route("https://api.open-meteo.com/**", route => route.abort());
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await page.setViewportSize({ width: 320, height: 760 });
   const toggle = page.locator("#language-toggle");
   await toggle.click();

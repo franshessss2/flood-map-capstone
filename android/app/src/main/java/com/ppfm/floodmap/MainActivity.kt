@@ -3,8 +3,10 @@ package com.ppfm.floodmap
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
@@ -16,18 +18,21 @@ import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
+import android.webkit.ValueCallback
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -35,6 +40,7 @@ import androidx.core.view.WindowInsetsCompat
 private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
 private const val APP_URL = "$APP_ORIGIN/intro.html"
 private const val LOCATION_REQUEST = 614
+private const val FILE_CHOOSER_REQUEST = 615
 
 /**
  * A thin, hardened wrapper for the shared HTTPS PPFM application. It deliberately
@@ -44,6 +50,7 @@ class MainActivity : Activity() {
     private var webView: WebView? = null
     private var pendingGeolocation: GeolocationPermissions.Callback? = null
     private var pendingGeolocationOrigin: String? = null
+    private var pendingFileChooser: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -129,8 +136,17 @@ class MainActivity : Activity() {
         ViewCompat.requestApplyInsets(hostedWebView)
     }
 
+    private fun cancelPendingFileChooser() {
+        val callback = pendingFileChooser ?: return
+        pendingFileChooser = null
+        runCatching { callback.onReceiveValue(null) }
+    }
+
     private fun disposeWebView(view: WebView? = webView) {
-        if (view === webView) webView = null
+        if (view === webView) {
+            cancelPendingFileChooser()
+            webView = null
+        }
         runCatching {
             view?.apply {
                 stopLoading()
@@ -218,6 +234,8 @@ class MainActivity : Activity() {
             cacheMode = WebSettings.LOAD_NO_CACHE
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             allowFileAccess = false
+            // Content URIs remain unavailable until the approved page explicitly opens
+            // the system photo picker. The app has no broad media/storage permission.
             allowContentAccess = false
             allowFileAccessFromFileURLs = false
             allowUniversalAccessFromFileURLs = false
@@ -268,6 +286,14 @@ class MainActivity : Activity() {
     }
 
     private inner class PpfmClient : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            super.onPageStarted(view, url, favicon)
+            // A picked content URI belongs only to its current document. Do not leave a
+            // chooser callback or temporary content access alive across navigation.
+            cancelPendingFileChooser()
+            view.settings.allowContentAccess = false
+        }
+
         override fun onPageCommitVisible(view: WebView, url: String) {
             super.onPageCommitVisible(view, url)
             applySystemBarStyle(url)
@@ -312,6 +338,55 @@ class MainActivity : Activity() {
     }
 
     private inner class PpfmChromeClient : WebChromeClient() {
+        // Geolocation is handled by the narrower origin-checked callback below. The
+        // portal has no camera, microphone, or protected-media feature, so deny every
+        // other WebView permission request rather than inheriting a future default.
+        override fun onPermissionRequest(request: PermissionRequest) {
+            request.deny()
+        }
+
+        override fun onShowFileChooser(
+            view: WebView,
+            filePathCallback: ValueCallback<Array<Uri>>,
+            fileChooserParams: WebChromeClient.FileChooserParams
+        ): Boolean {
+            // File input is allowed only for the hosted PPFM page currently held by
+            // this Activity. No local page or external navigation can obtain a URI.
+            if (view !== webView || !isApprovedPpfmUri(Uri.parse(view.url ?: ""))) {
+                filePathCallback.onReceiveValue(null)
+                return true
+            }
+
+            // WebView permits only one active chooser callback. Resolve an abandoned
+            // request before replacing it so a second tap cannot leave the page stuck.
+            cancelPendingFileChooser()
+            // The current approved document can now receive only the URI returned by
+            // this user-initiated system picker; navigation resets this access above.
+            view.settings.allowContentAccess = true
+            pendingFileChooser = filePathCallback
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/webp"))
+                putExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+
+            return try {
+                startActivityForResult(Intent.createChooser(picker, "Choose a flood photo"), FILE_CHOOSER_REQUEST)
+                true
+            } catch (_: ActivityNotFoundException) {
+                cancelPendingFileChooser()
+                view.settings.allowContentAccess = false
+                Toast.makeText(
+                    this@MainActivity,
+                    "Photo picker is unavailable. Update or enable Files or Photos, then try again.",
+                    Toast.LENGTH_LONG
+                ).show()
+                true
+            }
+        }
+
         override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
             if (!isApprovedPpfmUri(Uri.parse(origin))) {
                 callback.invoke(origin, false, false)
@@ -330,6 +405,23 @@ class MainActivity : Activity() {
                 LOCATION_REQUEST
             )
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != FILE_CHOOSER_REQUEST) return
+
+        val callback = pendingFileChooser ?: return
+        pendingFileChooser = null
+        val uri = if (resultCode == RESULT_OK) {
+            data?.data ?: data?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+        } else {
+            null
+        }
+        // ACTION_OPEN_DOCUMENT returns a temporary content URI. Reject other schemes
+        // rather than passing a file URL or an arbitrary network URL into WebView.
+        callback.onReceiveValue(uri?.takeIf { it.scheme == "content" }?.let { arrayOf(it) })
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

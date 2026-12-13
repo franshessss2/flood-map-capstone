@@ -30,7 +30,9 @@ let toastTimer;
 let toastPreviousFocus;
 export function toast(message) {
   const element = $("#toast");
-  toastPreviousFocus = document.activeElement;
+  // A new status can arrive while the dismiss control has focus. Keep the original
+  // trigger so dismissing the replacement message never leaves focus in hidden toast UI.
+  if (document.activeElement !== $("#toast-dismiss")) toastPreviousFocus = document.activeElement;
   $("#toast-message").textContent = String(message);
   $("#toast-dismiss").disabled = false;
   element.classList.add("visible");

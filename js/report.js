@@ -16,6 +16,7 @@ let challenge;
 let sending = false;
 let activeStep = 1;
 let photoPreview;
+let photoSelection = 0;
 // Keep an attempted report's UUID only in memory. If a response is lost after the
 // server commits, the next user-initiated retry can resolve as the same submission.
 let reportRequestId;
@@ -102,22 +103,46 @@ async function setPin(lat, lng) {
   lastDetected = detected;
 }
 
-async function shrink(file) {
-  if (!file) return null;
+async function inspectPhotoSource(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12_000_000) {
     throw new Error("Choose a JPEG, PNG, or WebP photo up to 12 MB.");
   }
   // A small compressed file can still expand to an enormous pixel buffer. Inspect its
-  // header before Image.decode() so the reporting form remains usable on low-memory phones.
+  // header before assigning it to an image element or asking the browser to decode it.
   const sourceDimensions = sourceImageDimensions(new Uint8Array(await file.arrayBuffer()));
-  if (sourceDimensions && !isSourceImageWithinLimit(sourceDimensions)) {
+  if (!sourceDimensions) throw new Error("The selected image could not be opened.");
+  if (!isSourceImageWithinLimit(sourceDimensions)) {
     throw new Error("Choose a photo no larger than 16 megapixels.");
   }
+  return sourceDimensions;
+}
+
+async function decodeImage(image, source) {
+  if (typeof image.decode === "function") {
+    image.src = source;
+    await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    return;
+  }
+  // Android 8 is still the wrapper's minimum platform. Its unupdated WebView can lack
+  // Image.decode(), so preserve photo reporting with the older load/error contract.
+  await new Promise((resolve, reject) => {
+    const clearHandlers = () => { image.onload = null; image.onerror = null; };
+    image.onload = () => { clearHandlers(); resolve(); };
+    image.onerror = () => {
+      clearHandlers();
+      reject(new Error("The selected image could not be opened."));
+    };
+    image.src = source;
+  });
+}
+
+async function shrink(file) {
+  if (!file) return null;
+  await inspectPhotoSource(file);
   const source = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = source;
-    await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    await decodeImage(image, source);
     // Headers are only a fast preflight. Re-check the decoded image because formats may
     // carry a later frame with different dimensions.
     if (!isSourceImageWithinLimit({ width: image.width, height: image.height })) {
@@ -267,6 +292,7 @@ function revokePhotoPreview() {
 
 function resetReport() {
   invalidateReportRetry();
+  photoSelection++;
   form.reset();
   form.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
   $("#depth-error").hidden = true;
@@ -404,12 +430,27 @@ export function initReport() {
     updateNoteCount();
   };
   $("#fn").onblur = () => updateNoteCount(true);
-  $("#fp").onchange = () => {
+  $("#fp").onchange = async () => {
     invalidateReportRetry();
     revokePhotoPreview();
+    const selection = ++photoSelection;
     const file = $("#fp").files[0];
     if (!file) return;
-    photoPreview = URL.createObjectURL(file);
+    try {
+      // Do not turn an arbitrary selected file into a preview before its compact
+      // header passes the same source-image limits used by submission processing.
+      await inspectPhotoSource(file);
+      if (selection !== photoSelection) return;
+      photoPreview = URL.createObjectURL(file);
+      if (activeStep === 3 && !form.hidden) updateSummary();
+    } catch (error) {
+      if (selection !== photoSelection) return;
+      $("#fp").value = "";
+      // Validation can finish after someone has moved to the review step. Refresh the
+      // existing summary so it cannot continue to claim that a rejected file is attached.
+      if (activeStep === 3 && !form.hidden) updateSummary();
+      toast(error.message);
+    }
   };
   $("#copy-report-reference").onclick = () => void copyReference();
   $("#report-another").onclick = () => {

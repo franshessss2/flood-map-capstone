@@ -13,9 +13,9 @@ From the repository directory, use Node.js 24.23.0 LTS, pinned in `.nvmrc`. With
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173) to begin the public walkthrough. Use [the direct map route](http://127.0.0.1:4173/index.html#map) when you need to open the map immediately, or [the CDRRMO route](http://127.0.0.1:4173/index.html#admin) for reviewer sign-in. The local server uses the shared Supabase project for public reads; it never creates fictional records or a browser-local report/review queue. Production reporting is restricted to the approved HTTPS origin, `https://flood-map-capstone.pages.dev`, and remains fail-closed until the boundary migration, Turnstile configuration, and protected Edge intake deployment are verified.
 
-Any web server that serves the frontend directories can serve `index.html`. Use the approved Pages origin for production review and reporting.
+Any web server that serves the frontend directories can serve the static app. The bare public entry redirects relatively to the walkthrough; hash routes, query-bearing authentication links, and direct map/admin routes stay on `index.html`. Use the approved Pages origin for production review and reporting.
 
 ### Project guides
 
@@ -144,7 +144,7 @@ Choose **Filipino** in the header to translate the interface, then choose **Engl
 
 ## Data flow and security
 
-1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are capped at 12 MB and 16 megapixels before browser decoding, then resized and re-encoded in the browser; the server decodes, bounds and re-encodes them again to remove metadata.
+1. The browser places a map pin and matches the point against local GeoJSON. Manual barangay entry is available. Optional photos are capped at 12 MB and 16 megapixels from their compact header before they can become a preview or be decoded, then resized and re-encoded in the browser; the server decodes, bounds and re-encodes them again to remove metadata.
 2. Live intake requires a Turnstile token validated against the allowed hostname and `submit_report` action. The Edge Function checks a shared, database-backed IP limit and calls the intake RPC. The database applies the report constraints and a duplicate check for the same depth within approximately 100 m and 15 minutes. A stable in-memory UUID lets the client retry unchanged report details after an ambiguous failure without creating a second row.
 3. An insert starts the asynchronous alert webhook. The dashboard can receive new pending reports through an authenticated Realtime subscription. The moderation RPC checks the admin allowlist and records the authenticated reviewer, review time and mandatory rejection reason. Bulk changes apply only to pending rows.
 4. PostgREST RLS exposes verified reports and active advisories to residents. Public statistics and metrics aggregate verified reports only; they do not disclose pending or rejected report volume. The private Storage bucket allows the public to download verified report photos. Allowlisted admins can also download pending or rejected report photos through their authenticated session.
@@ -190,7 +190,7 @@ Do not enable official mode or insert a city seal until the owner has written au
 
 ### Publish the static site
 
-Create a publish directory containing only `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. `intro.html` is the CSP-safe guided walkthrough used before the shared map in the native wrappers. For example, in PowerShell from the repository root:
+Create a publish directory containing only `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, and the directories `css/`, `js/`, `data/`, `icons/` and `vendor/`. `intro.html` is the CSP-safe guided walkthrough used before the shared map for browser, PWA, Android, and Windows entries. For example, in PowerShell from the repository root:
 
 ```powershell
 New-Item -ItemType Directory -Path publish -Force | Out-Null

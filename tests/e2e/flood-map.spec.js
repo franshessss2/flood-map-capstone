@@ -3,6 +3,19 @@ import { mockSharedPublicApi } from "./live-api.js";
 
 const geolocation = { latitude: 9.77807129, longitude: 118.76037558 };
 
+function jpegHeader(width, height) {
+  return Buffer.from([
+    0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08,
+    height >> 8, height & 0xff, width >> 8, width & 0xff,
+    0x03, 0x01, 0x11, 0x00, 0x02, 0x11, 0x00, 0x03, 0x11, 0x00,
+    0xff, 0xd9
+  ]);
+}
+
+function tinyPng() {
+  return Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9J8l8AAAAASUVORK5CYII=", "base64");
+}
+
 test.use({ geolocation, permissions: ["geolocation"] });
 
 test.beforeEach(async ({ page }) => {
@@ -19,13 +32,27 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the public map starts from the shared service, not fictional browser records", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
   await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
   await expect(page.locator("#portal-status")).toContainText("Community flood reporting system");
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
+});
+
+test("a replacement toast returns focus to its original control when dismissed", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#per").focus();
+  await page.locator("#per").evaluate(select => select.dispatchEvent(new Event("change")));
+  await expect(page.locator("#toast")).toContainText("Map filters applied.");
+  await page.locator("#toast-dismiss").focus();
+  await page.locator("#clear-map-filters").evaluate(button => button.click());
+  await expect(page.locator("#toast")).toContainText("Map filters cleared.");
+
+  await page.locator("#toast-dismiss").click();
+  await expect(page.locator("#per")).toBeFocused();
 });
 
 test("the home advisory retires promptly when its published expiry passes", async ({ page }) => {
@@ -46,7 +73,7 @@ test("the home advisory retires promptly when its published expiry passes", asyn
     body: JSON.stringify([advisory])
   }));
 
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect(page.locator("#home-advisory")).toBeVisible();
   await expect(page.locator("#home-advisory-title")).toHaveText("Short-lived advisory");
   await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
@@ -69,6 +96,45 @@ test("map tools retain local boundary matching without storing a report on the d
   expect(local).toEqual([]);
 });
 
+test("report photos are checked before an oversized source image can become a preview", async ({ page }) => {
+  await page.goto("/#report");
+  await page.locator("#fp").setInputFiles({
+    name: "oversized.jpg",
+    mimeType: "image/jpeg",
+    buffer: jpegHeader(4001, 4000)
+  });
+
+  await expect(page.locator("#toast")).toContainText("Choose a photo no larger than 16 megapixels.");
+  await expect.poll(() => page.locator("#fp").evaluate(input => input.files.length)).toBe(0);
+  await expect(page.locator("#summary-photo")).toBeHidden();
+});
+
+test("a rejected photo is removed from an already-open report summary", async ({ page }) => {
+  await page.addInitScript(() => {
+    const arrayBuffer = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function() {
+      const result = arrayBuffer.call(this);
+      if (this.name !== "late-oversized.jpg") return result;
+      return new Promise(resolve => setTimeout(() => { void result.then(resolve); }, 750));
+    };
+  });
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.locator("#fp").setInputFiles({
+    name: "late-oversized.jpg",
+    mimeType: "image/jpeg",
+    buffer: jpegHeader(4001, 4000)
+  });
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await expect(page.locator("#toast")).toContainText("Choose a photo no larger than 16 megapixels.");
+  await expect(page.locator("#summary-photo-text")).toHaveText("No photo attached");
+  await expect(page.locator("#summary-photo")).toBeHidden();
+});
+
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
   await page.goto("/#stats");
   await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
@@ -86,13 +152,48 @@ test("shared review requires an account instead of a browser-local practice pass
 });
 
 test("the service worker is retired and does not cache an offline report queue", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/index.html#map");
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
   const databases = await page.evaluate(async () => {
     if (typeof indexedDB.databases !== "function") return [];
     return (await indexedDB.databases()).map(database => database.name).filter(Boolean);
   });
   expect(databases.filter(name => name.startsWith("ppfm"))).toEqual([]);
+});
+
+test("photo processing falls back when an older WebView does not support Image.decode", async ({ page }) => {
+  const submissions = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
+    globalThis.turnstile = {
+      render(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      },
+      reset() {}
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
+    const submission = JSON.parse(route.request().postData());
+    submissions.push(submission);
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
+      id: submission.id, status: "pending", replayed: false
+    }) });
+  });
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.locator("#fp").setInputFiles({ name: "fallback.png", mimeType: "image/png", buffer: tinyPng() });
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+  await page.getByRole("button", { name: "Submit report" }).click();
+
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0].photo).toMatch(/^data:image\/jpeg;base64,/);
 });
 
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
