@@ -1,7 +1,38 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CFG } from "../../js/config.js";
-import { portalIdentity } from "../../js/identity.js";
+import { initIdentity, portalIdentity } from "../../js/identity.js";
+
+function fakeElement() {
+  const classes = new Set();
+  return {
+    children: [],
+    hidden: false,
+    textContent: "",
+    classList: {
+      toggle(name, enabled) {
+        if (enabled) classes.add(name);
+        else classes.delete(name);
+      }
+    },
+    append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; }
+  };
+}
+
+function fakeIdentityDocument() {
+  const elements = new Map([
+    "#portal-status", "#organization-name", "#site-seal", "#footer-contact", "#footer-contact-empty",
+    "#accessibility-contact", "#accessibility-contact-empty", "#last-updated", "#accessibility-reviewed"
+  ].map(selector => [selector, fakeElement()]));
+  return {
+    elements,
+    document: {
+      createElement: () => fakeElement(),
+      querySelector: selector => elements.get(selector) ?? null
+    }
+  };
+}
 
 test("default shared-service identity cannot show official contact details or emergency claims", () => {
   const settings = portalIdentity(CFG, "https://preview.example");
@@ -43,4 +74,28 @@ test("a cross-origin seal, unsafe website and malformed hotline are ignored", ()
   assert.equal(settings.sealUrl, "");
   assert.equal(settings.hotline, null);
   assert.deepEqual(settings.contacts, []);
+});
+
+test("configured contact lists replace their hidden empty-state copy", () => {
+  const originalDocument = globalThis.document;
+  const originalOfficial = CFG.OFFICIAL_PORTAL;
+  const originalContact = CFG.CDRRMO_CONTACT;
+  const { document, elements } = fakeIdentityDocument();
+  try {
+    globalThis.document = document;
+    CFG.OFFICIAL_PORTAL = true;
+    CFG.CDRRMO_CONTACT = { phone: "", email: "help@example.invalid", website: "" };
+    initIdentity();
+
+    for (const prefix of ["#footer-contact", "#accessibility-contact"]) {
+      assert.equal(elements.get(prefix).hidden, false);
+      assert.equal(elements.get(prefix + "-empty").hidden, true);
+      assert.equal(elements.get(prefix).children.length, 1);
+    }
+  } finally {
+    CFG.OFFICIAL_PORTAL = originalOfficial;
+    CFG.CDRRMO_CONTACT = originalContact;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
 });

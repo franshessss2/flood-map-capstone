@@ -66,6 +66,9 @@ function appendContacts(list, contacts) {
     item.append(link);
     return item;
   }));
+  // Both contact lists start hidden in the static shell. Make configured, validated
+  // contacts available rather than leaving the fallback copy as the only visible text.
+  list.hidden = contacts.length === 0;
 }
 
 let emergencyDismissed = false;
