@@ -18,3 +18,13 @@ test("map controls share boundary loading and wait for clustered markers before 
   assert.match(map, /mainMap\.once\("zoomend", openSelectedReport\)/);
   assert.match(map, /button\(label, \(\) => focusReportFromList\(row\)\)/);
 });
+
+test("panning refreshes viewport reports without replacing visible map content or reloading prone zones", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /export async function drawMap\(\{ preserveContent = false \} = \{\}\)/);
+  assert.match(map, /preserveContent \? null : API\.proneCells\(\)/);
+  assert.match(map, /if \(!preserveContent\) \{\s+zones\.clearLayers\(\)/);
+  assert.match(map, /if \(preserveContent && hasDrawn\) \{\s+setMapDataStatus\("Reports in this map area could not be updated\. Showing the previous map data\.", true\)/);
+  assert.match(map, /mainMap\.on\("moveend", \(\) => \{[\s\S]*?drawMap\(\{ preserveContent: hasDrawn \}\)/);
+});

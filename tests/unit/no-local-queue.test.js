@@ -27,7 +27,7 @@ test("resident reporting has no browser-local queue or stale saved-report copy",
   assert.match(api, /global: \{ fetch: noStoreFetch \}/);
   assert.doesNotMatch(api, /cache: allowPublicCache \? "default" : "no-store"/);
   assert.doesNotMatch(map, /Offline view—showing map data last saved/);
-  assert.match(map, /Map data served by the shared service cache/);
+  assert.match(map, /Reports in this map area served by the shared service cache, updated \{date\}\./);
   assert.doesNotMatch(translations, localQueueCopy);
   assert.doesNotMatch(readme, /A queued submission can arrive later than the observation\./);
   assert.match(readme, /does not queue submissions on a device/);
