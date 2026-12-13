@@ -22,7 +22,18 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
   }
 
   assert.match(headers, /frame-ancestors 'none'/);
-  assert.match(headers, /Referrer-Policy: no-referrer/);
-  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(headers, /Referrer-Policy: origin/);
+  assert.match(html, /<meta name="referrer" content="origin">/);
   assert.match(headers, /Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(\)/);
+});
+
+test("the configured basemap can receive the site origin without receiving page paths", async () => {
+  const [headers, html] = await Promise.all([source("_headers"), source("index.html")]);
+  const tileOrigin = new URL(CFG.TILES_URL).origin;
+
+  assert.match(CFG.TILES_URL, /^https:\/\//, "Basemap tiles must use HTTPS so an origin referrer is available");
+  assert.ok(headers.includes("img-src 'self' data: blob: " + tileOrigin));
+  assert.ok(html.includes("img-src 'self' data: blob: " + tileOrigin));
+  assert.doesNotMatch(headers, /Referrer-Policy: no-referrer/);
+  assert.doesNotMatch(html, /<meta name="referrer" content="no-referrer">/);
 });
