@@ -58,6 +58,8 @@ test("report intake validates a selected source image before previewing or decod
   assert.match(report, /if \(!isSourceImageWithinLimit\(sourceDimensions\)\)/);
   assert.match(report, /if \(!isSourceImageWithinLimit\(\{ width: image\.width, height: image\.height \}\)\)/);
   assert.match(report, /const source = URL\.createObjectURL\(file\)/);
+  assert.match(report, /typeof image\.decode === "function"/);
+  assert.match(report, /image\.onload = \(\) => \{ clearHandlers\(\); resolve\(\); \}/);
   assert.ok(report.indexOf("sourceImageDimensions") < report.indexOf("new Image()"));
   assert.match(report, /\$\("#fp"\)\.onchange = async \(\) => \{[\s\S]*?await inspectPhotoSource\(file\);[\s\S]*?photoPreview = URL\.createObjectURL\(file\);/);
   assert.match(report, /\$\("#fp"\)\.value = "";[\s\S]*?if \(activeStep === 3 && !form\.hidden\) updateSummary\(\);/);

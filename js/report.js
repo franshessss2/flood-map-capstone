@@ -117,14 +117,32 @@ async function inspectPhotoSource(file) {
   return sourceDimensions;
 }
 
+async function decodeImage(image, source) {
+  if (typeof image.decode === "function") {
+    image.src = source;
+    await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    return;
+  }
+  // Android 8 is still the wrapper's minimum platform. Its unupdated WebView can lack
+  // Image.decode(), so preserve photo reporting with the older load/error contract.
+  await new Promise((resolve, reject) => {
+    const clearHandlers = () => { image.onload = null; image.onerror = null; };
+    image.onload = () => { clearHandlers(); resolve(); };
+    image.onerror = () => {
+      clearHandlers();
+      reject(new Error("The selected image could not be opened."));
+    };
+    image.src = source;
+  });
+}
+
 async function shrink(file) {
   if (!file) return null;
   await inspectPhotoSource(file);
   const source = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = source;
-    await image.decode().catch(() => { throw new Error("The selected image could not be opened."); });
+    await decodeImage(image, source);
     // Headers are only a fast preflight. Re-check the decoded image because formats may
     // carry a later frame with different dimensions.
     if (!isSourceImageWithinLimit({ width: image.width, height: image.height })) {

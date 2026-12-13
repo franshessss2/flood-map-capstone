@@ -12,6 +12,10 @@ function jpegHeader(width, height) {
   ]);
 }
 
+function tinyPng() {
+  return Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9J8l8AAAAASUVORK5CYII=", "base64");
+}
+
 test.use({ geolocation, permissions: ["geolocation"] });
 
 test.beforeEach(async ({ page }) => {
@@ -141,6 +145,41 @@ test("the service worker is retired and does not cache an offline report queue",
     return (await indexedDB.databases()).map(database => database.name).filter(Boolean);
   });
   expect(databases.filter(name => name.startsWith("ppfm"))).toEqual([]);
+});
+
+test("photo processing falls back when an older WebView does not support Image.decode", async ({ page }) => {
+  const submissions = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
+    globalThis.turnstile = {
+      render(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      },
+      reset() {}
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
+    const submission = JSON.parse(route.request().postData());
+    submissions.push(submission);
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
+      id: submission.id, status: "pending", replayed: false
+    }) });
+  });
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.locator("#fp").setInputFiles({ name: "fallback.png", mimeType: "image/png", buffer: tinyPng() });
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+  await page.getByRole("button", { name: "Submit report" }).click();
+
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  expect(submissions[0].photo).toMatch(/^data:image\/jpeg;base64,/);
 });
 
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
