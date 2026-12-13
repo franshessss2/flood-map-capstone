@@ -41,6 +41,20 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("a replacement toast returns focus to its original control when dismissed", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#per").focus();
+  await page.locator("#per").evaluate(select => select.dispatchEvent(new Event("change")));
+  await expect(page.locator("#toast")).toContainText("Map filters applied.");
+  await page.locator("#toast-dismiss").focus();
+  await page.locator("#clear-map-filters").evaluate(button => button.click());
+  await expect(page.locator("#toast")).toContainText("Map filters cleared.");
+
+  await page.locator("#toast-dismiss").click();
+  await expect(page.locator("#per")).toBeFocused();
+});
+
 test("the home advisory retires promptly when its published expiry passes", async ({ page }) => {
   const now = Date.now();
   const advisory = {
