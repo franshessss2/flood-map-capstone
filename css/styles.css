@@ -165,7 +165,6 @@ small, .muted { color: var(--ink-muted); }
 small { line-height: 1.45; }
 .view-header { margin-bottom: 14px; }
 .section-lead { margin: 0; max-width: 68ch; color: var(--ink-muted); font-size: 15px; line-height: var(--leading-normal); }
-#queue-count:empty { display: none; }
 
 form { display: grid; max-width: 680px; gap: 16px; }
 label { display: grid; gap: 6px; color: var(--ink-muted); font-size: var(--text-sm); font-weight: 600; }
@@ -568,11 +567,8 @@ h2[tabindex="-1"]:focus-visible {
 
 /* Report workflow */
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#f.report-form, #queue-panel, #report-steps, #report-confirmation { max-width: 760px; }
+#f.report-form, #report-steps, #report-confirmation { max-width: 760px; }
 #f.report-form { padding: 24px; }
-#queue-panel { margin-bottom: 18px; background: color-mix(in srgb, var(--info-surface) 55%, var(--surface-raised)); border-color: color-mix(in srgb, var(--info) 26%, transparent); }
-.queue-item { display: grid; justify-items: start; gap: 6px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-raised); }
-#queue-list:empty { display: none; }
 #pin-help, #pin-status, #challenge-msg { margin: 0; }
 #pin-status:empty { display: none; }
 .hp { position: absolute; left: -9999px; }
@@ -982,7 +978,6 @@ html.motion-paused .report-step { animation-play-state: paused; }
 #map-list .skeleton { width: 82%; margin-block: 8px; }
 #map-list .skeleton:nth-child(2) { width: 68%; }
 #map-list .skeleton:nth-child(3) { width: 74%; }
-.chart-loading .skeleton { min-height: 96px; }
 .error-state { background: color-mix(in srgb, var(--danger-surface) 55%, var(--surface-raised)); border-color: color-mix(in srgb, var(--danger) 30%, transparent); color: var(--danger); }
 .error-state p { margin-top: 0; }
 .error-state button { color: var(--ink); }
@@ -1356,18 +1351,6 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
 .verification-guide-copy { display: grid; gap: 9px; padding: 14px 20px 18px; }
 .verification-guide-copy p { margin: 0; font-size: var(--text-sm); }
 #barangay-help { margin-top: -8px; }
-
-.not-found-page { display: grid; min-height: 100vh; place-items: center; padding: 20px; }
-.not-found {
-  width: min(100%, 42rem);
-  padding: clamp(28px, 6vw, 56px);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-xl);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-raised);
-}
-.not-found h1 { max-width: 15ch; margin: 0; font-size: var(--text-2xl); letter-spacing: -.03em; line-height: var(--leading-tight); }
-.not-found p:not(.eyebrow) { max-width: 55ch; margin: 14px 0 24px; color: var(--ink-muted); }
 
 @media (max-width: 760px) {
   .safety-panel { align-items: flex-start; flex-direction: column; gap: 14px; padding: 16px; }

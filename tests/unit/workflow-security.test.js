@@ -36,3 +36,15 @@ test("source CI gates high-severity dependency advisories in both package roots"
   assert.match(source, /npm audit --audit-level=high/);
   assert.match(source, /npm --prefix desktop audit --audit-level=high/);
 });
+
+test("the required Supabase Deno lockfile is tracked instead of silently ignored", async () => {
+  const [ignore, config, lock] = await Promise.all([
+    readFile(new URL("../../.gitignore", import.meta.url), "utf8"),
+    readFile(new URL("../../supabase/functions/deno.json", import.meta.url), "utf8"),
+    readFile(new URL("../../supabase/functions/deno.lock", import.meta.url), "utf8")
+  ]);
+
+  assert.match(ignore, /^deno\.lock\n!supabase\/functions\/deno\.lock$/m);
+  assert.equal(JSON.parse(config).lock, true);
+  assert.equal(JSON.parse(lock).version, "5");
+});
