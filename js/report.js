@@ -231,7 +231,9 @@ function renderDepthOptions() {
     ground.classList.add("depth-ground");
 
     const person = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    person.setAttribute("d", "M24 5a4 4 0 1 0 0 .01M24 14v15m-8-9 8-6 8 6m-8 9-6 8m6-8 6 8");
+    // Begin the torso at the bottom of the head so the adult reference is a
+    // connected silhouette at compact phone sizes, rather than a floating head.
+    person.setAttribute("d", "M24 5a4 4 0 1 0 0 .01M24 9v20m-8-9 8-6 8 6m-8 9-6 8m6-8 6 8");
     person.classList.add("depth-person");
 
     const y = { ankle: 38, knee: 32, waist: 25, chest: 15 }[key] ?? 38;
