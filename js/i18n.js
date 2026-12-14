@@ -64,7 +64,6 @@ export const FILIPINO = Object.freeze({
   "Report a flood": "Mag-ulat ng baha",
   "Map legend": "Legend ng mapa",
   "Filters": "Mga filter",
-  "Map filters": "Mga filter ng mapa",
   "Numbered circles group nearby reports": "Pinagsasama ng mga numeradong bilog ang magkakalapit na ulat",
   "Verified reports": "Mga beripikadong ulat",
   "Barangays affected": "Mga apektadong barangay",

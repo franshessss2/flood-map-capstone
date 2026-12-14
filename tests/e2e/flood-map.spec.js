@@ -48,7 +48,7 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   const filterPanel = page.locator("#map-filter-panel");
   const filterSummary = filterPanel.locator("summary");
   await expect(filterPanel).not.toHaveAttribute("open", "");
-  await expect(filterSummary).toHaveAttribute("aria-label", "Map filters");
+  await expect(filterSummary).toHaveAccessibleName("Filters");
   await expect(page.locator("#map-locate")).toHaveAccessibleName("My location");
   await expect(page.locator("#map-boundaries")).toHaveAccessibleName("Barangay boundaries");
   await expect(page.locator("#legend-toggle")).toHaveAccessibleName("Map legend");
