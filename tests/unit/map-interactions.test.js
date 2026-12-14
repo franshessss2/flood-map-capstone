@@ -19,6 +19,15 @@ test("map controls share boundary loading and wait for clustered markers before 
   assert.match(map, /button\(label, \(\) => focusReportFromList\(row\)\)/);
 });
 
+test("selecting a report does not refresh away its popup after the programmatic map move", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /skipViewportRefresh = true;/);
+  assert.match(map, /mainMap\.once\("moveend", allowViewportRefresh\)/);
+  assert.match(map, /fallback = setTimeout\(allowViewportRefresh, 500\)/);
+  assert.match(map, /if \(!live \|\| \$\("#v-map"\)\.hidden \|\| skipViewportRefresh\) return;/);
+});
+
 test("panning refreshes viewport reports without replacing visible map content or reloading prone zones", async () => {
   const map = await readFile(new URL("js/map.js", root), "utf8");
 

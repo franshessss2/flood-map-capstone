@@ -41,6 +41,35 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
+  const report = {
+    id: "00000000-0000-4000-8000-000000000002",
+    barangay: "San Manuel",
+    lat: 9.77807129,
+    lng: 118.76037558,
+    depth: "waist",
+    note: "Water is near the road.",
+    photo_path: null,
+    status: "verified",
+    created_at: new Date().toISOString(),
+    reviewed_at: new Date().toISOString()
+  };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "content-range": "0-0/1" },
+    body: JSON.stringify([report])
+  }));
+
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-list button")).toHaveCount(1);
+  await page.locator("#map-reports summary").click();
+  await page.locator("#map-list button").click();
+  await expect(page.locator("#map .leaflet-popup")).toBeVisible();
+  await page.waitForTimeout(350);
+  await expect(page.locator("#map .leaflet-popup")).toContainText("Brgy. San Manuel");
+});
+
 test("panning keeps the visible map summary stable while only viewport reports refresh", async ({ page }) => {
   let reportRequests = 0;
   let proneRequests = 0;

@@ -32,6 +32,7 @@ let barangayBoundaryLayer;
 let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
+let skipViewportRefresh = false;
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
@@ -275,6 +276,16 @@ function focusReportFromList(row) {
     marker?.getElement()?.focus();
   };
   const needsClusterZoom = mainMap.getZoom() < CFG.CLUSTER_UNTIL_ZOOM;
+  // This movement selects an already-rendered report. A viewport refresh would clear and
+  // recreate that marker just after its popup opens, so skip this one programmatic move.
+  skipViewportRefresh = true;
+  let fallback;
+  const allowViewportRefresh = () => {
+    skipViewportRefresh = false;
+    clearTimeout(fallback);
+  };
+  mainMap.once("moveend", allowViewportRefresh);
+  fallback = setTimeout(allowViewportRefresh, 500);
   if (needsClusterZoom) mainMap.once("zoomend", openSelectedReport);
   mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
   if (!needsClusterZoom) openSelectedReport();
@@ -386,7 +397,7 @@ export async function drawMap({ preserveContent = false } = {}) {
 mainMap.on("zoomend", renderMarkers);
 let viewportTimer;
 mainMap.on("moveend", () => {
-  if (!live || $("#v-map").hidden) return;
+  if (!live || $("#v-map").hidden || skipViewportRefresh) return;
   clearTimeout(viewportTimer);
   viewportTimer = setTimeout(() => {
     if (!$("#v-map").hidden) void drawMap({ preserveContent: hasDrawn });
