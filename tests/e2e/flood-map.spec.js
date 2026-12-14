@@ -41,6 +41,40 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#map");
+
+  const filterPanel = page.locator("#map-filter-panel");
+  const filterSummary = filterPanel.locator("summary");
+  await expect(filterPanel).not.toHaveAttribute("open", "");
+  await expect(filterSummary).toHaveAttribute("aria-label", "Map filters");
+  await expect(page.locator("#map-locate")).toHaveAccessibleName("My location");
+  await expect(page.locator("#map-boundaries")).toHaveAccessibleName("Barangay boundaries");
+  await expect(page.locator("#legend-toggle")).toHaveAccessibleName("Map legend");
+  await expect(page.getByRole("link", { name: "Report a flood" })).toBeVisible();
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  await expect(page.locator("#map-filter-count")).toBeVisible();
+  expect(await page.locator(".map-tools button span").evaluateAll(spans =>
+    spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
+  await expect(page.locator(".map-action span")).toBeHidden();
+
+  const locationBox = await page.locator("#map-locate").boundingBox();
+  expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.height).toBeGreaterThanOrEqual(44);
+
+  await filterSummary.click();
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+  await page.locator("#per").selectOption("week");
+  await page.locator("#dep").selectOption("waist");
+  await expect(page.locator("#map-filter-count")).toHaveText("2");
+  await page.locator("#per").selectOption("all");
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  await page.locator("#dep").selectOption("");
+  await expect(page.locator("#map-filter-count")).toBeHidden();
+});
+
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
   const report = {
     id: "00000000-0000-4000-8000-000000000002",

@@ -94,7 +94,24 @@ prone.append(proneDot, "Flood-prone zone: " + CFG.PRONE_MIN + " or more verified
 const legendScope = node("small", "Depth markers show reported water depth, not PAGASA warning levels.", "legend-scope");
 $("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone, legendScope);
 
+const mapFilterPanel = $("#map-filter-panel");
+const compactMapFilters = matchMedia("(max-width: 480px)");
+function updateMapFilterCount() {
+  const count = [$("#per").value !== "all", Boolean($("#brg").value), Boolean($("#dep").value)]
+    .filter(Boolean).length;
+  const badge = $("#map-filter-count");
+  badge.hidden = count === 0;
+  badge.textContent = count ? String(count) : "";
+  mapFilterPanel.classList.toggle("has-active-filters", count > 0);
+}
+function syncMapFilterPanel() {
+  mapFilterPanel.open = !compactMapFilters.matches;
+}
+compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
+syncMapFilterPanel();
+updateMapFilterCount();
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
+  updateMapFilterCount();
   void drawMap();
   toast("Map filters applied.");
 };
@@ -103,6 +120,7 @@ $("#clear-map-filters").onclick = () => {
   $("#per").value = "all";
   $("#brg").value = "";
   $("#dep").value = "";
+  updateMapFilterCount();
   void drawMap();
   toast("Map filters cleared.");
 };

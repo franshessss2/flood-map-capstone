@@ -18,6 +18,8 @@ test("translation helper covers fixed and changing UI text and keeps English fal
     "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.");
   assert.equal(translate("Map data is available.", "fil"), "Handa na ang datos ng mapa.");
   assert.equal(translate("Loading latest map data…", "fil"), "Nilo-load ang pinakabagong datos ng mapa…");
+  assert.equal(translate("Filters", "fil"), "Mga filter");
+  assert.equal(translate("Map filters", "fil"), "Mga filter ng mapa");
   assert.equal(translate("Depth markers show reported water depth, not PAGASA warning levels.", "fil"),
     "Ang mga marker ng lalim ay nagpapakita ng iniulat na lalim ng tubig, hindi antas ng babala ng PAGASA.");
   assert.equal(translate("Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.", "fil"),
