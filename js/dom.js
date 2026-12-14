@@ -4,6 +4,18 @@ export const $ = selector => document.querySelector(selector);
 export const $$ = selector => Array.from(document.querySelectorAll(selector));
 export const dd = key => Object.hasOwn(D, key) ? D[key] : D.ankle;
 
+// Android 8 is still supported by the native wrapper, and its unupdated WebView can
+// provide fetch and AbortController without the newer AbortSignal.timeout() helper.
+// Returning undefined leaves fetch usable if a particularly old provider lacks both.
+export function timeoutSignal(milliseconds) {
+  const nativeTimeout = globalThis.AbortSignal?.timeout;
+  if (typeof nativeTimeout === "function") return nativeTimeout.call(globalThis.AbortSignal, milliseconds);
+  if (typeof globalThis.AbortController !== "function") return undefined;
+  const controller = new globalThis.AbortController();
+  setTimeout(() => controller.abort(), milliseconds);
+  return controller.signal;
+}
+
 export function node(tag, text, className) {
   const item = document.createElement(tag);
   if (text != null) item.textContent = text;

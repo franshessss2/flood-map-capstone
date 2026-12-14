@@ -1,6 +1,6 @@
 import { API } from "./api.js";
 import { CFG, D } from "./config.js";
-import { $, node } from "./dom.js";
+import { $, node, timeoutSignal } from "./dom.js";
 import { barangayNames } from "./map.js";
 
 function bars(selector, values) {
@@ -116,7 +116,7 @@ export async function rain(force = false) {
     });
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
+        const response = await fetch(url, { signal: timeoutSignal(4500) });
         if (!response.ok) throw new Error("Weather request failed.");
         const { hourly } = await response.json();
         const current = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 13) + ":00";

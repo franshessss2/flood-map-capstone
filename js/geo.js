@@ -1,3 +1,5 @@
+import { timeoutSignal } from "./dom.js";
+
 // Philippine Statistics Authority PSGC, City of Puerto Princesa (1731500000).
 export const BARANGAYS = Object.freeze([
   "Babuyan", "Bacungan", "Bagong Bayan", "Bagong Pag-Asa", "Bagong Sikat", "Bagong Silang",
@@ -47,7 +49,7 @@ function indexBarangays(geojson) {
 }
 
 export function loadBarangays() {
-  boundaryRequest ??= fetch(boundaryUrl, { signal: AbortSignal.timeout(8000) })
+  boundaryRequest ??= fetch(boundaryUrl, { signal: timeoutSignal(8000) })
     .then(response => {
       if (!response.ok) throw new Error("Barangay boundaries unavailable.");
       return response.json();
