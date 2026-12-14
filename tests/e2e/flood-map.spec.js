@@ -140,7 +140,9 @@ test("selecting a listed report keeps its popup open while the map recenters", a
 
   await page.goto("/index.html#map");
   await expect(page.locator("#map-list button")).toHaveCount(1);
-  await page.locator("#map-reports summary").click();
+  // This check is about preserving a selected popup after a programmatic recenter;
+  // open the desktop disclosure directly so it stays independent of phone drawer UI.
+  await page.locator("#map-reports").evaluate(details => { details.open = true; });
   await page.locator("#map-list button").click();
   await expect(page.locator("#map .leaflet-popup")).toBeVisible();
   await page.waitForTimeout(350);

@@ -237,8 +237,10 @@ function finishMapDrawerDrag(event) {
   if (!drawerDrag || (event && event.pointerId !== drawerDrag.pointerId)) return;
   const current = Number.parseFloat(mapSheet.style.getPropertyValue("--map-drawer-translate"));
   const translate = Number.isFinite(current) ? current : drawerDrag.base;
-  const open = translate < drawerDrag.max / 2;
   const moved = drawerDrag.moved;
+  // From the edge tab, a deliberate leftward pull should open instead of forcing
+  // someone to drag halfway across the drawer before it will snap into view.
+  const open = moved ? translate < drawerDrag.base : translate < drawerDrag.max / 2;
   drawerDrag = null;
   if (moved) mapSheet.dataset.dragged = "true";
   setMapDrawerOpen(open);
