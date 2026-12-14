@@ -57,10 +57,12 @@ function route(focus = false) {
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
-  if (current !== "map") {
-    document.body.classList.remove("map-sheet-active");
-    setMapDrawerOpen(false);
-  }
+  // Phone reports stay in the edge drawer for the whole Map route. Tying this
+  // state to scroll intersection makes the panel fall back into the page below
+  // the map, which puts it back at the bottom instead of at the side.
+  document.body.classList.toggle("map-sheet-active", current === "map" && compactMapDrawer.matches);
+  if (current !== "map") setMapDrawerOpen(false);
+  else if (compactMapDrawer.matches) setMapDrawerOpen(false);
   for (const link of $$("nav a, footer a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -172,6 +174,7 @@ function setMapDrawerOpen(open, restoreFocus = false) {
 }
 
 function syncMapDrawer() {
+  document.body.classList.toggle("map-sheet-active", compactMapDrawer.matches && !$("#v-map").hidden);
   if (!compactMapDrawer.matches) {
     mapSheetContent.hidden = false;
     mapDrawerBackdrop.hidden = true;
@@ -184,16 +187,6 @@ function syncMapDrawer() {
   setMapDrawerOpen(false);
 }
 
-const mapSheetObserver = new IntersectionObserver(([entry]) => {
-  const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
-  document.body.classList.toggle("map-sheet-active", active);
-  if (!active) {
-    mapSheetContent.hidden = false;
-    mapReports.open = false;
-  }
-  setMapDrawerOpen(false);
-}, { threshold: [0, .5] });
-mapSheetObserver.observe($(".map-shell"));
 compactMapDrawer.addEventListener?.("change", syncMapDrawer);
 syncMapDrawer();
 

@@ -94,6 +94,10 @@ test("phone reports use a side drawer that closes outside the map list", async (
   await expect(handle).toHaveAccessibleName("Open reports in this view");
   await expect(handle).toBeVisible();
   await expect(content).toBeHidden();
+  // Scrolling past most of the map must not restore the old bottom report panel.
+  await page.locator("#lg").scrollIntoViewIfNeeded();
+  await expect(page.locator("body")).toHaveClass(/map-sheet-active/);
+  await expect(content).toBeHidden();
   const handleBox = await handle.boundingBox();
   expect(handleBox.width).toBeGreaterThanOrEqual(44);
   expect(handleBox.height).toBeGreaterThanOrEqual(44);
