@@ -32,6 +32,7 @@ let barangayBoundaryLayer;
 let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
+let skipViewportRefresh = false;
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
@@ -244,19 +245,28 @@ function setMapDataStatus(message, stale = false) {
   status.classList.toggle("is-stale", stale);
 }
 
-function renderMapFreshness() {
-  const sources = [API.freshness("reports"), API.freshness("prone-cells")].filter(Boolean);
+function renderMapFreshness(reportsOnly = false) {
+  const sources = [API.freshness("reports"), ...(reportsOnly ? [] : [API.freshness("prone-cells")])].filter(Boolean);
+  const copy = reportsOnly ? {
+    available: "Reports in this map area are available.",
+    cached: "Reports in this map area served by the shared service cache, updated {date}.",
+    fetched: "Reports in this map area fetched at {date}."
+  } : {
+    available: "Map data is available.",
+    cached: "Map data served by the shared service cache, updated {date}.",
+    fetched: "Map data fetched at {date}."
+  };
   if (!sources.length) {
-    setMapDataStatus("Map data is available.");
+    setMapDataStatus(translate(copy.available, getLocale()));
     return;
   }
   const sharedCached = sources.filter(source => source.sharedCached);
   const timestamp = Math.min(...(sharedCached.length ? sharedCached : sources).map(source => source.updatedAt));
   if (sharedCached.length) {
-    setMapDataStatus(translate("Map data served by the shared service cache, updated {date}.", getLocale(), { date: fmt(timestamp) }));
+    setMapDataStatus(translate(copy.cached, getLocale(), { date: fmt(timestamp) }));
     return;
   }
-  setMapDataStatus("Map data fetched at " + fmt(timestamp) + ".");
+  setMapDataStatus(translate(copy.fetched, getLocale(), { date: fmt(timestamp) }));
 }
 
 function focusReportFromList(row) {
@@ -266,6 +276,16 @@ function focusReportFromList(row) {
     marker?.getElement()?.focus();
   };
   const needsClusterZoom = mainMap.getZoom() < CFG.CLUSTER_UNTIL_ZOOM;
+  // This movement selects an already-rendered report. A viewport refresh would clear and
+  // recreate that marker just after its popup opens, so skip this one programmatic move.
+  skipViewportRefresh = true;
+  let fallback;
+  const allowViewportRefresh = () => {
+    skipViewportRefresh = false;
+    clearTimeout(fallback);
+  };
+  mainMap.once("moveend", allowViewportRefresh);
+  fallback = setTimeout(allowViewportRefresh, 500);
   if (needsClusterZoom) mainMap.once("zoomend", openSelectedReport);
   mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
   if (!needsClusterZoom) openSelectedReport();
@@ -286,30 +306,39 @@ function renderReportList() {
   $("#clear-map-filters").hidden = drawn.length > 0;
 }
 
-export async function drawMap() {
+export async function drawMap({ preserveContent = false } = {}) {
   const request = ++sequence;
-  hasDrawn = false;
-  setMapDataStatus("Loading latest map data…");
   const loading = $("#map-list-loading");
-  loading.hidden = false;
-  $("#map-error").hidden = true;
-  $("#map-list-error").hidden = true;
-  $("#map-list-empty").hidden = true;
-  $("#clear-map-filters").hidden = true;
-  $("#map-kpis").setAttribute("aria-busy", "true");
-  for (const id of ["k1", "k2", "k3"]) {
-    $("#" + id).classList.add("skeleton");
-    $("#" + id).textContent = "Loading";
+  if (preserveContent) {
+    // Panning should update only the reports that belong to the new viewport. Keep the
+    // existing markers, list, and summary visible while that small request completes.
+    setMapDataStatus("Updating reports in this map area…");
+  } else {
+    hasDrawn = false;
+    setMapDataStatus("Loading latest map data…");
+    loading.hidden = false;
+    $("#map-error").hidden = true;
+    $("#map-list-error").hidden = true;
+    $("#map-list-empty").hidden = true;
+    $("#clear-map-filters").hidden = true;
+    for (const id of ["k1", "k2", "k3"]) {
+      $("#" + id).classList.add("skeleton");
+      $("#" + id).textContent = "Loading";
+    }
+    $("#map-list").replaceChildren(...Array.from({ length: 3 }, () => {
+      const item = node("li", "Loading report", "skeleton");
+      return item;
+    }));
   }
-  $("#map-list").replaceChildren(...Array.from({ length: 3 }, () => {
-    const item = node("li", "Loading report", "skeleton");
-    return item;
-  }));
+  $("#map-kpis").setAttribute("aria-busy", "true");
   try {
-    mainMap.invalidateSize();
+    if (!preserveContent) mainMap.invalidateSize();
     const bounds = mainMap.getBounds();
     const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
-    const [history, prone] = await Promise.all([API.listPublic(view), API.proneCells()]);
+    const [history, prone] = await Promise.all([
+      API.listPublic(view),
+      preserveContent ? null : API.proneCells()
+    ]);
     const names = await barangayNames(history.map(row => row.barangay));
     if (request !== sequence) return;
     const depth = $("#dep").value;
@@ -318,17 +347,19 @@ export async function drawMap() {
     drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
     options($("#brg"), names.map(name => [name, name]), "All barangays");
 
-    zones.clearLayers();
-    const zoneColor = getComputedStyle(document.documentElement).getPropertyValue("--danger").trim();
-    const proneCells = prone ?? floodProneCells(history);
-    proneCells.forEach(cell => {
-      const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
-      L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
-        .bindTooltip(info).addTo(zones);
-    });
+    if (!preserveContent) {
+      zones.clearLayers();
+      const zoneColor = getComputedStyle(document.documentElement).getPropertyValue("--danger").trim();
+      const proneCells = prone ?? floodProneCells(history);
+      proneCells.forEach(cell => {
+        const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
+        L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
+          .bindTooltip(info).addTo(zones);
+      });
+    }
     renderMarkers();
     renderReportList();
-    renderMapFreshness();
+    renderMapFreshness(preserveContent);
     hasDrawn = true;
     const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
     const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
@@ -339,6 +370,10 @@ export async function drawMap() {
     for (const id of ["k1", "k2", "k3"]) $("#" + id).classList.remove("skeleton");
   } catch (error) {
     if (request !== sequence) return;
+    if (preserveContent && hasDrawn) {
+      setMapDataStatus("Reports in this map area could not be updated. Showing the previous map data.", true);
+      return;
+    }
     $("#map-error-message").textContent = error?.message
       ? "Verified reports could not be loaded: " + error.message
       : "Verified reports could not be loaded.";
@@ -353,7 +388,7 @@ export async function drawMap() {
     }
   } finally {
     if (request === sequence) {
-      loading.hidden = true;
+      if (!preserveContent) loading.hidden = true;
       $("#map-kpis").setAttribute("aria-busy", "false");
     }
   }
@@ -362,9 +397,11 @@ export async function drawMap() {
 mainMap.on("zoomend", renderMarkers);
 let viewportTimer;
 mainMap.on("moveend", () => {
-  if (!live || $("#v-map").hidden) return;
+  if (!live || $("#v-map").hidden || skipViewportRefresh) return;
   clearTimeout(viewportTimer);
-  viewportTimer = setTimeout(() => { if (!$("#v-map").hidden) void drawMap(); }, 180);
+  viewportTimer = setTimeout(() => {
+    if (!$("#v-map").hidden) void drawMap({ preserveContent: hasDrawn });
+  }, 180);
 });
 document.addEventListener("ppfm:localechange", () => {
   if (!hasDrawn) return;
