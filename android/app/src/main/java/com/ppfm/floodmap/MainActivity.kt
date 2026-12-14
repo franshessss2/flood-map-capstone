@@ -259,8 +259,15 @@ class MainActivity : Activity() {
             candidate.userInfo == null
     }
 
+    private fun isSafeExternalUri(uri: Uri): Boolean {
+        if (uri.scheme !in setOf("https", "mailto", "tel")) return false
+        // Credentials have no legitimate use in a public contact link. Reject them
+        // rather than opening a deceptive URL such as trusted.example@other.example.
+        return uri.scheme != "https" || (uri.userInfo == null && uri.host != null)
+    }
+
     private fun openExternal(uri: Uri) {
-        if (uri.scheme !in setOf("https", "mailto", "tel")) return
+        if (!isSafeExternalUri(uri)) return
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
     }
 
