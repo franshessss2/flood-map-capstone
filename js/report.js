@@ -44,7 +44,6 @@ function clearBarangayError() {
 function canonicalBarangay(value) {
   const normalized = value.trim().toLocaleLowerCase("en-PH");
   const choices = Array.from($("#bl").options);
-  if (!choices.length) return normalized.length >= 2 ? value.trim() : null;
   return choices.find(option => option.value.toLocaleLowerCase("en-PH") === normalized)?.value ?? null;
 }
 

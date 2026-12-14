@@ -41,6 +41,40 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#map");
+
+  const filterPanel = page.locator("#map-filter-panel");
+  const filterSummary = filterPanel.locator("summary");
+  await expect(filterPanel).not.toHaveAttribute("open", "");
+  await expect(filterSummary).toHaveAccessibleName("Filters");
+  await expect(page.locator("#map-locate")).toHaveAccessibleName("My location");
+  await expect(page.locator("#map-boundaries")).toHaveAccessibleName("Barangay boundaries");
+  await expect(page.locator("#legend-toggle")).toHaveAccessibleName("Map legend");
+  await expect(page.getByRole("link", { name: "Report a flood" })).toBeVisible();
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  await expect(page.locator("#map-filter-count")).toBeVisible();
+  expect(await page.locator(".map-tools button span").evaluateAll(spans =>
+    spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
+  await expect(page.locator(".map-action span")).toBeHidden();
+
+  const locationBox = await page.locator("#map-locate").boundingBox();
+  expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.height).toBeGreaterThanOrEqual(44);
+
+  await filterSummary.click();
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+  await page.locator("#per").selectOption("week");
+  await page.locator("#dep").selectOption("waist");
+  await expect(page.locator("#map-filter-count")).toHaveText("2");
+  await page.locator("#per").selectOption("all");
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  await page.locator("#dep").selectOption("");
+  await expect(page.locator("#map-filter-count")).toBeHidden();
+});
+
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
   const report = {
     id: "00000000-0000-4000-8000-000000000002",
@@ -165,6 +199,25 @@ test("map tools retain local boundary matching without storing a report on the d
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);
+});
+
+test("barangay validation stays constrained while the boundary file is still loading", async ({ page }) => {
+  await page.route("**/data/puerto-princesa-barangays.geojson", async route => {
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+
+  await page.goto("/#report");
+  await page.waitForTimeout(100);
+  await expect(page.locator("#bl option")).toHaveCount(66);
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.778071");
+  await page.locator("#lng").fill("118.760375");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await expect(page.locator("#report-step-2")).toBeVisible();
+  await page.locator("#fb").fill("Invented Barangay");
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#barangay-error")).toBeVisible();
 });
 
 test("report photos are checked before an oversized source image can become a preview", async ({ page }) => {
