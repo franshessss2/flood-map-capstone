@@ -2,7 +2,7 @@ import { BRGY, CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, fmt, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
-import { loadBarangays } from "./geo.js";
+import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
 
 export const L = globalThis.L;
@@ -157,9 +157,12 @@ export async function barangayNames(extra = []) {
   return Array.from(names.values()).sort((a, b) => a.localeCompare(b, "en-PH"));
 }
 
-export async function initNames() {
-  const names = await barangayNames();
-  options($("#bl"), names.map(name => [name, name]));
+export function initNames() {
+  // Keep the controlled barangay list available before the boundary request finishes.
+  // Without this baseline, a slow or offline boundary fetch briefly accepted arbitrary
+  // barangay text even though the resident form is meant to use city names only.
+  options($("#bl"), BARANGAYS.map(name => [name, name]));
+  void barangayNames().then(names => options($("#bl"), names.map(name => [name, name])));
 }
 
 function addReportMarker(row) {

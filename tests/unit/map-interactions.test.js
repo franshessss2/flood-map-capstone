@@ -19,6 +19,17 @@ test("map controls share boundary loading and wait for clustered markers before 
   assert.match(map, /button\(label, \(\) => focusReportFromList\(row\)\)/);
 });
 
+test("the report form starts with the complete controlled barangay list before boundaries load", async () => {
+  const [map, report] = await Promise.all([
+    readFile(new URL("js/map.js", root), "utf8"),
+    readFile(new URL("js/report.js", root), "utf8")
+  ]);
+
+  assert.match(map, /import \{ BARANGAYS, loadBarangays \} from "\.\/geo\.js"/);
+  assert.match(map, /options\(\$\("#bl"\), BARANGAYS\.map\(name => \[name, name\]\)\)/);
+  assert.doesNotMatch(report, /if \(!choices\.length\) return normalized\.length >= 2 \? value\.trim\(\) : null;/);
+});
+
 test("selecting a report does not refresh away its popup after the programmatic map move", async () => {
   const map = await readFile(new URL("js/map.js", root), "utf8");
 

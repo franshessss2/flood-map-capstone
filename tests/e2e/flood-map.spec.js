@@ -167,6 +167,25 @@ test("map tools retain local boundary matching without storing a report on the d
   expect(local).toEqual([]);
 });
 
+test("barangay validation stays constrained while the boundary file is still loading", async ({ page }) => {
+  await page.route("**/data/puerto-princesa-barangays.geojson", async route => {
+    await new Promise(resolve => setTimeout(resolve, 1_000));
+    await route.continue();
+  });
+
+  await page.goto("/#report");
+  await page.waitForTimeout(100);
+  await expect(page.locator("#bl option")).toHaveCount(66);
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.778071");
+  await page.locator("#lng").fill("118.760375");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await expect(page.locator("#report-step-2")).toBeVisible();
+  await page.locator("#fb").fill("Invented Barangay");
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#barangay-error")).toBeVisible();
+});
+
 test("report photos are checked before an oversized source image can become a preview", async ({ page }) => {
   await page.goto("/#report");
   await page.locator("#fp").setInputFiles({
