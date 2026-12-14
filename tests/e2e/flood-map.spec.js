@@ -207,7 +207,7 @@ test("map tools retain local boundary matching without storing a report on the d
   expect(local).toEqual([]);
 });
 
-test("phone depth choices keep their labels and graphics inside large tap targets", async ({ page }) => {
+test("phone depth choices keep connected body references inside large tap targets", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
   await page.goto("/#report");
   await page.getByRole("button", { name: "Use my location" }).click();
@@ -216,6 +216,9 @@ test("phone depth choices keep their labels and graphics inside large tap target
 
   const choices = page.locator(".depth-choice");
   await expect(choices).toHaveCount(4);
+  await expect(choices.locator(".depth-person")).toHaveAttribute(
+    "d", "M24 5a4 4 0 1 0 0 .01M24 9v20m-8-9 8-6 8 6m-8 9-6 8m6-8 6 8"
+  );
   const layout = await choices.evaluateAll(items => items.map(item => {
     const card = item.getBoundingClientRect();
     const label = item.querySelector("span").getBoundingClientRect();
