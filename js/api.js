@@ -1,5 +1,5 @@
 import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
-import { loadScript } from "./dom.js";
+import { loadScript, timeoutSignal } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
 const publicFields = "id,barangay,lat,lng,depth,note,photo_path,status,created_at,reviewed_at";
@@ -101,7 +101,7 @@ async function request(path, init = {}) {
       // Public records still come from the shared service on every request. Never
       // retain report, advisory, or aggregate responses as browser-local data.
       cache: "no-store",
-      signal: AbortSignal.timeout(18000)
+      signal: timeoutSignal(18000)
     });
   } catch {
     throw new RequestError("The shared server could not be reached. Check your connection and try again.", 0, "network");
