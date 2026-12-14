@@ -207,6 +207,36 @@ test("map tools retain local boundary matching without storing a report on the d
   expect(local).toEqual([]);
 });
 
+test("phone depth choices keep their labels and graphics inside large tap targets", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+
+  const choices = page.locator(".depth-choice");
+  await expect(choices).toHaveCount(4);
+  const layout = await choices.evaluateAll(items => items.map(item => {
+    const card = item.getBoundingClientRect();
+    const label = item.querySelector("span").getBoundingClientRect();
+    const graphic = item.querySelector("svg").getBoundingClientRect();
+    const radio = item.querySelector("input").getBoundingClientRect();
+    return {
+      overflows: item.scrollWidth > item.clientWidth || label.right > card.right + 1,
+      height: card.height,
+      graphicWidth: graphic.width,
+      radioWidth: radio.width
+    };
+  }));
+  expect(layout.every(choice => !choice.overflows)).toBe(true);
+  expect(layout.every(choice => choice.height >= 60)).toBe(true);
+  expect(layout.every(choice => choice.graphicWidth >= 32 && choice.graphicWidth <= 36)).toBe(true);
+  expect(layout.every(choice => choice.radioWidth >= 16 && choice.radioWidth <= 20)).toBe(true);
+
+  await choices.nth(3).click();
+  await expect(page.locator("#fd input[value='chest']")).toBeChecked();
+});
+
 test("barangay validation stays constrained while the boundary file is still loading", async ({ page }) => {
   await page.route("**/data/puerto-princesa-barangays.geojson", async route => {
     await new Promise(resolve => setTimeout(resolve, 1_000));
