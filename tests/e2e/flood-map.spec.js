@@ -81,6 +81,43 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-filter-count")).toBeHidden();
 });
 
+test("phone reports use a side drawer that closes outside the map list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#map");
+
+  await expect(page.locator("body")).toHaveClass(/map-sheet-active/);
+  const drawer = page.locator("#map-report-sheet");
+  const handle = page.locator("#map-sheet-handle");
+  const content = page.locator("#map-sheet-content");
+  const backdrop = page.locator("#map-drawer-backdrop");
+  await expect(drawer).toHaveAttribute("data-open", "false");
+  await expect(handle).toHaveAccessibleName("Open reports in this view");
+  await expect(handle).toBeVisible();
+  await expect(content).toBeHidden();
+  const handleBox = await handle.boundingBox();
+  expect(handleBox.width).toBeGreaterThanOrEqual(44);
+  expect(handleBox.height).toBeGreaterThanOrEqual(44);
+
+  await handle.click();
+  await expect(drawer).toHaveAttribute("data-open", "true");
+  await expect(content).toBeVisible();
+  await expect(backdrop).toBeVisible();
+  await expect(page.locator("#map-sheet-close")).toHaveAccessibleName("Close reports");
+  await backdrop.click();
+  await expect(drawer).toHaveAttribute("data-open", "false");
+  await expect(content).toBeHidden();
+  await page.waitForTimeout(250);
+  const closedHandleBox = await handle.boundingBox();
+
+  await page.mouse.move(closedHandleBox.x + closedHandleBox.width / 2, closedHandleBox.y + closedHandleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(closedHandleBox.x - 70, closedHandleBox.y + closedHandleBox.height / 2);
+  await page.mouse.up();
+  await expect(drawer).toHaveAttribute("data-open", "true");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveAttribute("data-open", "false");
+});
+
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
   const report = {
     id: "00000000-0000-4000-8000-000000000002",

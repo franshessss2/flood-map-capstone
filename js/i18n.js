@@ -76,6 +76,8 @@ export const FILIPINO = Object.freeze({
   "Half": "Kalahati",
   "Full": "Buong taas",
   "Reports in this view": "Mga ulat sa tanawing ito",
+  "Open reports in this view": "Buksan ang mga ulat sa tanawing ito",
+  "Close reports": "Isara ang mga ulat",
   "Loading reports": "Nilo-load ang mga ulat",
   "No verified flood reports match these filters.": "Walang beripikadong ulat ng baha na tumutugma sa mga filter na ito.",
   "Clear filters": "I-clear ang mga filter",
