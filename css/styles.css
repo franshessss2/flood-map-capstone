@@ -1308,6 +1308,7 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
     list-style: none;
   }
   .map-filter-panel > summary::-webkit-details-marker { display: none; }
+  .map-filter-panel > summary svg { width: 18px; height: 18px; flex: none; }
   .map-filter-toggle-icon {
     margin-left: auto;
     color: var(--primary);
