@@ -15,9 +15,18 @@ function isAppUrl(url) {
   return parsed?.origin === APP_ORIGIN && parsed.protocol === "https:";
 }
 
-function openExternalIfSafe(rawUrl) {
+function safeExternalUrl(rawUrl) {
   const url = parse(rawUrl);
-  if (url && SAFE_EXTERNAL_PROTOCOLS.has(url.protocol)) void shell.openExternal(url.toString());
+  if (!url || !SAFE_EXTERNAL_PROTOCOLS.has(url.protocol)) return null;
+  // Credentials have no legitimate use in a public contact link. Reject them instead
+  // of handing a deceptive URL such as trusted.example@other.example to the OS browser.
+  if (url.protocol === "https:" && (url.username || url.password)) return null;
+  return url;
+}
+
+function openExternalIfSafe(rawUrl) {
+  const url = safeExternalUrl(rawUrl);
+  if (url) void shell.openExternal(url.toString());
 }
 
 function permissionAllowed(webContents, permission, requestingOrigin) {
