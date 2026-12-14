@@ -14,8 +14,14 @@ initI18n();
 
 let viewportFrame;
 function syncAdaptiveViewport() {
-  // The browser's visible viewport changes when a phone rotates or its browser
-  // chrome opens. Leaflet needs an explicit layout recalculation afterwards.
+  const viewport = window.visualViewport;
+  const height = Math.round(viewport?.height ?? window.innerHeight);
+  const usableHeight = Math.max(1, height);
+  const halfHeight = Math.max(1, Math.min(Math.max(180, Math.round(usableHeight * .48)), usableHeight - 92));
+  const fullHeight = Math.max(1, Math.min(Math.max(250, Math.round(usableHeight * .82)), usableHeight - 52));
+  const root = document.documentElement.style;
+  root.setProperty("--sheet-half-height", halfHeight + "px");
+  root.setProperty("--sheet-full-height", fullHeight + "px");
   refreshMapLayout();
 }
 function scheduleAdaptiveViewport() {
@@ -57,12 +63,7 @@ function route(focus = false) {
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
-  // Phone reports stay in the edge drawer for the whole Map route. Tying this
-  // state to scroll intersection makes the panel fall back into the page below
-  // the map, which puts it back at the bottom instead of at the side.
-  document.body.classList.toggle("map-sheet-active", current === "map" && compactMapDrawer.matches);
-  if (current !== "map") setMapDrawerOpen(false);
-  else if (compactMapDrawer.matches) setMapDrawerOpen(false);
+  if (current !== "map") document.body.classList.remove("map-sheet-active");
   for (const link of $$("nav a, footer a")) {
     if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -138,108 +139,59 @@ document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);
 });
 document.documentElement.classList.toggle("motion-paused", document.hidden);
-const mapSheet = $("#map-report-sheet");
-const mapSheetContent = $("#map-sheet-content");
-const mapSheetHandle = $("#map-sheet-handle");
-const mapSheetClose = $("#map-sheet-close");
-const mapDrawerBackdrop = $("#map-drawer-backdrop");
-const mapReports = $("#map-reports");
-const compactMapDrawer = matchMedia("(max-width: 760px)");
-
-function mapDrawerMode() {
-  return compactMapDrawer.matches && document.body.classList.contains("map-sheet-active") && !$("#v-map").hidden;
-}
-
-function setMapDrawerOpen(open, restoreFocus = false) {
-  const drawerMode = mapDrawerMode();
-  const isOpen = Boolean(open && drawerMode);
-  mapSheet.dataset.open = String(isOpen);
-  mapSheet.style.removeProperty("--map-drawer-translate");
-  delete mapSheet.dataset.dragging;
-  mapSheetHandle.setAttribute("aria-expanded", String(isOpen));
-  mapSheetHandle.setAttribute("aria-label", isOpen ? "Close reports" : "Open reports in this view");
-  mapDrawerBackdrop.hidden = !isOpen;
-
-  // Keep the off-canvas report rows out of the tab order and accessibility tree.
-  // Away from the live map, retain the normal in-page details list as a fallback.
-  mapSheetContent.hidden = compactMapDrawer.matches && document.body.classList.contains("map-sheet-active") && !isOpen;
-  if (drawerMode) mapReports.open = true;
-  else if (!document.body.classList.contains("map-sheet-active")) mapReports.open = false;
-
-  if (isOpen) {
-    requestAnimationFrame(() => mapSheetClose.focus());
-  } else if (restoreFocus) {
-    mapSheetHandle.focus();
+const mapSheetObserver = new IntersectionObserver(([entry]) => {
+  const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
+  document.body.classList.toggle("map-sheet-active", active);
+}, { threshold: [0, .5] });
+mapSheetObserver.observe($(".map-shell"));
+function setMapSheetSnap(snap) {
+  const sheet = $("#map-report-sheet");
+  const details = $("#map-reports");
+  sheet.dataset.snap = snap;
+  details.open = snap !== "peek";
+  for (const key of ["peek", "half", "full"]) {
+    $("#sheet-" + key).setAttribute("aria-pressed", String(key === snap));
   }
 }
-
-function syncMapDrawer() {
-  document.body.classList.toggle("map-sheet-active", compactMapDrawer.matches && !$("#v-map").hidden);
-  if (!compactMapDrawer.matches) {
-    mapSheetContent.hidden = false;
-    mapDrawerBackdrop.hidden = true;
-    mapSheet.dataset.open = "false";
-    mapSheetHandle.setAttribute("aria-expanded", "false");
-    mapSheetHandle.setAttribute("aria-label", "Open reports in this view");
-    mapReports.open = false;
-    return;
-  }
-  setMapDrawerOpen(false);
+for (const snap of ["peek", "half", "full"]) {
+  $("#sheet-" + snap).onclick = () => setMapSheetSnap(snap);
 }
-
-compactMapDrawer.addEventListener?.("change", syncMapDrawer);
-syncMapDrawer();
-
-mapSheetHandle.addEventListener("click", () => {
-  if (mapSheet.dataset.dragged === "true") {
-    delete mapSheet.dataset.dragged;
-    return;
-  }
-  setMapDrawerOpen(true);
+$("#map-reports").addEventListener("toggle", () => {
+  const sheet = $("#map-report-sheet");
+  setMapSheetSnap($("#map-reports").open ? (sheet.dataset.snap === "peek" ? "half" : sheet.dataset.snap) : "peek");
 });
-mapSheetClose.addEventListener("click", () => setMapDrawerOpen(false, true));
-mapDrawerBackdrop.addEventListener("click", () => setMapDrawerOpen(false, true));
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && mapSheet.dataset.open === "true") {
-    event.preventDefault();
-    setMapDrawerOpen(false, true);
-  }
-});
-
-let drawerDrag;
-mapSheetHandle.addEventListener("pointerdown", event => {
-  if (!mapDrawerMode()) return;
-  const tabWidth = mapSheetHandle.getBoundingClientRect().width;
-  drawerDrag = {
-    pointerId: event.pointerId,
-    startX: event.clientX,
-    base: mapSheet.dataset.open === "true" ? 0 : Math.max(0, mapSheet.offsetWidth - tabWidth),
-    max: Math.max(0, mapSheet.offsetWidth - tabWidth),
-    moved: false
+const sheetHandle = $(".sheet-handle");
+if (sheetHandle) {
+  let dragStartY = null;
+  let dragged = false;
+  const order = ["peek", "half", "full"];
+  sheetHandle.addEventListener("pointerdown", event => {
+    dragStartY = event.clientY;
+    dragged = false;
+    sheetHandle.setPointerCapture?.(event.pointerId);
+  });
+  sheetHandle.addEventListener("pointermove", event => {
+    if (dragStartY == null) return;
+    const delta = event.clientY - dragStartY;
+    if (Math.abs(delta) < 28) return;
+    dragged = true;
+    const current = $("#map-report-sheet").dataset.snap || "peek";
+    const index = order.indexOf(current);
+    if (delta < 0 && index < order.length - 1) setMapSheetSnap(order[index + 1]);
+    else if (delta > 0 && index > 0) setMapSheetSnap(order[index - 1]);
+    dragStartY = event.clientY;
+  });
+  const endDrag = () => {
+    if (dragStartY != null && !dragged) {
+      const current = $("#map-report-sheet").dataset.snap || "peek";
+      setMapSheetSnap(current === "peek" ? "half" : current === "half" ? "full" : "peek");
+    }
+    dragStartY = null;
+    dragged = false;
   };
-  mapSheet.dataset.dragging = "true";
-  mapSheetHandle.setPointerCapture?.(event.pointerId);
-});
-mapSheetHandle.addEventListener("pointermove", event => {
-  if (!drawerDrag || event.pointerId !== drawerDrag.pointerId) return;
-  const next = Math.max(0, Math.min(drawerDrag.max, drawerDrag.base + event.clientX - drawerDrag.startX));
-  drawerDrag.moved ||= Math.abs(event.clientX - drawerDrag.startX) > 8;
-  mapSheet.style.setProperty("--map-drawer-translate", next + "px");
-});
-function finishMapDrawerDrag(event) {
-  if (!drawerDrag || (event && event.pointerId !== drawerDrag.pointerId)) return;
-  const current = Number.parseFloat(mapSheet.style.getPropertyValue("--map-drawer-translate"));
-  const translate = Number.isFinite(current) ? current : drawerDrag.base;
-  const moved = drawerDrag.moved;
-  // From the edge tab, a deliberate leftward pull should open instead of forcing
-  // someone to drag halfway across the drawer before it will snap into view.
-  const open = moved ? translate < drawerDrag.base : translate < drawerDrag.max / 2;
-  drawerDrag = null;
-  if (moved) mapSheet.dataset.dragged = "true";
-  setMapDrawerOpen(open);
+  sheetHandle.addEventListener("pointerup", endDrag);
+  sheetHandle.addEventListener("pointercancel", () => { dragStartY = null; dragged = false; });
 }
-mapSheetHandle.addEventListener("pointerup", finishMapDrawerDrag);
-mapSheetHandle.addEventListener("pointercancel", finishMapDrawerDrag);
 void clearRetiredClientData().catch(() => {});
 initIdentity();
 initHome();
