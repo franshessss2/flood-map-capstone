@@ -103,7 +103,7 @@ test("phone reports use a side drawer that closes outside the map list", async (
   await expect(content).toBeVisible();
   await expect(backdrop).toBeVisible();
   await expect(page.locator("#map-sheet-close")).toHaveAccessibleName("Close reports");
-  await backdrop.click();
+  await backdrop.click({ position: { x: 8, y: 120 } });
   await expect(drawer).toHaveAttribute("data-open", "false");
   await expect(content).toBeHidden();
   await page.waitForTimeout(250);
