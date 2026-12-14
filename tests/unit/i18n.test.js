@@ -25,6 +25,8 @@ test("translation helper covers fixed and changing UI text and keeps English fal
     "Huwag pumasok o lumusong sa tubig-baha para sukatin ito. Piliin ang pinakamalapit na lalim na ligtas mong nakikita; gabay lamang ang mga ilustradong antas batay sa katawan ng nasa hustong gulang.");
   assert.equal(translate("Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.", "fil"),
     "Kumuha lamang ng larawan mula sa ligtas na lugar. JPEG, PNG, o WebP na hanggang 12 MB at 16 megapixel. Pinapaliit ito ng browser sa JPEG na mas mababa sa 500 KB at inaalis ang metadata—iwasang makuhanan ang mga mukha o plaka.");
+  assert.equal(translate("Share where flooding is happening and how deep the water is. CDRRMO reviewers check every report before choosing whether an approximate location appears on the public map.", "fil"),
+    "Ibahagi kung saan may baha at gaano ito kalalim. Sinusuri ng mga tagasuri ng CDRRMO ang bawat ulat bago piliin kung lalabas ang tinatayang lokasyon sa pampublikong mapa.");
   assert.equal(translate("Help reviewers by placing an accurate pin, choosing the closest depth you can safely observe, and adding a landmark or road condition when it is safe to do so.", "fil"),
     "Tulungan ang mga tagasuri sa pamamagitan ng tumpak na pin, pagpili ng pinakamalapit na lalim na ligtas mong nakikita, at pagdaragdag ng palatandaan o kondisyon ng kalsada kung ligtas itong gawin.");
   assert.equal(translate("Map data fetched at 8 Dec 2026, 6:00 PM.", "fil"),

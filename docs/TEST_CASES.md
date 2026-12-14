@@ -31,7 +31,9 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | HST-02 | Use a fresh Turnstile token from `https://flood-map-capstone.pages.dev` | `submit-report` accepts one valid report and creates one pending row. |
 | HST-03 | Submit an optional photo | Service stores one sanitized private JPEG within byte and dimension limits; metadata is stripped. |
 | HST-04 | Retry an identical request ID | Intake is idempotent; no second report or photo object is created. |
-| HST-05 | Sign in with the existing allowlisted reviewer | Reviewer can see pending reports, review one, and public browser sees it only after verification. |
+| HST-05 | Sign in with the existing allowlisted reviewer | Reviewer can see pending reports and must choose an approximate grid-snapped location or withhold it, plus whether any photo is public, before verification. Only an approximate release has a public map pin; a withheld photo remains unavailable. |
+| HST-05a | Request `reports?select=lat,lng,photo_path` as anonymous and as a non-allowlisted Auth user | Both receive a column-permission error; public map requests select only `public_lat`, `public_lng`, and `public_photo_path` aliases. |
+| HST-05b | Inspect a pre-upgrade verified report after applying the privacy migration | Its location and photo start withheld. An allowlisted reviewer can deliberately update the release settings; exact coordinates are never bulk-copied to public fields. |
 | HST-06 | Sign in with a non-allowlisted Auth user | Review, advisory management, and pending/private media access are denied. |
 | HST-07 | Submit beyond rate limit from the same verified staging IP | Function returns `429` with `Retry-After`; a distinct staging egress is independently counted. |
 | HST-08 | Check Realtime and optional alert webhook | Reviewer receives pending notification; a configured alert fires once without leaking private photo content. |

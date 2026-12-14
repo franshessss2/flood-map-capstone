@@ -25,7 +25,9 @@ Reporting is intentionally unavailable until the protected production intake is 
 2. Accounts must also be in the reviewer allowlist. A valid login alone does not grant moderation access.
 3. If a reviewer forgets a password, choose **Forgot password?**, enter the reviewer email, then use the one-time link sent to the approved PPFM web origin. Choose a new password with at least 12 characters and sign in again. The request message does not reveal whether an email belongs to a reviewer account.
 4. Review pending reports, inspect any authorized private photo, and verify or reject with a clear reason.
-5. Verified reports become publicly readable; pending and rejected reports remain restricted.
+5. Before verification, explicitly choose a roughly 220-metre grid-snapped public location or keep the location off the map. Exact submitted coordinates remain reviewer-only.
+6. Keep every photo private unless its visible content is safe for public release; check for faces, vehicle plates, house numbers, addresses, and other identifying details. Use **Change public release** to review these choices for an existing verified report.
+7. Only the approved approximate location and deliberately released photo can become publicly readable; pending, rejected, and withheld report details remain restricted.
 
 ## Privacy and limitations
 

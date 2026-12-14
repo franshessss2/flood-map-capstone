@@ -28,8 +28,12 @@ $fixture$, true);
 end
 $$;
 
-insert into public.reports (barangay, lat, lng, depth, status, created_at, note)
-select barangay, lat, lng, depth, status,
+insert into public.reports (barangay, lat, lng, public_lat, public_lng, location_visibility, depth, status, created_at, note)
+select barangay, lat, lng,
+  case when status = 'verified' then lat end,
+  case when status = 'verified' then lng end,
+  case when status = 'verified' then 'approximate' else 'withheld' end,
+  depth, status,
   coalesce(created_at, date_trunc('milliseconds', now()) + offset_ms * interval '1 millisecond'),
   'Local aggregation fixture'
 from jsonb_to_recordset(current_setting('ppfm.aggregation_fixture')::jsonb -> 'rows') as fixture (
@@ -91,7 +95,14 @@ begin
   end loop;
 
   if exists (select id from public.reports where status <> 'verified')
-    or has_function_privilege('public.review_reports(uuid[],text,text)', 'EXECUTE')
+    or has_column_privilege('public.reports', 'lat', 'SELECT')
+    or has_column_privilege('public.reports', 'lng', 'SELECT')
+    or has_column_privilege('public.reports', 'photo_path', 'SELECT')
+    or not has_column_privilege('public.reports', 'public_lat', 'SELECT')
+    or not has_column_privilege('public.reports', 'public_lng', 'SELECT')
+    or has_function_privilege('public.review_reports(uuid[],text,text,text,text)', 'EXECUTE')
+    or has_function_privilege('public.set_report_publication(uuid[],text,text)', 'EXECUTE')
+    or has_function_privilege('public.admin_report_page(text,text,timestamp with time zone,timestamp with time zone,integer,integer)', 'EXECUTE')
     or has_function_privilege('public.report_request_status(uuid,text)', 'EXECUTE')
     or has_function_privilege('public.insert_resident_report(uuid,text,text,double precision,double precision,text,text,text)', 'EXECUTE') then
     raise exception 'Anonymous access exceeded public report permissions';
