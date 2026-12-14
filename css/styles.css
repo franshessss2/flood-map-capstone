@@ -1308,8 +1308,7 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
     list-style: none;
   }
   .map-filter-panel > summary::-webkit-details-marker { display: none; }
-  .map-filter-panel > summary::after {
-    content: "+";
+  .map-filter-toggle-icon {
     margin-left: auto;
     color: var(--primary);
     font-size: 20px;
@@ -1317,7 +1316,7 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
     transition: transform var(--dur-fast) var(--ease-out);
   }
   .map-filter-panel[open] > summary { border-radius: var(--radius-md) var(--radius-md) 0 0; }
-  .map-filter-panel[open] > summary::after { transform: rotate(45deg); }
+  .map-filter-panel[open] .map-filter-toggle-icon { transform: rotate(45deg); }
   .map-filter-panel .map-filters {
     margin: 0;
     border-top: 0;

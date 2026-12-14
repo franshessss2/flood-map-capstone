@@ -13,7 +13,7 @@ test("Filipino language selection localizes the interface for the current sessio
   await expect(page).toHaveTitle("Mapa ng Baha sa Puerto Princesa");
   await expect(page.locator("#map-title")).toHaveText("Mga beripikadong ulat ng baha");
   await expect(page.locator("#map")).toHaveAttribute("aria-label", "Mapa ng mga beripikadong ulat ng baha");
-  await expect(page.locator("#map-filter-panel summary")).toHaveText("Mga filter");
+  await expect(page.locator("#map-filter-panel .map-filter-label")).toHaveText("Mga filter");
   await expect(page.locator("#map-locate")).toHaveAttribute("aria-label", "Aking lokasyon");
   await expect(toggle).toHaveText("English");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
