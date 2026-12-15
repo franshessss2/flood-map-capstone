@@ -368,6 +368,19 @@
             <small id="verify-location-help">Approximate locations are snapped to a roughly 220-metre grid. Exact submitted coordinates stay available only to allowlisted reviewers.</small>
             <label class="check-option"><input id="verify-photo" type="checkbox" aria-describedby="verify-photo-help"> Publish the attached photo publicly</label>
             <small id="verify-photo-help">Photos remain private unless this is selected. Check for faces, plates, addresses, and other identifying details first.</small>
+            <label>Resident note
+              <select id="verify-note" required aria-describedby="verify-note-help">
+                <option value="" selected>Choose before verifying</option>
+                <option value="withheld">Withhold note from the public map</option>
+                <option value="original">Publish original note</option>
+                <option value="redacted">Publish a redacted note</option>
+              </select>
+            </label>
+            <small id="verify-note-help">Notes stay private unless you explicitly publish the original text or enter a redacted public version.</small>
+            <div id="verify-note-redaction-row" hidden>
+              <label>Redacted public note<textarea id="verify-note-redaction" rows="3" maxlength="500" disabled aria-describedby="verify-note-redaction-help"></textarea></label>
+              <small id="verify-note-redaction-help">Remove names, phone numbers, house numbers, addresses, faces, plates, and other identifying details.</small>
+            </div>
           </fieldset>
           <div class="bar">
             <button id="verify-confirm" class="p" type="button">Verify with these settings</button>
@@ -437,12 +450,12 @@
         <h3 id="privacy-summary-title">Privacy at a glance</h3>
         <dl>
           <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
-          <dt>Who can see it</dt><dd>CDRRMO reviewers can see exact report details. A reviewer chooses whether a verified report has an approximate map location or public photo.</dd>
+          <dt>Who can see it</dt><dd>CDRRMO reviewers can see exact report details. A reviewer chooses whether a verified report has an approximate map location, public note, or public photo.</dd>
           <dt>How long</dt><dd>Report retention is managed by the shared PPFM service. Reports are not saved as browser drafts.</dd>
         </dl>
       </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
-      <p>CDRRMO reviewers can see pending and rejected reports, including the exact location you choose. When a report is verified, reviewers must choose whether to show a location: any released location is snapped to an approximately 220-metre grid, not shown at the exact submitted point. Reviewers also choose whether an attached photo is public; photos stay private by default.</p>
+      <p>CDRRMO reviewers can see pending and rejected reports, including the exact location you choose. When a report is verified, reviewers must choose whether to show a location, note, or attached photo. Any released location is snapped to an approximately 220-metre grid, not shown at the exact submitted point. Notes and photos stay private by default; a reviewer can publish an original note, publish a redacted note, or withhold it. Public map entries show the reporting date, not the precise submission time.</p>
       <p>The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in a photo can still identify people or places, so reviewers should withhold photos that show faces, plates, addresses, or other identifying details.</p>
       <p>Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
       <p>Reports, reviews, and advisories are stored in the shared PPFM service. This site does not keep report drafts or review decisions on your device.</p>

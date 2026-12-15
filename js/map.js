@@ -1,6 +1,6 @@
 import { BRGY, CFG, D, live } from "./config.js";
 import { API } from "./api.js";
-import { $, button, dd, fmt, node, options, toast } from "./dom.js";
+import { $, button, dd, fmt, fmtDay, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
@@ -172,9 +172,12 @@ function addReportMarker(row) {
   const content = node("div", null, "map-popup");
   const place = node("strong", "Brgy. " + row.barangay);
   place.dataset.noTranslate = "";
-  const note = node("p", row.note);
-  note.dataset.noTranslate = "";
-  content.append(place, node("span", dd(row.depth)[0]), node("small", fmt(row.created_at)), note);
+  content.append(place, node("span", dd(row.depth)[0]), node("small", fmtDay(row.created_at)));
+  if (row.note) {
+    const note = node("p", row.note);
+    note.dataset.noTranslate = "";
+    content.append(note);
+  }
   const photo = node("img");
   photo.alt = "Resident-submitted flood photo";
   photo.hidden = true;
@@ -300,7 +303,7 @@ function renderReportList() {
   $("#map-list-heading").textContent = translate("Reports in this view (" + drawn.length + ")", locale);
   $("#map-list").replaceChildren(...shown.map(row => {
     const item = node("li");
-    const label = row.barangay + " · " + depthLabel(row.depth, locale) + " · " + fmt(row.created_at);
+    const label = row.barangay + " · " + depthLabel(row.depth, locale) + " · " + fmtDay(row.created_at);
     item.append(button(label, () => focusReportFromList(row)));
     return item;
   }));

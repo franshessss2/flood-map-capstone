@@ -2,10 +2,10 @@ import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { loadScript, timeoutSignal } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
-// The aliases retain the map's lat/lng/photo_path shape while PostgREST reads only
-// reviewer-released fields. Raw submission coordinates and private photo paths are never
-// selected by a public browser request.
-const publicFields = "id,barangay,lat:public_lat,lng:public_lng,depth,note,photo_path:public_photo_path,status,created_at,reviewed_at";
+// The aliases retain the map's lat/lng/note/photo_path/created_at shape while PostgREST
+// reads only reviewer-released fields. Raw coordinates, notes, precise timestamps, and
+// private photo paths are never selected by a public browser request.
+const publicFields = "id,barangay,lat:public_lat,lng:public_lng,depth,note:public_note,photo_path:public_photo_path,status,created_at:public_reported_at";
 const advisoryFields = "id,title,body,severity,expires_at,created_at,updated_at";
 const pageSize = 250;
 let sdkPromise;
@@ -149,7 +149,7 @@ export const API = {
       status: "eq.verified",
       public_lat: "not.is.null",
       public_lng: "not.is.null",
-      order: "created_at.desc,id.desc"
+      order: "public_reported_at.desc,id.desc"
     };
     if (bounds) {
       params.and = `(public_lat.gte.${bounds.south},public_lat.lte.${bounds.north},public_lng.gte.${bounds.west},public_lng.lte.${bounds.east})`;
@@ -266,7 +266,9 @@ export const API = {
       new_status: status,
       reason,
       new_location_visibility: publication?.location ?? null,
-      new_photo_visibility: publication?.photo ?? null
+      new_photo_visibility: publication?.photo ?? null,
+      new_note_visibility: publication?.note ?? null,
+      new_public_note: publication?.publicNote ?? null
     })).data;
   },
 
@@ -276,7 +278,9 @@ export const API = {
     return result(await sdk.rpc("set_report_publication", {
       report_ids: ids,
       new_location_visibility: publication.location,
-      new_photo_visibility: publication.photo
+      new_photo_visibility: publication.photo,
+      new_note_visibility: publication.note,
+      new_public_note: publication.publicNote ?? null
     })).data;
   },
 

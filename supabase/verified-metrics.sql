@@ -3,7 +3,7 @@
 begin;
 
 create or replace function public.report_metrics() returns jsonb
-language sql stable security invoker set search_path = ''
+language sql stable security definer set search_path = ''
 as $$
   with verified as (
     select created_at, reviewed_at

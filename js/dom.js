@@ -66,9 +66,18 @@ export function dismissToast() {
 const manila = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short"
 });
+const manilaDay = new Intl.DateTimeFormat("en-PH", {
+  timeZone: "Asia/Manila", dateStyle: "medium"
+});
 export function fmt(value) {
   const date = new Date(value);
   return value && Number.isFinite(+date) ? manila.format(date) : "—";
+}
+
+// Public report records carry a reviewer-released reporting day, not the raw submission time.
+export function fmtDay(value) {
+  const date = new Date(value);
+  return value && Number.isFinite(+date) ? manilaDay.format(date) : "—";
 }
 
 export function loadScript(url, ready) {

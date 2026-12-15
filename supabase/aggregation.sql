@@ -1,8 +1,10 @@
--- Apply after schema.sql. Both functions run under the caller's report RLS policy.
+-- Apply after schema.sql. The verified-count aggregate runs under a narrowly shaped
+-- security-definer boundary so withheld reports contribute without making individual rows public.
+-- Flood-prone cells still run under caller RLS and use only released approximate locations.
 begin;
 
 create or replace function public.public_stats() returns jsonb
-language sql stable security invoker set search_path = ''
+language sql stable security definer set search_path = ''
 as $$
   with verified as (
     select barangay, depth, (created_at at time zone 'Asia/Manila')::date as day,

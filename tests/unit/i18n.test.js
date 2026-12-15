@@ -47,6 +47,9 @@ test("translation helper covers fixed and changing UI text and keeps English fal
     "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
   assert.equal(translate("Use at least {count} characters for your new password.", "fil", { count: 12 }),
     "Gumamit ng hindi bababa sa 12 character para sa bagong password.");
+  assert.equal(translate("Publish a redacted note", "fil"), "Ipakita ang tinanggalang tala");
+  assert.equal(translate("Choose whether to publish, redact, or withhold the resident note.", "fil"),
+    "Piliin kung ilalathala, tatanggalan ng detalye, o itatago ang tala ng residente.");
   assert.equal(translate("Filipino", "en"), "Filipino");
   assert.equal(translate("A user supplied report note", "fil"), "A user supplied report note");
 });
