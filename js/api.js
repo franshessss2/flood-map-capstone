@@ -2,8 +2,10 @@ import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
 import { loadScript, timeoutSignal } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
-const publicFields = "id,barangay,lat,lng,depth,note,photo_path,status,created_at,reviewed_at";
-const reportFields = publicFields + ",reviewed_by,reject_reason";
+// The aliases retain the map's lat/lng/note/photo_path/created_at shape while PostgREST
+// reads only reviewer-released fields. Raw coordinates, notes, precise timestamps, and
+// private photo paths are never selected by a public browser request.
+const publicFields = "id,barangay,lat:public_lat,lng:public_lng,depth,note:public_note,photo_path:public_photo_path,status,created_at:public_reported_at";
 const advisoryFields = "id,title,body,severity,expires_at,created_at,updated_at";
 const pageSize = 250;
 let sdkPromise;
@@ -142,9 +144,15 @@ export const API = {
   },
 
   async listPublic(bounds) {
-    const params = { select: publicFields, status: "eq.verified", order: "created_at.desc,id.desc" };
+    const params = {
+      select: publicFields,
+      status: "eq.verified",
+      public_lat: "not.is.null",
+      public_lng: "not.is.null",
+      order: "public_reported_at.desc,id.desc"
+    };
     if (bounds) {
-      params.and = `(lat.gte.${bounds.south},lat.lte.${bounds.north},lng.gte.${bounds.west},lng.lte.${bounds.east})`;
+      params.and = `(public_lat.gte.${bounds.south},public_lat.lte.${bounds.north},public_lng.gte.${bounds.west},public_lng.lte.${bounds.east})`;
     }
     return publicRows("reports", params, "reports");
   },
@@ -232,32 +240,55 @@ export const API = {
   async listAdmin(filters = {}, offset = 0, limit = 25) {
     if (!session) throw new Error("Log in to review reports.");
     const sdk = await adminSdk();
-    let query = sdk.from("reports").select(reportFields, { count: "exact" })
-      .order("created_at", { ascending: false }).order("id", { ascending: false }).range(offset, offset + limit - 1);
-    if (filters.status) query = query.eq("status", filters.status);
-    if (filters.barangay) query = query.ilike("barangay", filters.barangay);
-    if (filters.from) query = query.gte("created_at", filters.from);
-    if (filters.to) query = query.lt("created_at", filters.to);
-    const { data, count } = result(await query);
-    return { rows: data, count };
+    const page = result(await sdk.rpc("admin_report_page", {
+      filter_status: filters.status || null,
+      filter_barangay: filters.barangay || null,
+      filter_from: filters.from || null,
+      filter_to: filters.to || null,
+      page_offset: offset,
+      page_limit: limit
+    })).data;
+    return { rows: Array.isArray(page?.rows) ? page.rows : [], count: Number(page?.count) || 0 };
   },
 
   async adminCounts() {
-    const sdk = await adminSdk();
-    return Promise.all(["pending", "verified", "rejected"].map(async status =>
-      result(await sdk.from("reports").select("id", { count: "exact", head: true }).eq("status", status)).count));
-  },
-
-  async review(ids, status, reason) {
     if (!session) throw new Error("Log in to review reports.");
     const sdk = await adminSdk();
-    return result(await sdk.rpc("review_reports", { report_ids: ids, new_status: status, reason })).data;
+    const counts = result(await sdk.rpc("admin_report_counts")).data;
+    return ["pending", "verified", "rejected"].map(status => Number(counts?.[status]) || 0);
+  },
+
+  async review(ids, status, reason, publication = null) {
+    if (!session) throw new Error("Log in to review reports.");
+    const sdk = await adminSdk();
+    return result(await sdk.rpc("review_reports", {
+      report_ids: ids,
+      new_status: status,
+      reason,
+      new_location_visibility: publication?.location ?? null,
+      new_photo_visibility: publication?.photo ?? null,
+      new_note_visibility: publication?.note ?? null,
+      new_public_note: publication?.publicNote ?? null
+    })).data;
+  },
+
+  async setPublication(ids, publication) {
+    if (!session) throw new Error("Log in to manage public report release.");
+    const sdk = await adminSdk();
+    return result(await sdk.rpc("set_report_publication", {
+      report_ids: ids,
+      new_location_visibility: publication.location,
+      new_photo_visibility: publication.photo,
+      new_note_visibility: publication.note,
+      new_public_note: publication.publicNote ?? null
+    })).data;
   },
 
   async subscribe(onNew, onStatus) {
     const sdk = await adminSdk();
     const channel = sdk.channel("admin-report-intake")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "reports", filter: "status=eq.pending" }, onNew)
+      // Realtime carries a queue signal only; exact report rows remain in reviewer RPCs.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "report_notifications" }, onNew)
       .subscribe(onStatus);
     return () => sdk.removeChannel(channel);
   },

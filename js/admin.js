@@ -25,6 +25,7 @@ let photoUrl;
 let busy = false;
 let reviewIds = [];
 let bulkRequest = null;
+let verificationRequest = null;
 let dialogTrigger = null;
 let photoTrigger = null;
 
@@ -155,16 +156,24 @@ async function showDetails(row, focus = false) {
   panel.replaceChildren(heading, meta, location, photoPreview, note);
   if (row.status === "pending") {
     const actions = node("div", null, "bar");
-    actions.append(button("Verify", () => void review([row.id], "verified"), "p"),
+    actions.append(button("Verify", () => openVerification([row.id], { row, trigger: document.activeElement }), "p"),
       button("Reject", () => rejectWithReason([row.id])));
     panel.append(actions);
   } else {
     const audit = node("dl", null, "audit");
     for (const [label, value] of [["Status", row.status], ["Reviewed", fmt(row.reviewed_at)],
-      ["Reviewer", row.reviewed_by ?? "Unavailable for this record"], ["Reject reason", row.reject_reason]]) {
+      ["Reviewer", row.reviewed_by ?? "Unavailable for this record"], ["Reject reason", row.reject_reason],
+      ["Public location", row.location_visibility === "approximate" ? "Approximate map location" : "Withheld"],
+      ["Public photo", row.photo_visibility === "public" ? "Published" : "Withheld"],
+      ["Public note", row.note_visibility === "original" ? "Published original" : row.note_visibility === "redacted" ? "Published redaction" : "Withheld"]]) {
       if (value) audit.append(node("dt", label), node("dd", value));
     }
     panel.append(audit);
+    if (row.status === "verified") {
+      panel.append(button("Change public release", () => openVerification([row.id], {
+        mode: "publication", row, trigger: document.activeElement
+      })));
+    }
   }
   if (focus) heading.focus();
   try {
@@ -212,12 +221,12 @@ async function counts() {
 
 function updatePage() { return loadPage().catch(error => toast(error.message)); }
 
-async function review(ids, status, reason = null) {
+async function review(ids, status, reason = null, publication = null) {
   if (!ids.length || busy) return;
   busy = true;
   selectionControls();
   try {
-    const changed = await API.review(ids, status, reason);
+    const changed = await API.review(ids, status, reason, publication);
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ") + status + "." : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
@@ -226,6 +235,118 @@ async function review(ids, status, reason = null) {
   } finally {
     busy = false;
     selectionControls();
+  }
+}
+
+function rowsFor(ids) {
+  const wanted = new Set(ids);
+  return rows.filter(row => wanted.has(row.id));
+}
+
+function updatePublicationControlState(hasPhoto, hasNote, canRedact) {
+  const location = $("#verify-location").value;
+  const photo = $("#verify-photo");
+  const note = $("#verify-note");
+  const redactionOption = note.querySelector('option[value="redacted"]');
+  const canPublishPhoto = hasPhoto && location === "approximate";
+
+  photo.disabled = !canPublishPhoto;
+  if (!canPublishPhoto) photo.checked = false;
+  $("#verify-photo-help").textContent = !hasPhoto
+    ? "This selection has no attached photo. Any photo remains private."
+    : location !== "approximate"
+      ? "Photos stay private unless an approximate map location is also released."
+      : "Photos remain private unless this is selected. Check for faces, plates, addresses, and other identifying details first.";
+
+  note.disabled = !hasNote;
+  redactionOption.disabled = !hasNote || !canRedact;
+  if (!hasNote) note.value = "withheld";
+  else if (!canRedact && note.value === "redacted") note.value = "withheld";
+  const showRedaction = hasNote && canRedact && note.value === "redacted";
+  const redaction = $("#verify-note-redaction");
+  redaction.disabled = !showRedaction;
+  $("#verify-note-redaction-row").hidden = !showRedaction;
+  if (!showRedaction) redaction.value = "";
+  $("#verify-note-help").textContent = !hasNote
+    ? "This selection has no resident note. Any public note remains withheld."
+    : !canRedact
+      ? "For a bulk review, withhold notes or publish their original text. Redact one report at a time."
+      : "Notes stay private unless you explicitly publish the original text or enter a redacted public version.";
+}
+
+function openVerification(ids, { mode = "review", row = null, trigger = document.activeElement } = {}) {
+  if (!ids.length || busy) return;
+  verificationRequest = { ids, mode, trigger };
+  const selectedRows = row ? [row] : rowsFor(ids);
+  const hasPhoto = selectedRows.some(item => item.photo_path);
+  const hasNote = selectedRows.some(item => typeof item.note === "string" && item.note.trim());
+  const canRedact = ids.length === 1;
+  const isPublicationChange = mode === "publication";
+  $("#verify-title").textContent = isPublicationChange ? "Change public release" : "Verify reports";
+  $("#verify-copy").textContent = isPublicationChange
+    ? "Choose what the public can see for this verified report."
+    : "Before verification, choose what the public can see for " + ids.length + (ids.length === 1 ? " report." : " reports.");
+  $("#verify-location").value = isPublicationChange ? (row?.location_visibility ?? "withheld") : "";
+  $("#verify-photo").checked = isPublicationChange && row?.photo_visibility === "public";
+  $("#verify-note").value = hasNote
+    ? isPublicationChange ? (row?.note_visibility ?? "withheld") : ""
+    : "withheld";
+  $("#verify-note-redaction").value = isPublicationChange && row?.note_visibility === "redacted"
+    ? row.public_note ?? "" : "";
+  const syncControls = () => updatePublicationControlState(hasPhoto, hasNote, canRedact);
+  $("#verify-location").onchange = syncControls;
+  $("#verify-note").onchange = syncControls;
+  syncControls();
+  $("#verify-confirm").textContent = isPublicationChange ? "Save public release" : "Verify with these settings";
+  $("#verify-dialog").showModal();
+  $("#verify-location").focus();
+}
+
+async function submitVerification() {
+  const request = verificationRequest;
+  const location = $("#verify-location").value;
+  const noteSelect = $("#verify-note");
+  const note = noteSelect.disabled ? "withheld" : noteSelect.value;
+  if (!request || !location) {
+    toast("Choose whether to publish an approximate location or withhold it.");
+    $("#verify-location").focus();
+    return;
+  }
+  if (!note) {
+    toast("Choose whether to publish, redact, or withhold the resident note.");
+    noteSelect.focus();
+    return;
+  }
+  const publicNote = note === "redacted" ? $("#verify-note-redaction").value.trim() : null;
+  if (note === "redacted" && (publicNote.length < 1 || publicNote.length > 500)) {
+    toast("Enter a redacted public note of 1 to 500 characters.");
+    $("#verify-note-redaction").focus();
+    return;
+  }
+  const publication = {
+    location,
+    photo: $("#verify-photo").checked ? "public" : "withheld",
+    note,
+    publicNote
+  };
+  $("#verify-dialog").close("confirm");
+  busy = true;
+  selectionControls();
+  try {
+    const changed = request.mode === "publication"
+      ? await API.setPublication(request.ids, publication)
+      : await API.review(request.ids, "verified", null, publication);
+    checked.clear();
+    toast(changed ? changed + (changed === 1 ? " report " : " reports ")
+      + (request.mode === "publication" ? "public release updated." : "verified.")
+      : "The selected reports were already reviewed.");
+    await Promise.all([loadPage(), counts()]);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    busy = false;
+    selectionControls();
+    request.trigger?.focus();
   }
 }
 
@@ -242,6 +363,10 @@ function rejectWithReason(ids, trigger = document.activeElement) {
 function confirmBulk(status, trigger) {
   const ids = [...checked];
   if (!ids.length || busy) return;
+  if (status === "verified") {
+    openVerification(ids, { trigger });
+    return;
+  }
   bulkRequest = { ids, status, trigger };
   $("#bulk-confirm-title").textContent = status === "verified" ? "Verify selected reports?" : "Continue to rejection?";
   $("#bulk-confirm-copy").textContent = status === "verified"
@@ -434,6 +559,8 @@ export function initAdmin() {
     $("#filter-form").reset();
     $("#realtime-status").textContent = "";
     if ($("#reject-dialog").open) $("#reject-dialog").close();
+    if ($("#verify-dialog").open) $("#verify-dialog").close();
+    verificationRequest = null;
     resetAdvisoryEditor();
     updateBadge();
     await showAdmin();
@@ -459,6 +586,13 @@ export function initAdmin() {
   $("#next-page").onclick = () => { page++; checked.clear(); void updatePage(); };
   $("#bulk-verify").onclick = event => confirmBulk("verified", event.currentTarget);
   $("#bulk-reject").onclick = event => confirmBulk("rejected", event.currentTarget);
+  $("#verify-cancel").onclick = () => $("#verify-dialog").close("cancel");
+  $("#verify-confirm").onclick = () => void submitVerification();
+  $("#verify-dialog").addEventListener("close", () => {
+    const request = verificationRequest;
+    verificationRequest = null;
+    if ($("#verify-dialog").returnValue !== "confirm") request?.trigger?.focus();
+  });
   $("#bulk-confirm-cancel").onclick = () => $("#bulk-confirm-dialog").close("cancel");
   $("#bulk-confirm-action").onclick = () => {
     if (!bulkRequest) return;

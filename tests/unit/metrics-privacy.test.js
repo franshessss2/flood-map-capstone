@@ -25,7 +25,9 @@ test("public metrics are verified-only aggregates and cannot reveal moderation v
   ]);
 
   for (const definition of [metricsDefinition(schema), metricsDefinition(migration)]) {
-    assert.match(definition, /language sql stable security invoker set search_path = ''/);
+    // Individual withheld reports are not public rows, so this narrowly shaped aggregate
+    // runs as the owner and returns only verified totals and average review time.
+    assert.match(definition, /language sql stable security definer set search_path = ''/);
     assert.match(definition, /from public\.reports\s+where status = 'verified'/);
     assert.match(definition, /'verified', count\(\*\)/);
     assert.match(definition, /'average_hours'/);

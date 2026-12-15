@@ -1,8 +1,10 @@
--- Apply after schema.sql. Both functions run under the caller's report RLS policy.
+-- Apply after schema.sql. The verified-count aggregate runs under a narrowly shaped
+-- security-definer boundary so withheld reports contribute without making individual rows public.
+-- Flood-prone cells still run under caller RLS and use only released approximate locations.
 begin;
 
 create or replace function public.public_stats() returns jsonb
-language sql stable security invoker set search_path = ''
+language sql stable security definer set search_path = ''
 as $$
   with verified as (
     select barangay, depth, (created_at at time zone 'Asia/Manila')::date as day,
@@ -47,9 +49,13 @@ begin
 
   return (
     with points as (
-      select lat, lng, lat / cell_size as lat_index, lng / cell_size as lng_index
+      -- Use only reviewer-released, grid-snapped coordinates. Reports whose locations are
+      -- withheld must not influence a public map layer or disclose their raw position.
+      select public_lat as lat, public_lng as lng,
+        public_lat / cell_size as lat_index, public_lng / cell_size as lng_index
       from public.reports
       where status = 'verified'
+        and public_lat is not null and public_lng is not null
         and created_at >= current_ms - days * interval '24 hours'
         and created_at < current_ms + interval '1 millisecond'
     ), cells as (
