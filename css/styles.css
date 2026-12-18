@@ -1479,3 +1479,184 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .safety-actions { display: grid; grid-template-columns: 1fr; }
   .safety-actions > a { width: 100%; }
 }
+
+/* Compact phone mode redesign: keep the established visual language, but make the
+   narrow-screen map feel like one focused workspace instead of a reduced desktop. */
+@media (max-width: 480px) {
+  header.site-header {
+    position: sticky;
+    top: 0;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid rgb(255 255 255 / 18%);
+    box-shadow: 0 4px 18px rgb(8 30 42 / 20%);
+  }
+  .header-bar { gap: 8px; }
+  .identity {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 10px;
+    padding: 0;
+    border: 0;
+  }
+  .brand-mark, .site-seal {
+    grid-row: 1 / span 2;
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+    border-radius: 11px;
+  }
+  .identity-copy { display: block; }
+  .site-header h1 {
+    overflow: hidden;
+    font-size: 17px;
+    line-height: 1.15;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .organization-name { margin-bottom: 1px; font-size: 11px; line-height: 1.2; }
+  .portal-status {
+    grid-column: 2;
+    margin: 2px 0 0;
+    color: rgb(255 255 255 / 82%);
+    font-size: 10.5px;
+    line-height: 1.28;
+  }
+  .site-nav { gap: 8px; }
+  .site-nav .public-links {
+    padding: 3px;
+    border: 1px solid rgb(255 255 255 / 17%);
+    border-radius: 14px;
+    background: rgb(0 0 0 / 12%);
+  }
+  .site-nav .public-links a {
+    min-height: 48px;
+    border-radius: 10px;
+    color: rgb(255 255 255 / 80%);
+  }
+  .site-nav .public-links a:hover { background: rgb(255 255 255 / 12%); }
+  .site-nav .public-links a[aria-current="page"] {
+    background: var(--surface-raised);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+    /* The primary token remains AA-contrast in both the light and dark surface palettes. */
+    color: var(--primary);
+  }
+  .site-nav .public-links a[aria-current="page"] .nav-link-icon { color: var(--primary); }
+  .site-nav .nav-actions { gap: 6px; }
+  .site-nav .language-toggle,
+  .site-nav a.p,
+  .site-nav a.p[aria-current="page"] {
+    min-height: 46px;
+    border-radius: 12px;
+  }
+  .site-nav .language-toggle { background: rgb(0 0 0 / 16%); }
+  .site-nav a.p,
+  .site-nav a.p[aria-current="page"] {
+    box-shadow: 0 2px 7px rgb(0 0 0 / 20%);
+    font-size: 14px;
+  }
+
+  main { padding: 12px 10px 28px; }
+  .practice-notice {
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .safety-panel { margin-bottom: 14px; padding: 14px; border-radius: 14px; }
+  .safety-copy h2 { font-size: 18px; }
+  .safety-copy > p:last-child { font-size: 13px; }
+
+  #v-map > .view-header { margin: 2px 2px 10px; }
+  #v-map > .view-header h2 { margin-bottom: 0; font-size: 23px; }
+  .view-header h2::after { width: 36px; height: 3px; margin-top: 7px; }
+  .map-toolbar { margin: 0 0 8px; }
+  .map-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+    box-shadow: var(--shadow-card);
+  }
+  .map-tools button {
+    width: 100%;
+    min-height: 46px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink-muted);
+    box-shadow: none;
+  }
+  .map-tools button:hover:not(:disabled) { background: var(--surface-soft); border-color: transparent; }
+  .map-tools button.is-active,
+  .map-tools button[aria-expanded="true"] {
+    background: var(--surface-tint);
+    color: var(--primary);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+  .map-tools button svg { width: 20px; height: 20px; }
+
+  .map-filter-panel { margin-bottom: 10px; }
+  .map-filter-panel > summary {
+    min-height: 50px;
+    padding-inline: 15px;
+    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+  }
+  .map-filter-panel[open] > summary { border-radius: 14px 14px 0 0; }
+  .map-filter-panel .map-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px;
+    border-radius: 0 0 14px 14px;
+  }
+  .map-filter-panel .map-filters label:first-child { grid-column: 1 / -1; }
+  .map-filter-panel .map-filters select { min-height: 46px; border-radius: 10px; }
+  .filter-count { min-width: 22px; height: 22px; }
+
+  .home-advisory, .home-rainfall { border-radius: 14px; }
+  .home-advisory { padding: 14px; }
+  .home-rainfall { padding: 13px 14px; }
+  .rainfall-metric p { font-size: 24px; }
+  .data-freshness { margin: 0 2px 8px; font-size: 12px; }
+  .map-shell { overflow: hidden; border-radius: 16px; box-shadow: var(--shadow-raised); }
+  #map {
+    height: clamp(360px, 52dvh, 500px);
+    border: 0;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  .map-action { top: 10px; right: 10px; }
+  .lg { margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-size: 13px; }
+  .kp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .kp > div { min-width: 0; padding: 13px; border-radius: 14px; }
+  .kp > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .kp small { font-size: 11.5px; }
+  .kp b { margin-top: 4px; font-size: 23px; }
+
+  body.map-sheet-active .map-report-sheet {
+    gap: 5px;
+    height: 116px;
+    padding-inline: 10px;
+    border-radius: 18px 18px 0 0;
+  }
+  body.map-sheet-active .sheet-handle { padding-top: 3px; }
+  body.map-sheet-active .map-sheet-controls { border-radius: 10px; }
+  .map-sheet-controls button { min-height: 40px; font-size: 13px; }
+  body.map-sheet-active #map-reports > summary { padding: 8px 2px; }
+
+  #f.report-form, #lf.admin-login, #password-recovery.admin-login { padding: 16px; border-radius: 16px; }
+  .verification-guide { border-radius: 14px; }
+  .verification-guide summary { min-height: 48px; padding-inline: 15px; }
+  .verification-guide-copy { padding: 12px 15px 15px; }
+  .report-steps li { border-radius: 10px; }
+  .depth-options { border-radius: 14px; }
+  .depth-choice { border-radius: 10px; }
+}

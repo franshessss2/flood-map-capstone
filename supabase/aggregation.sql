@@ -1,6 +1,7 @@
 -- Apply after schema.sql. The verified-count aggregate runs under a narrowly shaped
 -- security-definer boundary so withheld reports contribute without making individual rows public.
--- Flood-prone cells still run under caller RLS and use only released approximate locations.
+-- Flood-prone cells run through a narrowly shaped definer boundary: they read only released
+-- approximate coordinates and return aggregate cells, never raw report fields.
 begin;
 
 create or replace function public.public_stats() returns jsonb
@@ -36,7 +37,7 @@ $$;
 create or replace function public.prone_cells(
   min_reports integer default 3, days integer default 90, cell_size double precision default 0.005
 ) returns jsonb
-language plpgsql stable security invoker set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
 declare
   current_ms timestamptz := date_trunc('milliseconds', now());
