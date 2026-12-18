@@ -11,7 +11,7 @@ test("publishes only allowlisted assets and replaces stale output", async () => 
     for (const name of ["index.html", "intro.html", "_headers", "manifest.webmanifest", "sw.js", ".env"]) {
       await writeFile(join(root, name), name);
     }
-    for (const name of ["css", "js", "data", "icons", "vendor", ".git", "supabase", "tests", "docs", "publish"]) {
+    for (const name of ["css", "js", "data", "icons", "intro-assets", "vendor", ".git", "supabase", "tests", "docs", "publish"]) {
       await mkdir(join(root, name));
       await writeFile(join(root, name, "asset.txt"), name);
     }
@@ -21,7 +21,7 @@ test("publishes only allowlisted assets and replaces stale output", async () => 
 
     const output = await publish(root);
     assert.deepEqual((await readdir(output)).sort(), [
-      ".nojekyll", "_headers", "css", "data", "icons", "index.html", "intro.html", "js", "manifest.webmanifest", "sw.js", "vendor"
+      ".nojekyll", "_headers", "css", "data", "icons", "index.html", "intro-assets", "intro.html", "js", "manifest.webmanifest", "sw.js", "vendor"
     ]);
     assert.deepEqual(await readdir(join(output, "js")), ["asset.txt"]);
     assert.equal(await readFile(join(output, "js", "asset.txt"), "utf8"), "js");

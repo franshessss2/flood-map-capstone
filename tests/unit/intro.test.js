@@ -9,43 +9,40 @@ async function source(path) {
   return readFile(new URL(path, root), "utf8");
 }
 
-test("the supplied walkthrough is CSP-safe, relative, automatic, and has no visible slide controls", async () => {
-  const [intro, css, script, server] = await Promise.all([
+test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has only the requested controls removed", async () => {
+  const [intro, server] = await Promise.all([
     source("intro.html"),
-    source("css/intro.css"),
-    source("js/intro.js"),
     source("scripts/serve.mjs")
   ]);
+  const scriptPath = intro.match(/<script type="module" crossorigin src="\.\/(intro-assets\/main-[\w-]+\.js)"><\/script>/)?.[1];
+  const stylesheetPath = intro.match(/<link rel="stylesheet" crossorigin href="\.\/(intro-assets\/main-[\w-]+\.css)">/)?.[1];
 
-  assert.match(intro, /<link rel="stylesheet" href="\.\/css\/intro\.css">/);
-  assert.match(intro, /<meta name="referrer" content="no-referrer">/);
-  assert.match(intro, /<script src="\.\/js\/intro\.js" defer><\/script>/);
-  assert.match(intro, /src="\.\/icons\/icon-192\.png"/);
-  assert.match(intro, /href="\.\/index\.html#map"/);
-  assert.match(intro, /class="skip-link"/);
-  assert.match(server, /index\\\.html\|intro\\\.html/);
-  assert.doesNotMatch(intro, /<style[\s>]/);
-  assert.doesNotMatch(intro, /<script>(?:\s|.)*?<\/script>/s);
+  assert.ok(scriptPath, "the intro must load its self-hosted behavior bundle");
+  assert.ok(stylesheetPath, "the intro must load its self-hosted stylesheet");
+  const [script, css] = await Promise.all([source(scriptPath), source(stylesheetPath)]);
+
+  assert.match(intro, /<meta name="referrer" content="no-referrer"/);
+  assert.match(intro, /href="\.\/icons\/icon-192\.png"/);
+  assert.match(intro, /<div id="root"><\/div>/);
+  assert.match(server, /index\\.html\|intro\\.html/);
+  assert.match(server, /intro-assets/);
+  assert.doesNotMatch(intro, /<script(?![^>]*\bsrc=)[^>]*>/);
   assert.doesNotMatch(intro, /https?:\/\//);
-  assert.doesNotMatch(intro, /id="walkthrough-(?:previous|next|open-map)"/);
-  assert.doesNotMatch(intro, /<button\b/);
-  assert.match(intro, /CDRRMO REVIEW DESK/);
-  assert.match(intro, /PPFM resident report/);
-  assert.doesNotMatch(intro, /PPRM resident report/);
-  assert.match(intro, /class="review-console" aria-hidden="true"/);
-  assert.match(intro, /class="observation-meter" aria-hidden="true"/);
-  assert.match(intro, /class="distribution-link" aria-hidden="true"/);
-  assert.match(css, /\.app\.leaving/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion: reduce\)/);
-  assert.match(script, /const AUTOPLAY_MS = 6500;/);
-  assert.match(script, /const nextIndex = \(index \+ pages\.length\) % pages\.length;/);
-  assert.match(script, /window\.location\.assign\("\.\/index\.html#map"\)/);
-  assert.match(script, /intro\.addEventListener\("click"/);
-  assert.match(script, /\["Enter", " "\]/);
-  assert.match(script, /\["ArrowRight", "PageDown"\]/);
-  assert.match(script, /\["ArrowLeft", "PageUp"\]/);
-  assert.match(script, /pointerdown/);
+  assert.doesNotMatch(intro, /data-arena-|rrweb|designarena\.ai|data-element-picker/i);
+  assert.doesNotMatch(script, /data-arena-|rrweb|designarena\.ai|data-element-picker/i);
+  assert.doesNotMatch(intro + script, /PPRM/);
+
+  for (const removedControl of ["Skip to map", "Open menu", "Previous step", "Next step", "Pause automatic slideshow"]) {
+    assert.doesNotMatch(intro + script, new RegExp(removedControl));
+  }
+  assert.match(script, /index\.html#map/);
+  assert.match(script, /location\.assign/);
+  assert.match(script, /prefers-reduced-motion/);
   assert.match(script, /visibilitychange/);
+  assert.match(script, /ArrowRight/);
+  assert.match(script, /ArrowLeft/);
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(css, /\.intro-shell/);
 });
 
 test("the bare browser entry uses the intro while map, CDRRMO, and recovery routes remain direct", async () => {

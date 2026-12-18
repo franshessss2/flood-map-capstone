@@ -1,35 +1,35 @@
 import { expect, test } from "@playwright/test";
 
-test("the public entry opens the automatic, looping walkthrough without visible slide controls", async ({ page }) => {
+test("the public entry opens the redesigned automatic walkthrough with exactly the requested controls absent", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/intro\.html$/);
-  await expect(page.locator(".page.active")).toHaveAttribute("data-index", "0");
-  await expect(page.locator(".map-signal")).toBeVisible();
-  await expect(page.locator(".distribution-link")).toBeHidden();
-  await expect(page.locator("#walkthrough-previous")).toHaveCount(0);
-  await expect(page.locator("#walkthrough-next")).toHaveCount(0);
-  await expect(page.locator("#walkthrough-open-map")).toHaveCount(0);
-  await expect(page.locator(".nav-hint")).toContainText("TAP OR PRESS ENTER TO OPEN THE MAP");
+  await expect(page.locator("#intro")).toBeVisible();
+  await expect(page.locator(".slide-active")).toContainText("A clearer picture starts with a safer observation.");
+  await expect(page.locator(".visual-active .overview-card")).toBeVisible();
+  await expect(page.getByText("Skip to map", { exact: true })).toHaveCount(0);
+  await expect(page.locator('[aria-label="Open menu"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Pause automatic slideshow"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Previous step"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Next step"]')).toHaveCount(0);
 
-  await expect(page.locator(".page.active")).toHaveAttribute("data-index", "1", { timeout: 8_000 });
-  await expect(page.locator(".observation-meter")).toBeVisible();
+  await expect(page.locator(".slide-active")).toContainText("Notice what’s happening. Stay where it’s safe.", { timeout: 8_000 });
+  await expect(page.locator(".visual-active .report-card")).toBeVisible();
 
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("the walkthrough supports keyboard movement, honors reduced motion, and enters the map on Enter or click", async ({ page }) => {
+test("the redesigned walkthrough supports keyboard movement, reduced motion, and map handoff on Enter or click", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/intro.html");
 
   await page.locator("#intro").press("ArrowRight");
-  await expect(page.locator(".page.active")).toHaveAttribute("data-index", "1");
+  await expect(page.locator(".slide-active")).toContainText("Notice what’s happening. Stay where it’s safe.");
   await page.locator("#intro").press("ArrowRight");
-  await expect(page.locator(".page.active")).toHaveAttribute("data-index", "2");
-  await expect(page.locator(".review-console")).toContainText("CDRRMO REVIEW DESK");
-  await expect.poll(() => page.locator(".review-rail").first().evaluate(element => getComputedStyle(element, "::after").animationName)).toBe("none");
+  await expect(page.locator(".slide-active")).toContainText("A person checks it before it goes public.");
+  await expect(page.locator(".visual-active .review-card")).toContainText("Before a public pin");
 
   await page.locator("#intro").press("Enter");
   await page.waitForURL(/\/index\.html#map$/);
