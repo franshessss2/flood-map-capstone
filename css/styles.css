@@ -1538,7 +1538,8 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .site-nav .public-links a[aria-current="page"] {
     background: var(--surface-raised);
     box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
-    color: var(--accent);
+    /* The primary token remains AA-contrast in both the light and dark surface palettes. */
+    color: var(--primary);
   }
   .site-nav .public-links a[aria-current="page"] .nav-link-icon { color: var(--primary); }
   .site-nav .nav-actions { gap: 6px; }
