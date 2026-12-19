@@ -70,6 +70,15 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   expect(locationBox.width).toBeLessThanOrEqual(56);
   expect(locationBox.height).toBeGreaterThanOrEqual(44);
 
+  const [mapBox, reportBox] = await Promise.all([
+    page.locator("#map").boundingBox(),
+    page.getByRole("link", { name: "Report a flood" }).boundingBox()
+  ]);
+  expect(reportBox.width).toBeLessThan(mapBox.width / 2);
+  expect(reportBox.height).toBeLessThanOrEqual(56);
+  expect(reportBox.x).toBeGreaterThanOrEqual(mapBox.x);
+  expect(reportBox.y + reportBox.height).toBeLessThanOrEqual(mapBox.y + mapBox.height);
+
   await filterSummary.click();
   await expect(filterPanel).toHaveAttribute("open", "");
   await expect(page.locator("#per")).toBeVisible();

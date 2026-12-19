@@ -315,7 +315,7 @@ h3 { color: var(--ppfm-forest-850); }
 .data-freshness { margin: 0 0 8px; color: var(--ppfm-sage-600); font-size: 11px; }
 .map-shell { overflow: hidden; border: 1px solid var(--ppfm-sage-200); border-radius: 10px; box-shadow: 0 6px 18px rgb(23 60 56 / 12%); }
 #map { height: clamp(430px, 58vh, 650px); border: 0; border-radius: 0; background: #c8dad8; }
-.map-action { left: 12px; bottom: 12px; border-radius: 6px; background: var(--ppfm-forest-700); box-shadow: 0 4px 12px rgb(23 60 56 / 22%); }
+.map-action { top: auto; right: auto; left: 12px; bottom: 12px; border-radius: 6px; background: var(--ppfm-forest-700); box-shadow: 0 4px 12px rgb(23 60 56 / 22%); }
 .map-action::before { display: none; animation: none !important; }
 .map-action:hover { background: var(--ppfm-forest-500); transform: translateY(-1px); }
 .lg { margin-top: 10px; border-color: var(--ppfm-sage-200); border-radius: 8px; background: var(--ppfm-cream-100); color: var(--ppfm-sage-600); box-shadow: none; font-size: 12px; }
