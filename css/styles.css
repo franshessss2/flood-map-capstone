@@ -219,9 +219,6 @@ h2[tabindex="-1"]:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--focus) 65%, transparent);
   outline-offset: 4px;
 }
-#skip { position: absolute; z-index: var(--z-skip); top: -100px; left: 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); box-shadow: var(--shadow-raised); }
-#skip:focus { top: 8px; }
-
 .practice-notice {
   margin: 0 0 14px;
   padding: 7px 14px;
@@ -1142,7 +1139,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
 @page { margin: 16mm; }
 @media print {
   body, main { max-width: none; margin: 0; padding: 0; background: white; color: black; font-family: Arial, sans-serif; }
-  #skip, #practice-notice, .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
+  #practice-notice, .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
   header.site-header { position: static; display: block; padding: 0 0 10px; border-bottom: 1px solid black; background: white; box-shadow: none; }
   .identity { display: block; border: 0; padding: 0; }
   .site-header h1 { color: black; }
@@ -1150,7 +1147,6 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
   .site-subtitle { position: static; width: auto; height: auto; clip-path: none; white-space: normal; color: black; margin: 4px 0 0; }
   .print-date { display: block; margin-top: 4px; color: black; }
   footer { margin-top: 16px; padding: 8px 0 0; border-top: 1px solid black; background: white; color: black; }
-  #last-updated { margin: 0; color: black; }
   .kp > div, .pan, .queue-summary { border-color: black; background: white; color: black; box-shadow: none; }
   .stats-grid, .stats-grid > section, .chart-bars, .kp > div { break-inside: avoid; page-break-inside: avoid; }
   .chart-fill { background: black !important; animation: none !important; }

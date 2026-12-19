@@ -133,7 +133,6 @@ $("#print-stats").onclick = () => {
   }).format(now);
   window.print();
 };
-$("#skip").onclick = event => { event.preventDefault(); $("#main").focus(); };
 $("#toast-dismiss").onclick = dismissToast;
 document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);

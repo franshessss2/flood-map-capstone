@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#102f42">
+  <meta name="theme-color" content="#1c413b">
   <meta name="referrer" content="origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://lhpshpcdoxcaxpmanosr.supabase.co wss://lhpshpcdoxcaxpmanosr.supabase.co https://api.open-meteo.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; manifest-src 'self'; worker-src 'self'">
   <title>Puerto Princesa Flood Map</title>
@@ -14,49 +14,58 @@
   <link rel="preload" href="./css/fonts/PublicSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/ppfm-public-map.css">
   <script src="./js/entry.js"></script>
   <script src="./vendor/leaflet/leaflet.js" defer></script>
   <script type="module" src="./js/app.js"></script>
 </head>
 <body>
   <header class="site-header">
-    <a href="#main" id="skip">Skip to content</a>
-    <div class="header-bar">
-      <div class="identity">
-        <img id="site-seal" class="site-seal" alt="" hidden>
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4.5c-4.100 0-7.200 3-7.200 6.900 0 4.800 7.200 11 7.200 11s7.200-6.200 7.200-11c0-3.900-3.100-6.900-7.200-6.900Z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/><circle cx="16" cy="11.400" r="2.400" fill="currentColor"/><path d="M5.500 26c2.600-2 4.800-2 7.400 0s4.800 2 7.400 0 4.200-1.900 6.200-.4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>
-        <div class="identity-copy">
-          <p id="organization-name" class="organization-name" hidden></p>
-          <h1>Puerto Princesa Flood Map</h1>
-          <p class="site-subtitle">Community flood reports, water depth tracking, and advisories for Puerto Princesa City</p>
-          <time id="print-date" class="print-date"></time>
-        </div>
-        <p id="portal-status" class="portal-status" role="status">Community flood reporting system. Not an emergency dispatch or official warning channel.</p>
+    <div class="site-civic-strip">
+      <div class="site-civic-strip-inner">
+        <span class="civic-strip-signal"><i aria-hidden="true"></i>Community flood-signal map</span>
+        <span class="civic-strip-place">Puerto Princesa · Palawan</span>
       </div>
-      <nav class="site-nav" aria-label="Main">
-        <div class="public-links">
-          <a href="#map">
-            <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>
-            <span class="nav-link-text">Map</span><span class="nav-link-short" aria-hidden="true">Map</span>
-          </a>
-          <a href="#stats">
-            <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19V11m7 8V5m7 14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 20.5h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <span class="nav-link-text">Statistics</span><span class="nav-link-short" aria-hidden="true">Stats</span>
-          </a>
-          <a href="#advisories">
-            <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13.5h3.2L16 18V6L8.2 10.5H5v3Zm3.2 0 1.4 4h2l-1-4M18.5 9a3.5 3.5 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="nav-link-text">Advisories</span><span class="nav-link-short" aria-hidden="true">Alerts</span>
-          </a>
-          <a class="staff-link" href="#admin">
-            <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Zm5 4v3m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="nav-link-text">CDRRMO admin</span><span class="nav-link-short" aria-hidden="true">Admin</span><span id="admin-badge" class="badge" hidden></span>
-          </a>
+    </div>
+    <div class="site-header-main">
+      <div class="header-bar">
+        <div class="identity">
+          <img id="site-seal" class="site-seal" alt="" hidden>
+          <img class="brand-mark" src="./icons/icon-192.png" width="46" height="46" alt="">
+          <div class="identity-copy">
+            <p id="organization-name" class="organization-name" hidden></p>
+            <h1>PPFM</h1>
+            <p class="site-subtitle">Puerto Princesa Flood Map</p>
+            <time id="print-date" class="print-date"></time>
+          </div>
+          <p id="portal-status" class="portal-status" role="status">Community flood reporting system. Not an emergency dispatch or official warning channel.</p>
         </div>
-        <div class="nav-actions">
-          <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
-          <a class="p" href="#report">Report flood</a>
-        </div>
-      </nav>
+        <nav class="site-nav" aria-label="Main">
+          <div class="public-links">
+            <a href="#map">
+              <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2" fill="currentColor"/></svg>
+              <span class="nav-link-text">Map</span><span class="nav-link-short" aria-hidden="true">Map</span>
+            </a>
+            <a href="#stats">
+              <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19V11m7 8V5m7 14v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 20.5h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="nav-link-text">Statistics</span><span class="nav-link-short" aria-hidden="true">Stats</span>
+            </a>
+            <a href="#advisories">
+              <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 13.5h3.2L16 18V6L8.2 10.5H5v3Zm3.2 0 1.4 4h2l-1-4M18.5 9a3.5 3.5 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="nav-link-text">Advisories</span><span class="nav-link-short" aria-hidden="true">Alerts</span>
+            </a>
+            <a class="staff-link" href="#admin">
+              <svg class="nav-link-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7a5 5 0 0 1 10 0v3m-11 0h12a2 2 0 0 1 2 2v8H4v-8a2 2 0 0 1 2-2Zm5 4v3m-3-3h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="nav-link-text">CDRRMO admin</span><span class="nav-link-short" aria-hidden="true">Admin</span><span id="admin-badge" class="badge" hidden></span>
+            </a>
+          </div>
+          <div class="nav-actions">
+            <a class="intro-link" href="./intro.html">Intro guide</a>
+            <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
+            <a class="p" href="#report">Report flood</a>
+          </div>
+        </nav>
+      </div>
     </div>
   </header>
   <aside id="emergency-bar" class="emergency-bar" aria-label="Emergency information" hidden>
@@ -113,6 +122,8 @@
         <p id="map-error-message">Verified reports could not be loaded.</p>
         <button id="retry-map" type="button">Retry map</button>
       </div>
+      <div class="map-workspace">
+        <div class="map-canvas-column">
       <div class="map-toolbar">
         <div class="map-tools" role="group" aria-label="Map tools">
           <button id="map-locate" type="button" aria-label="My location">
@@ -129,6 +140,17 @@
           </button>
         </div>
       </div>
+      <p id="map-data-status" class="data-freshness" role="status">Loading latest map data…</p>
+      <div class="map-shell">
+        <div id="map" role="region" aria-label="Map of verified flood reports"></div>
+        <a class="p map-action" href="#report" aria-label="Report a flood">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.5v5m-2.5-2.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Report a flood</span>
+        </a>
+      </div>
+      <div class="lg" id="lg" aria-label="Map legend"></div>
+        </div>
+        <aside class="map-side-column" aria-label="Map information and filters">
       <details id="map-filter-panel" class="map-filter-panel" open>
         <summary>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -141,15 +163,6 @@
           <label>Depth<select id="dep"><option value="">All depths</option></select></label>
         </div>
       </details>
-      <p id="map-data-status" class="data-freshness" role="status">Loading latest map data…</p>
-      <div class="map-shell">
-        <div id="map" role="region" aria-label="Map of verified flood reports"></div>
-        <a class="p map-action" href="#report" aria-label="Report a flood">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.5v5m-2.5-2.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <span>Report a flood</span>
-        </a>
-      </div>
-      <div class="lg" id="lg" aria-label="Map legend"></div>
       <div id="map-kpis" class="kp" aria-busy="true">
         <div><small>Verified reports</small><b id="k1" class="skeleton">Loading</b></div>
         <div><small>Barangays affected</small><b id="k2" class="skeleton">Loading</b></div>
@@ -171,6 +184,8 @@
           <ul id="map-list" data-no-translate></ul>
           <p id="map-list-limit" class="muted" hidden>Showing the 50 most recent reports. Narrow the period, barangay, or depth filters above to inspect other entries.</p>
         </details>
+      </div>
+        </aside>
       </div>
     </section>
 
@@ -520,7 +535,6 @@
         </ul>
       </section>
     </div>
-    <p id="last-updated" class="last-updated"></p>
   </footer>
 </body>
 </html>

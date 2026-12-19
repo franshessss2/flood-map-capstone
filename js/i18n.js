@@ -3,6 +3,9 @@ import { D } from "./config.js";
 
 export const FILIPINO = Object.freeze({
   "Skip to content": "Lumaktaw sa nilalaman",
+  "Community flood-signal map": "Mapa ng senyales ng baha sa komunidad",
+  "Puerto Princesa · Palawan": "Puerto Princesa · Palawan",
+  "Intro guide": "Gabay sa intro",
   "Community flood reports, water depth tracking, and advisories for Puerto Princesa City": "Mga ulat ng baha mula sa komunidad, pagsubaybay sa lalim ng tubig, at mga abiso para sa Puerto Princesa City",
   "Community flood reporting system. Not an emergency dispatch or official warning channel.": "Sistema ng pag-uulat ng baha mula sa komunidad. Hindi ito serbisyong pang-emergency dispatch o opisyal na babala.",
   "Main": "Pangunahing nabigasyon",

@@ -118,6 +118,5 @@ export function initIdentity() {
   const updated = settings.updated
     ? new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" }).format(new Date(settings.updated + "T00:00:00Z"))
     : "Date not configured";
-  $("#last-updated").textContent = "Last updated: " + updated;
   $("#accessibility-reviewed").textContent = "Last content review: " + updated + ". Manual assistive technology review is pending.";
 }

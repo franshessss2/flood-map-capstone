@@ -5,7 +5,7 @@ This note records durable interface decisions. It is not a release report; curre
 ## Design system
 
 - `css/tokens.css` centralizes spacing, radii, shadows, typography, color roles, and z-index layers. Spacing uses 8 px steps.
-- Teal is the operational and data-mark color. Deep navy is reserved for primary actions, the header band, and focus accents. Both light and dark token sets are tested for text contrast; focus/control borders and depth-chart marks meet the lower non-text threshold used by the tests.
+- The approved public-map layer uses a civic forest-green, warm-cream, sage, and restrained-coral palette. It keeps the paper-like civic presentation in system dark mode; focus/control borders and depth-chart marks meet the lower non-text threshold used by the tests.
 - Public Sans Regular is vendored with its SIL Open Font License 1.1. It covers the Latin script used for Filipino interface text; system fonts supply heavier weights.
 - The interface uses inline SVG and CSS motion rather than a separate icon or animation library.
 
@@ -37,7 +37,7 @@ This note records durable interface decisions. It is not a release report; curre
 - The header language control translates static interface text and common generated counts for the current page session. It does not alter user-entered reports or advisory copy.
 - Filipino strings require native-speaker review before a public launch.
 - Input photos may be JPEG, PNG, or WebP. The browser enforces source limits, resizes and converts images before protected submission; the server independently validates and re-encodes accepted image bytes.
-- `APP_UPDATED` is a project-maintained date, not an automated deployment timestamp.
+- `APP_UPDATED` is a project-maintained accessibility-review date, not an automated deployment timestamp or a public footer revision label.
 
 ## References
 
