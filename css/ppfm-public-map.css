@@ -474,7 +474,10 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .site-nav .public-links .staff-link { grid-column: auto; }
   .site-nav .public-links .nav-link-icon { display: none; }
   .site-nav .public-links .nav-link-short { display: inline; }
-  .site-nav .nav-actions { width: 100%; justify-content: flex-end; }
+  /* The legacy phone nav uses a two-column grid. With three PPFM actions, that leaves
+     Report flood alone in a half-width second row even though all three fit at 320px. */
+  .site-nav .nav-actions { display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; }
+  .site-nav .nav-actions > * { width: auto; }
   .site-nav .nav-actions .intro-link, .site-nav .language-toggle, .site-nav a.p { min-height: 40px; }
   .site-nav .nav-actions .intro-link { padding-inline: 9px; }
   .map-filter-panel > summary { min-height: 48px; }

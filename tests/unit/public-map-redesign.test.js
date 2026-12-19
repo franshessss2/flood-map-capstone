@@ -35,6 +35,7 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.doesNotMatch(html, /data-arena|rrweb|designarena|element-picker/i);
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
   assert.match(css, /\.site-nav \.public-links a\[aria-current="page"\][\s\S]*?box-shadow: none;/);
+  assert.match(css, /@media \(max-width: 480px\) \{[\s\S]*?\.site-nav \.nav-actions \{ display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; \}[\s\S]*?\.site-nav \.nav-actions > \* \{ width: auto; \}/);
 });
 
 
