@@ -9,9 +9,11 @@ async function source(path) {
 }
 
 test("the PPFM public-map redesign keeps the established map route and self-hosted assets", async () => {
-  const [html, css] = await Promise.all([
+  const [html, css, app, map] = await Promise.all([
     source("index.html"),
-    source("css/ppfm-public-map.css")
+    source("css/ppfm-public-map.css"),
+    source("js/app.js"),
+    source("js/map.js")
   ]);
 
   assert.match(html, /href="\.\/css\/ppfm-public-map\.css"/);
@@ -24,6 +26,9 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-tools \{ display: grid; grid-template-columns: repeat\(3, 48px\); width: max-content;/);
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
   assert.match(css, /\.map-action \{ top: auto; right: auto; left: 12px; bottom: 12px;/);
+  assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
   assert.doesNotMatch(html, /id="last-updated"/);
   assert.doesNotMatch(html, /data-arena|rrweb|designarena|element-picker/i);
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);

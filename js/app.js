@@ -95,7 +95,10 @@ const legendScope = node("small", "Depth markers show reported water depth, not 
 $("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone, legendScope);
 
 const mapFilterPanel = $("#map-filter-panel");
-const compactMapFilters = matchMedia("(max-width: 480px)");
+// Keep the interaction breakpoint aligned with the public-map CSS. The sidebar becomes
+// a phone stack through 760px, so its filters need the same compact disclosure state at
+// 600–760px as they do on narrower phones.
+const compactMapFilters = matchMedia("(max-width: 760px)");
 function updateMapFilterCount() {
   const count = [$("#per").value !== "all", Boolean($("#brg").value), Boolean($("#dep").value)]
     .filter(Boolean).length;

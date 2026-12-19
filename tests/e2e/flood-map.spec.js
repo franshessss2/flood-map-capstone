@@ -91,6 +91,30 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-filter-count")).toBeHidden();
 });
 
+test("resizing into the compact map layout collapses filters and legend through the full phone breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 844 });
+  await page.goto("/index.html#map");
+
+  const filterPanel = page.locator("#map-filter-panel");
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#lg")).toBeVisible();
+
+  await page.setViewportSize({ width: 600, height: 844 });
+  await expect(filterPanel).not.toHaveAttribute("open", "");
+  await expect(page.locator("#lg")).toBeHidden();
+  expect(await page.locator(".map-tools button span").evaluateAll(spans =>
+    spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
+
+  const locationBox = await page.locator("#map-locate").boundingBox();
+  expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.width).toBeLessThanOrEqual(56);
+  expect(locationBox.height).toBeGreaterThanOrEqual(44);
+
+  await filterPanel.locator("summary").click();
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+});
+
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
   const report = {
     id: "00000000-0000-4000-8000-000000000002",
