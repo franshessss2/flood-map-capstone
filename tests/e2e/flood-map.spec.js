@@ -91,23 +91,25 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-filter-count")).toBeHidden();
 });
 
-test("phone header keeps the three PPFM actions together instead of leaving Report flood in a half-width row", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 760 });
-  await page.goto("/index.html#map");
-  await page.evaluate(() => document.fonts.ready);
+test("phone header keeps the three PPFM actions together through the full compact breakpoint", async ({ page }) => {
+  for (const width of [320, 600]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/index.html#map");
+    await page.evaluate(() => document.fonts.ready);
 
-  const actions = [
-    page.getByRole("link", { name: "Intro guide", exact: true }),
-    page.getByRole("button", { name: "Filipino", exact: true }),
-    page.getByRole("link", { name: "Report flood", exact: true })
-  ];
-  const [navBox, ...boxes] = await Promise.all([
-    page.locator(".site-nav .nav-actions").boundingBox(),
-    ...actions.map(action => action.boundingBox())
-  ]);
-  expect(boxes.every(box => box.height >= 40)).toBe(true);
-  expect(boxes.every(box => box.x >= navBox.x && box.x + box.width <= navBox.x + navBox.width + 1)).toBe(true);
-  expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThanOrEqual(1);
+    const actions = [
+      page.getByRole("link", { name: "Intro guide", exact: true }),
+      page.getByRole("button", { name: "Filipino", exact: true }),
+      page.getByRole("link", { name: "Report flood", exact: true })
+    ];
+    const [navBox, ...boxes] = await Promise.all([
+      page.locator(".site-nav .nav-actions").boundingBox(),
+      ...actions.map(action => action.boundingBox())
+    ]);
+    expect(boxes.every(box => box.height >= 40)).toBe(true);
+    expect(boxes.every(box => box.x >= navBox.x && box.x + box.width <= navBox.x + navBox.width + 1)).toBe(true);
+    expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThanOrEqual(1);
+  }
 });
 
 test("resizing into the compact map layout collapses filters and legend through the full phone breakpoint", async ({ page }) => {
