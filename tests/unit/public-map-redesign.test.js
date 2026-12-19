@@ -19,6 +19,8 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(html, /id="map"/);
   assert.match(html, /href="#map"/);
   assert.match(html, /<h1>PPFM<\/h1>/);
+  assert.match(html, /<div class="nav-actions">[\s\S]*?class="intro-link" href="\.\/intro\.html"/);
+  assert.doesNotMatch(css, /\.site-nav \.intro-link \{ display: none;/);
   assert.doesNotMatch(html, /id="last-updated"/);
   assert.doesNotMatch(html, /data-arena|rrweb|designarena|element-picker/i);
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
