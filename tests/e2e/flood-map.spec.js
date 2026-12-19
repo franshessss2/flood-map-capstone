@@ -67,7 +67,17 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
 
   const locationBox = await page.locator("#map-locate").boundingBox();
   expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.width).toBeLessThanOrEqual(56);
   expect(locationBox.height).toBeGreaterThanOrEqual(44);
+
+  const [mapBox, reportBox] = await Promise.all([
+    page.locator("#map").boundingBox(),
+    page.getByRole("link", { name: "Report a flood" }).boundingBox()
+  ]);
+  expect(reportBox.width).toBeLessThan(mapBox.width / 2);
+  expect(reportBox.height).toBeLessThanOrEqual(56);
+  expect(reportBox.x).toBeGreaterThanOrEqual(mapBox.x);
+  expect(reportBox.y + reportBox.height).toBeLessThanOrEqual(mapBox.y + mapBox.height);
 
   await filterSummary.click();
   await expect(filterPanel).toHaveAttribute("open", "");
@@ -79,6 +89,61 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-filter-count")).toHaveText("1");
   await page.locator("#dep").selectOption("");
   await expect(page.locator("#map-filter-count")).toBeHidden();
+});
+
+test("phone header keeps the three PPFM actions together instead of leaving Report flood in a half-width row", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/index.html#map");
+  await page.evaluate(() => document.fonts.ready);
+
+  const actions = [
+    page.getByRole("link", { name: "Intro guide", exact: true }),
+    page.getByRole("button", { name: "Filipino", exact: true }),
+    page.getByRole("link", { name: "Report flood", exact: true })
+  ];
+  const [navBox, ...boxes] = await Promise.all([
+    page.locator(".site-nav .nav-actions").boundingBox(),
+    ...actions.map(action => action.boundingBox())
+  ]);
+  expect(boxes.every(box => box.height >= 40)).toBe(true);
+  expect(boxes.every(box => box.x >= navBox.x && box.x + box.width <= navBox.x + navBox.width + 1)).toBe(true);
+  expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThanOrEqual(1);
+});
+
+test("resizing into the compact map layout collapses filters and legend through the full phone breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 844 });
+  await page.goto("/index.html#map");
+
+  const filterPanel = page.locator("#map-filter-panel");
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#lg")).toBeVisible();
+
+  await page.setViewportSize({ width: 600, height: 844 });
+  await expect(filterPanel).not.toHaveAttribute("open", "");
+  await expect(page.locator("#lg")).toBeHidden();
+  expect(await page.locator(".map-tools button span").evaluateAll(spans =>
+    spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
+
+  const locationBox = await page.locator("#map-locate").boundingBox();
+  expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.width).toBeLessThanOrEqual(56);
+  expect(locationBox.height).toBeGreaterThanOrEqual(44);
+
+  await filterPanel.locator("summary").click();
+  await expect(filterPanel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+});
+
+test("compact map results stay in document flow instead of covering the map as a fixed sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#map");
+  await page.locator("#map").scrollIntoViewIfNeeded();
+
+  await expect.poll(() => page.locator("body").evaluate(body => body.classList.contains("map-sheet-active"))).toBe(true);
+  await expect.poll(() => page.locator("#map-report-sheet").evaluate(sheet => getComputedStyle(sheet).position)).toBe("static");
+  await expect(page.locator(".sheet-handle")).toBeHidden();
+  await expect(page.locator(".map-sheet-controls")).toBeHidden();
+  await expect(page.locator("#map-reports")).toHaveCSS("overflow", "hidden");
 });
 
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {

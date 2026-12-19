@@ -315,7 +315,7 @@ h3 { color: var(--ppfm-forest-850); }
 .data-freshness { margin: 0 0 8px; color: var(--ppfm-sage-600); font-size: 11px; }
 .map-shell { overflow: hidden; border: 1px solid var(--ppfm-sage-200); border-radius: 10px; box-shadow: 0 6px 18px rgb(23 60 56 / 12%); }
 #map { height: clamp(430px, 58vh, 650px); border: 0; border-radius: 0; background: #c8dad8; }
-.map-action { left: 12px; bottom: 12px; border-radius: 6px; background: var(--ppfm-forest-700); box-shadow: 0 4px 12px rgb(23 60 56 / 22%); }
+.map-action { top: auto; right: auto; left: 12px; bottom: 12px; border-radius: 6px; background: var(--ppfm-forest-700); box-shadow: 0 4px 12px rgb(23 60 56 / 22%); }
 .map-action::before { display: none; animation: none !important; }
 .map-action:hover { background: var(--ppfm-forest-500); transform: translateY(-1px); }
 .lg { margin-top: 10px; border-color: var(--ppfm-sage-200); border-radius: 8px; background: var(--ppfm-cream-100); color: var(--ppfm-sage-600); box-shadow: none; font-size: 12px; }
@@ -403,8 +403,57 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .safety-actions .p { flex: 0 0 auto; }
   .map-workspace { gap: 12px; }
   .map-side-column { gap: 10px; }
+  /* Keep map utilities as a compact icon dock on every phone width. Without this,
+     the location action can expand into an awkward full-width toolbar bar. */
+  .map-tools { display: grid; grid-template-columns: repeat(3, 48px); width: max-content; max-width: 100%; gap: 6px; }
+  .map-tools button { width: 48px; min-height: 48px; justify-content: center; padding: 0; }
+  .map-tools button span { display: none; }
+  .map-tools button svg { width: 20px; height: 20px; }
   .map-filter-panel > summary { display: flex; }
   .map-filter-panel:not([open]) .map-filters { display: none; }
+  /* The redesigned map keeps report results in normal flow after the map. The legacy
+     mobile sheet can otherwise become a fixed overlay as soon as the map is in view,
+     blocking part of the canvas and surfacing hidden sheet controls. */
+  body.map-sheet-active .map-report-sheet {
+    position: static;
+    z-index: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    display: block;
+    height: auto;
+    flex-direction: initial;
+    gap: 0;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body.map-sheet-active .map-report-sheet[data-snap="half"],
+  body.map-sheet-active .map-report-sheet[data-snap="full"] { height: auto; }
+  body.map-sheet-active .sheet-handle,
+  body.map-sheet-active .map-sheet-controls { display: none; }
+  body.map-sheet-active #map-reports {
+    min-height: auto;
+    flex: initial;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ppfm-sage-200);
+    border-radius: 8px;
+    background: var(--ppfm-cream-50);
+    box-shadow: 0 4px 12px rgb(23 60 56 / 5%);
+  }
+  body.map-sheet-active #map-reports[open] { min-height: auto; }
+  body.map-sheet-active #map-reports > summary {
+    position: static;
+    top: auto;
+    z-index: auto;
+    padding: 0 14px;
+    background: var(--ppfm-cream-100);
+  }
   #map { height: clamp(360px, 52dvh, 500px); }
   #map-kpis > div { padding: 11px 8px; }
   #map-kpis b { font-size: 20px; }
@@ -425,13 +474,12 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .site-nav .public-links .staff-link { grid-column: auto; }
   .site-nav .public-links .nav-link-icon { display: none; }
   .site-nav .public-links .nav-link-short { display: inline; }
-  .site-nav .nav-actions { width: 100%; justify-content: flex-end; }
+  /* The legacy phone nav uses a two-column grid. With three PPFM actions, that leaves
+     Report flood alone in a half-width second row even though all three fit at 320px. */
+  .site-nav .nav-actions { display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; }
+  .site-nav .nav-actions > * { width: auto; }
   .site-nav .nav-actions .intro-link, .site-nav .language-toggle, .site-nav a.p { min-height: 40px; }
   .site-nav .nav-actions .intro-link { padding-inline: 9px; }
-  .map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; }
-  .map-tools button { width: 100%; min-height: 46px; justify-content: center; padding: 0; }
-  .map-tools button span { display: none; }
-  .map-tools button svg { width: 20px; height: 20px; }
   .map-filter-panel > summary { min-height: 48px; }
   .map-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .map-filters label:first-child { grid-column: 1 / -1; }

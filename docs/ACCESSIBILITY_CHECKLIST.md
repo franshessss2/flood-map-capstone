@@ -24,13 +24,13 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | 2.2.1 Timing Adjustable | Manual pending | Toasts clear after five seconds and can be dismissed. Review whether all real users have enough time to read status messages. |
 | 2.2.2 Pause, Stop, Hide | Manual pending | Skeleton shimmer pauses when the tab is hidden and is disabled for reduced motion. Verify the behavior is sufficient for users who need motion controls. |
 | 2.3.1 Three Flashes or Below Threshold | Not applicable | The app contains no flashing content. |
-| 2.4.1 Bypass Blocks | Manual pending | The approved compact public-map header omits the former skip control. Before production, confirm an equivalent keyboard bypass is available without reintroducing an unapproved visible control. |
+| 2.4.1 Bypass Blocks | Manual pending | The approved compact public-map header omits the former visible skip control. Manually assess sequential keyboard travel through the shared header and the direct-map route; decide whether an additional non-visible bypass is required before launch. |
 | 2.4.2 Page Titled | Passed | Axe test scans each routed public view; the document has a descriptive site title. |
 | 2.4.3 Focus Order | Manual pending | Keyboard report, sheet, photo dialog and review dialog flows are tested. Complete end-to-end review of every view manually. |
 | 2.4.4 Link Purpose (In Context) | Manual pending | Axe checks link names. Review that every link's purpose is clear in its surrounding text. |
 | 2.4.5 Multiple Ways | Manual pending | Header navigation, footer links and the map report list provide routes and alternatives; confirm the full site manually. |
 | 2.4.6 Headings and Labels | Manual pending | Axe scans heading semantics and form names; verify the one-page heading hierarchy by sight and with a screen reader. |
-| 2.4.7 Focus Visible | Passed | Playwright test `mobile dark mode has a keyboard skip link, visible focus and readable primary action` checks visible focus. |
+| 2.4.7 Focus Visible | Manual pending | Unit and browser coverage verify focus-token contrast, including the high-contrast preference. Complete a keyboard-only visual review of every public, intro, and reviewer control before launch. |
 | 2.5.1 Pointer Gestures | Manual pending | The map has alternatives for report locations and map zoom. Test touch gestures on supported devices. |
 | 2.5.2 Pointer Cancellation | Manual pending | Verify touch and mouse cancellation behavior on devices. |
 | 2.5.3 Label in Name | Passed | Axe test scans accessible names and form labels across all public views. |
@@ -63,3 +63,4 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 - No keyboard-only audit of every public and admin screen was completed by a human.
 - Browser zoom, text-spacing overrides, high-contrast operating-system modes and assistive technology were not tested on physical devices.
 - Live Turnstile, Supabase authorization, and hosted Storage accessibility were not exercised by this browser audit.
+- The guided walkthrough's automatic advance, keyboard navigation, tap/click map handoff, and manual reading order still need a screen-reader review.

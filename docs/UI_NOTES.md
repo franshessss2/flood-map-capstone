@@ -7,7 +7,7 @@ This note records durable interface decisions. It is not a release report; curre
 - `css/tokens.css` centralizes spacing, radii, shadows, typography, color roles, and z-index layers. Spacing uses 8 px steps.
 - The approved public-map layer uses a civic forest-green, warm-cream, sage, and restrained-coral palette. It keeps the paper-like civic presentation in system dark mode; focus/control borders and depth-chart marks meet the lower non-text threshold used by the tests.
 - Public Sans Regular is vendored with its SIL Open Font License 1.1. It covers the Latin script used for Filipino interface text; system fonts supply heavier weights.
-- The interface uses inline SVG and CSS motion rather than a separate icon or animation library.
+- The supplied PPFM pin artwork is self-hosted as optimized raster assets for the public header, walkthrough, PWA/browser icons, Android launcher, and Windows wrapper. Supplemental controls use inline SVG and CSS motion rather than a separate icon or animation library.
 
 ## Safety, trust, and data meaning
 
@@ -28,7 +28,7 @@ This note records durable interface decisions. It is not a release report; curre
 ## Motion and accessibility
 
 - Portal interactions use short CSS transitions. Focus and status announcements are immediate. Reduced-motion preferences disable nonessential fades, shimmer, and sheet transitions.
-- The public walkthrough uses semantic illustrations of reporting, review, and publication. It advances automatically, loops, supports keyboard/swipe movement, and fades to the direct map route on tap/click or Enter. Its assistive-technology skip link remains available, and reduced-motion preferences remove nonessential motion.
+- The public walkthrough uses semantic illustrations of reporting, review, and publication. It advances automatically, loops, supports keyboard/swipe movement, and hands off to the direct map route on tap/click or Enter. The public-map header has a dedicated **Intro guide** action, including at compact widths, so map users can replay the walkthrough. Reduced-motion preferences remove nonessential motion.
 - Automated accessibility checks cover public views at representative viewport sizes, themes, and interface languages. They do not replace assistive-technology testing, physical-device review, authenticated-admin review, or live third-party Turnstile testing. See [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) for the criterion-by-criterion record.
 - Validation errors expose `aria-invalid`, associate their explanatory text through `aria-describedby`, and use live status where appropriate. Dialogs support Escape and focus return.
 

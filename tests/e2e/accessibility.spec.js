@@ -25,6 +25,14 @@ test("public views have no serious or critical axe violations at mobile and desk
           await page.goto("/#" + view);
           await expect(page.locator("#v-" + view)).toBeVisible();
           await page.locator("#v-" + view).evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+          if (view === "map") {
+            const rainfallValue = page.locator("#home-rainfall-value");
+            // Rainfall completes after the view's initial animation collection. Wait for
+            // its finite number-reveal too, so Axe evaluates settled visible text rather
+            // than a partially transparent transition frame.
+            await expect(rainfallValue).not.toHaveClass(/skeleton/);
+            await rainfallValue.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+          }
           if (view === "stats") await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
           await page.evaluate(() => document.fonts.ready);
           const results = await new AxeBuilder({ page }).analyze();

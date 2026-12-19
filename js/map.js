@@ -33,6 +33,7 @@ let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
 let skipViewportRefresh = false;
+const compactMapControls = matchMedia("(max-width: 760px)");
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
@@ -139,11 +140,19 @@ function centerOnUserLocation() {
   }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 });
 }
 
+function syncMapLegendForViewport() {
+  // The compact phone toolbar includes a dedicated legend control. Do not leave the
+  // full legend open beside it after a resize or rotation into that layout.
+  setLegendVisible(!compactMapControls.matches);
+}
+
 export function initMapControls() {
   $("#map-locate").onclick = centerOnUserLocation;
   $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
   $("#legend-toggle").onclick = () => setLegendVisible(!legendVisible);
-  setLegendVisible(!matchMedia("(max-width: 540px)").matches);
+  if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);
+  else compactMapControls.addListener?.(syncMapLegendForViewport);
+  syncMapLegendForViewport();
   setBoundaryButton();
 }
 
