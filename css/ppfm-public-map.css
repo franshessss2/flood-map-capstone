@@ -403,6 +403,12 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .safety-actions .p { flex: 0 0 auto; }
   .map-workspace { gap: 12px; }
   .map-side-column { gap: 10px; }
+  /* Keep map utilities as a compact icon dock on every phone width. Without this,
+     the location action can expand into an awkward full-width toolbar bar. */
+  .map-tools { display: grid; grid-template-columns: repeat(3, 48px); width: max-content; max-width: 100%; gap: 6px; }
+  .map-tools button { width: 48px; min-height: 48px; justify-content: center; padding: 0; }
+  .map-tools button span { display: none; }
+  .map-tools button svg { width: 20px; height: 20px; }
   .map-filter-panel > summary { display: flex; }
   .map-filter-panel:not([open]) .map-filters { display: none; }
   #map { height: clamp(360px, 52dvh, 500px); }
@@ -428,10 +434,6 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .site-nav .nav-actions { width: 100%; justify-content: flex-end; }
   .site-nav .nav-actions .intro-link, .site-nav .language-toggle, .site-nav a.p { min-height: 40px; }
   .site-nav .nav-actions .intro-link { padding-inline: 9px; }
-  .map-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 4px; }
-  .map-tools button { width: 100%; min-height: 46px; justify-content: center; padding: 0; }
-  .map-tools button span { display: none; }
-  .map-tools button svg { width: 20px; height: 20px; }
   .map-filter-panel > summary { min-height: 48px; }
   .map-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .map-filters label:first-child { grid-column: 1 / -1; }

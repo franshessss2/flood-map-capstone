@@ -67,6 +67,7 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
 
   const locationBox = await page.locator("#map-locate").boundingBox();
   expect(locationBox.width).toBeGreaterThanOrEqual(44);
+  expect(locationBox.width).toBeLessThanOrEqual(56);
   expect(locationBox.height).toBeGreaterThanOrEqual(44);
 
   await filterSummary.click();
