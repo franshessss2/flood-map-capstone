@@ -458,6 +458,24 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   }
 }
 
+/* Do not dilute the user's requested high-contrast overrides. */
+@media (prefers-contrast: more) {
+  :root {
+    --ink-muted: #35424a;
+    --surface-soft: #e6ebed;
+    --line: #34404a;
+    --focus: #000000;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink-muted: #d2dbe1;
+      --surface-soft: #26343d;
+      --line: #d2dbe1;
+      --focus: #ffffff;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .view-enter, .map-filter-panel .map-filters, .leaflet-marker-icon.flood-pin.is-selected::before, .leaflet-marker-icon.flood-pin.is-selected::after { animation: none !important; }
 }

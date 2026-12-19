@@ -32,4 +32,8 @@ test("the redesign honors reduced motion and keeps selected-pin feedback finite"
   assert.match(css, /\.leaflet-marker-icon\.flood-pin\.is-selected::before \{ animation-duration: 180ms;/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /\.map-action::before \{ display: none; animation: none !important; \}/);
+
+  const finalHighContrastBlock = css.slice(css.lastIndexOf("@media (prefers-contrast: more)"));
+  assert.match(finalHighContrastBlock, /--focus: #000000;/);
+  assert.match(finalHighContrastBlock, /@media \(prefers-color-scheme: dark\)[\s\S]*?--focus: #ffffff;/);
 });
