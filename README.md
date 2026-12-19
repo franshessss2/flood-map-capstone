@@ -1,35 +1,45 @@
 # Puerto Princesa Flood Map
 
-**A web-based flood reporting and flood-prone area mapping system for Puerto Princesa City, Palawan**
+**A web-based flood reporting and flood-prone-area mapping system for Puerto Princesa City, Palawan**
 BSIT Capstone 1
 
-Puerto Princesa Flood Map (PPFM) lets residents add a safe flood observation for CDRRMO review. The public map shows verified reports, groups nearby markers, and highlights recurring-report areas. It also includes statistics, advisories, and an installable web app.
+Puerto Princesa Flood Map (**PPFM**) lets residents share a safe flood observation for CDRRMO review. The public map shows verified reports, groups nearby markers, and highlights recurring-report areas. It also provides public advisories, statistics, and an installable web app.
 
-PPFM is community context, not emergency dispatch or an official warning channel. For immediate danger, call **911** and follow official PAGASA and local-government guidance.
+> **Emergency safety:** PPFM provides community context. It is **not** emergency dispatch, an official warning channel, or a substitute for official guidance. For immediate danger, call **911** and follow PAGASA and local-government guidance.
 
 ## Run locally
 
-Use Node.js 24.23.0 LTS, pinned in `.nvmrc`. With a compatible version manager, run `nvm use`.
+Use Node.js **24.23.0**, pinned in `.nvmrc`. With a compatible version manager, run `nvm use`.
 
 ```sh
 npm ci
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173) for the guided walkthrough. Use [the direct map route](http://127.0.0.1:4173/index.html#map) to bypass it, or [the CDRRMO route](http://127.0.0.1:4173/index.html#admin) for reviewer sign-in.
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The bare entry opens the self-hosted guided walkthrough; direct links remain available for testing and operations:
 
-The local frontend reads from the shared Supabase project. It does not create fictional records. The site does not queue submissions on a device or retain review decisions locally. Protected reporting is restricted to the approved production origin and fails closed until its rollout prerequisites are verified.
+| Destination | Local URL |
+| --- | --- |
+| Guided walkthrough | [http://127.0.0.1:4173/intro.html](http://127.0.0.1:4173/intro.html) |
+| Public map | [http://127.0.0.1:4173/index.html#map](http://127.0.0.1:4173/index.html#map) |
+| CDRRMO reviewer sign-in | [http://127.0.0.1:4173/index.html#admin](http://127.0.0.1:4173/index.html#admin) |
+
+The public-map header includes **Intro guide** to replay the walkthrough without losing the direct map route. The original PPFM pin artwork is self-hosted in the header, walkthrough, browser/PWA icons, and Android and Windows wrappers.
+
+The frontend reads from the shared Supabase project. It does not create fictional records. It does not queue submissions on a device or retain review decisions locally. Protected reporting is restricted to the approved production origin and fails closed until its rollout prerequisites are verified.
 
 ## Project guides
 
 | Need | Guide |
 | --- | --- |
-| Use the public map, report a flood, or review reports | [User guide](docs/USER_MANUAL.md) |
-| Understand interface, responsive, accessibility, and safety decisions | [UI design and accessibility decisions](docs/UI_NOTES.md) |
-| Review accessibility coverage and remaining manual checks | [Accessibility checklist](docs/ACCESSIBILITY_CHECKLIST.md) |
-| Deploy the shared service and Edge Functions | [Supabase deployment guide](supabase/README.md) |
-| Complete the hosted rollout prerequisites | [Production rollout checklist](docs/PRODUCTION_ROLLOUT.md) |
-| Run and interpret source, browser, and hosted checks | [Validation matrix](docs/TEST_CASES.md) |
+| Use the public map, report a flood, replay the guide, or review reports | [User guide](docs/USER_MANUAL.md) |
+| Understand interface, responsive, accessibility, branding, and safety decisions | [UI design and accessibility decisions](docs/UI_NOTES.md) |
+| Review accessibility coverage and remaining human checks | [Accessibility checklist](docs/ACCESSIBILITY_CHECKLIST.md) |
+| Run and interpret source, browser, native-wrapper, and hosted checks | [Validation matrix](docs/TEST_CASES.md) |
+| Complete the hosted rollout prerequisites and publish the static build | [Production rollout checklist](docs/PRODUCTION_ROLLOUT.md) |
+| Deploy the shared database, storage, authentication, and Edge Functions | [Supabase deployment guide](supabase/README.md) |
+| Build the Android hosted-service wrapper | [Android guide](android/README.md) |
+| Build the Windows hosted-service wrapper | [Windows guide](desktop/README.md) |
 
 ## Architecture
 
@@ -73,15 +83,22 @@ The [Supabase deployment guide](supabase/README.md) is the source of truth for d
 
 ## Build and validate
 
+Run the source checks before creating a release candidate:
+
 ```sh
 npm run lint
 npm test
 npm run build
+```
+
+`npm run build` recreates the deployable `publish/` tree; deploy that tree rather than an ad-hoc subset of source files. To run the browser suite locally, install the pinned Playwright browser first:
+
+```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run build` creates the static `publish/` tree. Run Edge Function checks from `supabase/functions` with Deno 2.9.6:
+Run Edge Function checks from `supabase/functions` with Deno **2.9.6**:
 
 ```sh
 deno task check
@@ -89,4 +106,4 @@ deno task lint
 deno task test
 ```
 
-The [validation matrix](docs/TEST_CASES.md) identifies the expected outcome and scope of each source, browser, and hosted check.
+The [validation matrix](docs/TEST_CASES.md) identifies the expected outcome and scope of each source, browser, native-wrapper, and hosted check.

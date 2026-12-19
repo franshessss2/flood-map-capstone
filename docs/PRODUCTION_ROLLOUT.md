@@ -5,7 +5,15 @@ The frontend source is configured for the shared Supabase project and approved w
 - Supabase project: `lhpshpcdoxcaxpmanosr`
 - Web origin: `https://flood-map-capstone.pages.dev`
 
-The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting yet**: the application intentionally fails closed until every item below is complete.
+The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting yet:** the application intentionally fails closed until every item below is complete.
+
+## Build and publish the exact static release
+
+1. Start from the approved release commit and install the pinned Node.js version (`24.23.0`).
+2. Run `npm ci`, `npm run lint`, `npm test`, and `npm run build`. Treat a failed check as a release blocker.
+3. Publish the generated `publish/` directory, not an ad-hoc collection of source files. It contains the required documents and self-hosted assets: `index.html`, `intro.html`, `_headers`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `data/`, `icons/`, `intro-assets/`, and `vendor/`.
+4. Confirm the hosted root opens `intro.html`; `index.html#map` and `index.html#admin` remain direct/reloadable routes; **Intro guide** returns map users to the walkthrough; and the PPFM artwork appears in the header, walkthrough, browser icon, and installed PWA icon.
+5. Confirm the Pages response retains the restrictive `_headers` CSP. The source repository contains no Cloudflare account credentials or direct-upload token, so the Pages project owner must perform or authorize the deployment.
 
 ## Operator-owned prerequisites
 
@@ -15,16 +23,15 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.
 5. Verify the existing Supabase Auth user matches the existing `public.admins` allowlist row. Do not add an unreviewed administrator automatically.
 6. In Supabase Auth, enforce a minimum reviewer password length of **12 characters**, enable breached-password screening, and enable the password-changed notification email. These are server-side controls: the recovery form repeats the minimum for immediate feedback but cannot replace the hosted Auth policy.
-7. Publish this static build to the approved Cloudflare Pages origin, including `intro.html`, `css/intro.css`, and `js/intro.js`. The source repository does not contain Cloudflare account credentials or a direct-upload token, so the Pages project owner must perform or authorize this deployment. Confirm `https://flood-map-capstone.pages.dev/intro.html` returns HTTP 200 before rebuilding or distributing native wrappers.
 
 ## Required hosted acceptance checks
 
 - Submit one valid report from the Pages origin with a fresh Turnstile token; expect one pending row and, if enabled, one sanitized private JPEG object.
 - Confirm an outside-city pin is rejected by the exact boundary RPC and no photo remains.
-- Sign in as the existing allowlisted reviewer, inspect a pending record, and verify it. The reviewer must explicitly choose an approximate (roughly 220-metre grid-snapped) public location or withhold it; for every resident note, choose to withhold it, publish the original, or enter a one-report redaction; and explicitly choose whether an attached photo is public. Confirm withheld reports have no public map pin, withheld notes are absent from the map popup, the displayed report date has no time, and withheld photos cannot download.
+- Sign in as the existing allowlisted reviewer, inspect a pending record, and verify it. The reviewer must explicitly choose an approximate (roughly 220-metre grid-snapped) public location or withhold it; for every resident note, choose to withhold it, publish the original, or enter a one-report redaction; and explicitly choose whether any photo is public. Confirm withheld reports have no public map pin, withheld notes are absent from the map popup, the displayed report date has no time, and withheld photos cannot download.
 - From a fresh anonymous and a non-allowlisted Auth session, request `reports?select=lat,lng,note,photo_path,created_at,reviewed_at`; expect a column-permission error. Confirm the public map requests only `public_lat`, `public_lng`, `public_note`, `public_photo_path`, and `public_reported_at` aliases and never receives private fields.
 - Review all pre-phase-two public reports using **Change public release** before deciding whether any should return to the public map. Do not bulk-copy exact locations, raw notes, precise timestamps, or photo paths into public fields.
 - Request a password reset for the allowlisted reviewer, open the one-time email link at the approved Pages origin, set a new password, and confirm the reviewer can sign in again. Check that the reset token is not left in the address bar.
 - Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
 - Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
-- Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers begin at the same hosted walkthrough URL and open the shared map on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.
+- Only after those checks pass, publish rebuilt Android and Windows wrappers. Both wrappers begin at the same hosted walkthrough URL, use the same PPFM artwork, and open the shared map on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.
