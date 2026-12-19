@@ -94,13 +94,14 @@ header.site-header {
 }
 .identity-copy { display: block; min-width: 0; }
 .brand-mark {
+  display: block;
   width: 46px;
   height: 46px;
-  padding: 7px;
+  flex: none;
+  object-fit: cover;
   border: 0;
   border-radius: 14px;
-  background: var(--ppfm-forest-700);
-  color: var(--ppfm-sand);
+  background: #112e40;
   box-shadow: 0 6px 16px rgb(23 61 51 / 18%);
 }
 .site-seal { width: 46px; height: 46px; }
@@ -413,7 +414,9 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
 
 @media (max-width: 480px) {
   main { padding-top: 12px; }
-  .brand-mark, .site-seal { width: 40px; height: 40px; padding: 6px; border-radius: 12px; }
+  .brand-mark, .site-seal { width: 40px; height: 40px; border-radius: 12px; }
+  .site-seal { padding: 6px; }
+  .brand-mark { padding: 0; }
   .site-header h1 { font-size: 20px; }
   .site-subtitle { font-size: 8px; }
   .portal-status { display: none; }
