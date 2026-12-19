@@ -411,6 +411,49 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .map-tools button svg { width: 20px; height: 20px; }
   .map-filter-panel > summary { display: flex; }
   .map-filter-panel:not([open]) .map-filters { display: none; }
+  /* The redesigned map keeps report results in normal flow after the map. The legacy
+     mobile sheet can otherwise become a fixed overlay as soon as the map is in view,
+     blocking part of the canvas and surfacing hidden sheet controls. */
+  body.map-sheet-active .map-report-sheet {
+    position: static;
+    z-index: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    display: block;
+    height: auto;
+    flex-direction: initial;
+    gap: 0;
+    overflow: visible;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body.map-sheet-active .map-report-sheet[data-snap="half"],
+  body.map-sheet-active .map-report-sheet[data-snap="full"] { height: auto; }
+  body.map-sheet-active .sheet-handle,
+  body.map-sheet-active .map-sheet-controls { display: none; }
+  body.map-sheet-active #map-reports {
+    min-height: auto;
+    flex: initial;
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--ppfm-sage-200);
+    border-radius: 8px;
+    background: var(--ppfm-cream-50);
+    box-shadow: 0 4px 12px rgb(23 60 56 / 5%);
+  }
+  body.map-sheet-active #map-reports[open] { min-height: auto; }
+  body.map-sheet-active #map-reports > summary {
+    position: static;
+    top: auto;
+    z-index: auto;
+    padding: 0 14px;
+    background: var(--ppfm-cream-100);
+  }
   #map { height: clamp(360px, 52dvh, 500px); }
   #map-kpis > div { padding: 11px 8px; }
   #map-kpis b { font-size: 20px; }

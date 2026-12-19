@@ -115,6 +115,18 @@ test("resizing into the compact map layout collapses filters and legend through 
   await expect(page.locator("#per")).toBeVisible();
 });
 
+test("compact map results stay in document flow instead of covering the map as a fixed sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/index.html#map");
+  await page.locator("#map").scrollIntoViewIfNeeded();
+
+  await expect.poll(() => page.locator("body").evaluate(body => body.classList.contains("map-sheet-active"))).toBe(true);
+  await expect.poll(() => page.locator("#map-report-sheet").evaluate(sheet => getComputedStyle(sheet).position)).toBe("static");
+  await expect(page.locator(".sheet-handle")).toBeHidden();
+  await expect(page.locator(".map-sheet-controls")).toBeHidden();
+  await expect(page.locator("#map-reports")).toHaveCSS("overflow", "hidden");
+});
+
 test("selecting a listed report keeps its popup open while the map recenters", async ({ page }) => {
   const report = {
     id: "00000000-0000-4000-8000-000000000002",
