@@ -455,6 +455,9 @@ test("panning keeps the visible map summary stable while only viewport reports r
   const initialProneRequests = proneRequests;
   holdViewportRequest = true;
 
+  // The map view opens on its heading, so bring the canvas fully into view before dragging:
+  // a drag that starts near the bottom edge of the screen never reaches the map.
+  await page.locator("#map").scrollIntoViewIfNeeded();
   const box = await page.locator("#map").boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
