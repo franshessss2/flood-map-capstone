@@ -96,6 +96,34 @@ test("a late map-location result cannot recenter a map the resident already move
   await expect(page.locator("#toast")).not.toContainText("Map centered on your device location.");
 });
 
+test("a pending map-location request is cancelled when the resident leaves and returns", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolvePriorMapLocation = success;
+        }
+      }
+    });
+  });
+
+  const location = page.locator("#map-locate");
+  await location.click();
+  await expect(location).toBeDisabled();
+  await page.locator(".site-nav a.p[href='#report']").click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(location).toBeEnabled();
+
+  await page.evaluate(() => window.resolvePriorMapLocation({
+    coords: { latitude: 9.9, longitude: 118.9, accuracy: 15 }
+  }));
+  await expect(page.locator("#toast")).not.toContainText("Map centered on your device location.");
+});
+
 test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html#map");

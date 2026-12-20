@@ -4,8 +4,11 @@ import test from "node:test";
 
 const root = new URL("../../", import.meta.url);
 
-test("map controls share boundary loading and wait for clustered markers before opening a list selection", async () => {
-  const map = await readFile(new URL("js/map.js", root), "utf8");
+test("map controls cancel a previous-visit location request and wait for clustered markers before opening a list selection", async () => {
+  const [map, app] = await Promise.all([
+    readFile(new URL("js/map.js", root), "utf8"),
+    readFile(new URL("js/app.js", root), "utf8")
+  ]);
 
   assert.match(map, /let boundaryLayerLoad;/);
   assert.match(map, /async function loadBoundaryLayer\(\)/);
@@ -15,6 +18,9 @@ test("map controls share boundary loading and wait for clustered markers before 
   assert.match(map, /async function toggleBarangayBoundaries\(\)[\s\S]*?!mainMap\.hasLayer\(layer\)/);
   assert.match(map, /let locationRequest = 0;/);
   assert.match(map, /function cancelPendingMapLocation\(\) \{\s*if \(!locationPending\) return;[\s\S]*?locationRequest\+\+;/);
+  assert.match(map, /export function cancelMapLocation\(\) \{[\s\S]*?cancelPendingMapLocation\(\);/);
+  assert.match(app, /import \{ cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout \} from "\.\/map\.js";/);
+  assert.match(app, /if \(current !== "map"\) cancelMapLocation\(\);/);
   assert.match(map, /const request = \+\+locationRequest;[\s\S]*?if \(request !== locationRequest\) return;/);
   assert.match(map, /mainMap\.on\("movestart", cancelPendingMapLocation\)/);
   assert.match(map, /function focusReportFromList\(row\)/);

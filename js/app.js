@@ -1,7 +1,7 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D } from "./config.js";
 import { clearRetiredClientData } from "./live-bootstrap.js";
-import { drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
+import { cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { cancelReportLocation, initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
@@ -60,8 +60,9 @@ function route(focus = false) {
     section.hidden = name !== current;
     section.classList.toggle("view-enter", name === current);
   }
-  // The report draft remains in memory between routes, but a permission callback from
-  // an earlier visit must not place a device location into it after the resident returns.
+  // Keep draft and map state between routes, but permission callbacks belong only to
+  // the visit that started them and must not apply after the resident returns.
+  if (current !== "map") cancelMapLocation();
   if (current !== "report") cancelReportLocation();
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;

@@ -121,6 +121,12 @@ function cancelPendingMapLocation() {
   $("#map-locate").disabled = false;
 }
 
+export function cancelMapLocation() {
+  // A location permission response belongs to the map visit that started it. Retain the
+  // map state between routes, but not a delayed request that could move it on return.
+  cancelPendingMapLocation();
+}
+
 function centerOnUserLocation() {
   const control = $("#map-locate");
   if (!navigator.geolocation) {
