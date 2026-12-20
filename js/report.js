@@ -383,6 +383,13 @@ async function copyReference() {
   toast("Reference ID copied.");
 }
 
+export function cancelReportLocation() {
+  // A report draft may remain available after navigation, but a device-location request
+  // belongs to the visit that started it. Do not let a late prior-visit result alter a
+  // form after the resident has left and returned.
+  locationSelection++;
+}
+
 export async function showReport() {
   if (!form.hidden && activeStep === 1) reportMap.invalidateSize();
   if (activeStep === 3 && !form.hidden) await ensureWidget();

@@ -353,12 +353,12 @@ test("a device-location result is ignored after the resident leaves the report f
   await page.getByRole("button", { name: "Use my location" }).click();
   await page.locator(".site-nav .public-links a[href='#map']").click();
   await expect(page.locator("#v-map")).toBeVisible();
+  await page.locator(".site-nav a.p[href='#report']").click();
+  await expect(page.locator("#v-report")).toBeVisible();
   await page.evaluate(() => window.resolveDeferredReportLocation({
     coords: { latitude: 9.77807129, longitude: 118.76037558 }
   }));
 
-  await page.locator(".site-nav a.p[href='#report']").click();
-  await expect(page.locator("#v-report")).toBeVisible();
   await expect(page.locator("#lat")).toHaveValue("");
   await expect(page.locator("#lng")).toHaveValue("");
 });
