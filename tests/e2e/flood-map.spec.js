@@ -805,6 +805,22 @@ test("a rejected photo is removed from an already-open report summary", async ({
   await expect(page.locator("#summary-photo")).toBeHidden();
 });
 
+test("the advisories view says when it could not load instead of looking empty", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await page.context().setOffline(true);
+  await page.locator("a[href='#advisories']").first().click();
+
+  // An empty list and a failed request must not look the same on a safety view.
+  await expect(page.locator("#advisories-error")).toBeVisible();
+  await expect(page.locator("#notices")).not.toContainText("No active advisories.");
+
+  await page.context().setOffline(false);
+  await page.locator("#retry-advisories").click();
+  await expect(page.locator("#advisories-error")).toBeHidden();
+  await expect(page.locator("#notices")).toContainText("No active advisories.");
+  await expect(page.locator("#advisories-error")).toBeHidden();
+});
+
 test("the security check is attempted again once the connection returns", async ({ page }) => {
   // The suite aborts the third-party script, so the challenge is unavailable either way.
   // What matters here is when the page asks for it: never while offline, and again as

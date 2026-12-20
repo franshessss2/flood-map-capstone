@@ -27,12 +27,21 @@ function notice(row) {
 export async function showAdvisories() {
   const version = ++publicRequest;
   clearTimeout(expiryTimer);
+  const retriedFromError = document.activeElement?.id === "retry-advisories";
+  $("#advisories-error").hidden = true;
+  const loading = node("p", "Loading advisories", "skeleton");
+  loading.setAttribute("role", "status");
+  $("#notices").replaceChildren(loading);
   let rows;
   try {
     rows = await API.advisories();
-  } catch (error) {
+  } catch {
     if (version !== publicRequest) return;
-    throw error;
+    // An empty advisory list and a failed request look identical to a resident, and this
+    // view is about safety. Say which one happened and offer the retry.
+    $("#notices").replaceChildren();
+    $("#advisories-error").hidden = false;
+    return;
   }
   if (version !== publicRequest) return;
   function renderActive() {
@@ -49,6 +58,13 @@ export async function showAdvisories() {
     }
   }
   renderActive();
+  if (retriedFromError) {
+    const heading = $("#notices-title");
+    if (heading instanceof HTMLElement) {
+      heading.tabIndex = -1;
+      heading.focus();
+    }
+  }
 }
 
 function clearEditor() {
@@ -111,6 +127,7 @@ export function resetAdvisoryEditor() {
 }
 
 export function initAdvisories() {
+  $("#retry-advisories").onclick = () => void showAdvisories();
   $("#advisory-cancel").onclick = clearEditor;
   $("#advisory-form").onsubmit = async event => {
     event.preventDefault();
