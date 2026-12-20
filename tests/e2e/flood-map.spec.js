@@ -234,6 +234,30 @@ test("resizing into the compact map layout collapses filters and legend through 
   await expect(page.locator("#per")).toBeVisible();
 });
 
+test("the monthly chart names the month instead of printing a raw date", async ({ page }) => {
+  // The aggregate groups by day, so the chart used to show "2026-12" as its label.
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/rest/v1/rpc/public_stats", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      by_barangay: [["San Pedro", 3]],
+      by_depth: [["waist", 2]],
+      by_day: [["2026-11-03", 2], ["2026-12-01", 5]]
+    })
+  }));
+
+  await page.goto("/index.html#stats");
+  const chart = page.locator("#sm");
+  await expect(chart).toContainText("Dec 2026");
+  await expect(chart).not.toContainText("2026-12");
+  await expect(page.locator("#sm-takeaway")).toHaveText("Month with the most verified reports: Dec 2026 (5 reports).");
+
+  await page.locator("#language-toggle").click();
+  await expect(chart).toContainText("Dis 2026");
+  await expect(chart).not.toContainText("Dec 2026");
+  await expect(page.locator("#sm-takeaway")).toHaveText("Buwan na may pinakamaraming beripikadong ulat: Dis 2026 (5 ulat).");
+});
+
 test("an offline session says so instead of failing silently", async ({ page }) => {
   await page.goto("/index.html#map");
   const notice = page.locator("#offline-notice");
