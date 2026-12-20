@@ -22,7 +22,7 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | 2.1.2 No Keyboard Trap | Manual pending | Dialog Escape and return focus are automated, but complete manual keyboard traversal is still required, including third-party challenge content. |
 | 2.1.4 Character Key Shortcuts | Not applicable | The app defines no character-only keyboard shortcuts. |
 | 2.2.1 Timing Adjustable | Manual pending | Toasts clear after five seconds and can be dismissed. Review whether all real users have enough time to read status messages. |
-| 2.2.2 Pause, Stop, Hide | Manual pending | Skeleton shimmer pauses when the tab is hidden and is disabled for reduced motion. Verify the behavior is sufficient for users who need motion controls. |
+| 2.2.2 Pause, Stop, Hide | Manual pending | Skeleton shimmer, map marker, zone, and boundary motion pause when the tab is hidden, and reduced-motion sessions add no entrance or pan animation. Verify the behavior is sufficient for users who need motion controls. |
 | 2.3.1 Three Flashes or Below Threshold | Not applicable | The app contains no flashing content. |
 | 2.4.1 Bypass Blocks | Manual pending | The compact public-map header omits the former visible skip control. Manually assess sequential keyboard travel through the shared header and the direct-map route; decide whether an additional non-visible bypass is required before launch. |
 | 2.4.2 Page Titled | Passed | Axe tests scan every routed public view and the orientation page; each document has a descriptive title. |
@@ -54,7 +54,7 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | --- | --- | --- |
 | Mobile target size (44 × 44 CSS px) | Passed | Playwright test `touch controls in the main views are at least 44 by 44 at 390 px`. |
 | User preference: increased contrast | Passed | Unit test `higher contrast preference keeps muted text, controls and chart marks distinct`; e2e test `high contrast preference loads stronger light and dark focus tokens`. |
-| User preference: reduced motion | Passed | E2E test `motion stays short and reduced-motion or hidden-tab states stop shimmer`. |
+| User preference: reduced motion | Passed | Unit test `map motion is gated by reduced-motion preference and pauses in hidden tabs` and E2E test `reduced-motion sessions skip marker entrance and pan animation`. |
 
 ## Not tested
 

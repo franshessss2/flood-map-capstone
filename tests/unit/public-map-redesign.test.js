@@ -83,6 +83,42 @@ test("the supplied PPFM artwork anchors visible, installed, and native product i
   assert.deepEqual(pngDimensions(androidForeground), { width: 432, height: 432 });
 });
 
+test("map motion is gated by reduced-motion preference and pauses in hidden tabs", async () => {
+  const [css, map] = await Promise.all([
+    source("css/ppfm-public-map.css"),
+    source("js/map.js")
+  ]);
+
+  const motionBlock = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+  const gatedBlock = motionBlock.slice(0, motionBlock.indexOf("\n}\n"));
+  for (const rule of [
+    "@keyframes ppfm-marker-in",
+    "@keyframes ppfm-fade-in",
+    "@keyframes ppfm-busy",
+    ".leaflet-marker-icon.flood-pin.is-entering::before",
+    ".leaflet-marker-icon.flood-cluster.is-entering span",
+    ".flood-zone, .brgy-boundary, .user-accuracy",
+    ".user-dot",
+    "#map-boundaries[aria-busy=\"true\"]"
+  ]) {
+    assert.ok(gatedBlock.includes(rule), `Entrance motion must stay inside the no-preference block: ${rule}`);
+  }
+  for (const selector of [".leaflet-marker-icon.flood-pin.is-entering::before", ".leaflet-marker-icon.flood-cluster.is-entering span", ".flood-zone", ".brgy-boundary", ".user-accuracy", ".user-dot", "#map-boundaries"]) {
+    assert.ok(css.includes(`html.motion-paused ${selector}`), `Hidden tabs must pause: ${selector}`);
+  }
+
+  assert.match(map, /const reducedMotion = matchMedia\("\(prefers-reduced-motion: reduce\)"\);/);
+  assert.match(map, /const entering = animate && !reducedMotion\.matches;/);
+  assert.match(map, /renderMarkers\(!preserveContent\);/);
+  assert.match(map, /mainMap\.on\("zoomend", \(\) => renderMarkers\(\)\);/);
+  assert.match(map, /const animatePan = !needsClusterZoom && !reducedMotion\.matches;/);
+  assert.match(map, /setView\(\[row\.lat, row\.lng\], CFG\.CLUSTER_UNTIL_ZOOM, \{ animate: animatePan, duration: 0\.3 \}\);/);
+  assert.match(map, /if \(!needsClusterZoom && !animatePan\) openSelectedReport\(\);/);
+  assert.match(map, /element\.classList\.remove\("is-entering"\);/);
+  assert.match(map, /if \(busy\) control\.setAttribute\("aria-busy", "true"\);/);
+  assert.match(map, /\} finally \{\n {4}setBoundaryBusy\(false\);/);
+});
+
 test("the redesign honors reduced motion and keeps selected-pin feedback finite", async () => {
   const css = await source("css/ppfm-public-map.css");
 

@@ -371,7 +371,25 @@ button.p:hover, a.p:hover { filter: none; background: var(--ppfm-forest-500); }
   .map-filter-panel[open] .map-filters { animation: ppfm-filter-reveal 180ms cubic-bezier(.22, 1, .36, 1); }
   .map-tools button:active:not(:disabled), .site-nav a:active, .site-nav button:active { transform: scale(.98); transition-duration: 80ms; }
   .leaflet-marker-icon.flood-pin.is-selected::before { animation-duration: 180ms; }
+  @keyframes ppfm-marker-in { from { scale: .4; } to { scale: 1; } }
+  @keyframes ppfm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ppfm-busy { 50% { opacity: .55; } }
+  .leaflet-marker-icon.flood-pin.is-entering::before,
+  .leaflet-marker-icon.flood-cluster.is-entering span {
+    animation: ppfm-marker-in 220ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 20ms);
+  }
+  .flood-zone, .brgy-boundary, .user-accuracy { animation: ppfm-fade-in 320ms ease-out backwards; }
+  .user-dot { transform-box: fill-box; transform-origin: center; animation: ppfm-marker-in 360ms cubic-bezier(.22, 1, .36, 1) backwards; }
+  #map-boundaries[aria-busy="true"] { animation: ppfm-busy 900ms ease-in-out infinite; }
 }
+html.motion-paused .leaflet-marker-icon.flood-pin.is-entering::before,
+html.motion-paused .leaflet-marker-icon.flood-cluster.is-entering span,
+html.motion-paused .flood-zone,
+html.motion-paused .brgy-boundary,
+html.motion-paused .user-accuracy,
+html.motion-paused .user-dot,
+html.motion-paused #map-boundaries { animation-play-state: paused; }
 
 @media (min-width: 1024px) {
   .map-workspace { grid-template-columns: minmax(0, 1fr) 372px; gap: 18px; }
