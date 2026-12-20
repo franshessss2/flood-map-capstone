@@ -282,6 +282,8 @@ test("a fresh map hides the filter count and clearing filters returns to the shi
   await expect(badge).toHaveText("1");
   await expect(panel).toHaveClass(/has-active-filters/);
 
+  // The clear control lives inside the collapsed report list.
+  await page.locator("#map-reports summary").click();
   await page.locator("#clear-map-filters").click();
   await expect(page.locator("#per")).toHaveValue("month");
   await expect(page.locator("#dep")).toHaveValue("");
