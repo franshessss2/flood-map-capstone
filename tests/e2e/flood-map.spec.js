@@ -151,8 +151,8 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-boundaries")).toHaveAccessibleName("Barangay boundaries");
   await expect(page.locator("#legend-toggle")).toHaveAccessibleName("Map legend");
   await expect(page.getByRole("link", { name: "Report a flood" })).toBeVisible();
-  await expect(page.locator("#map-filter-count")).toHaveText("1");
-  await expect(page.locator("#map-filter-count")).toBeVisible();
+  await expect(page.locator("#map-filter-count")).toBeHidden();
+  await expect(filterPanel).not.toHaveClass(/has-active-filters/);
   expect(await page.locator(".map-tools button span").evaluateAll(spans =>
     spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
   await expect(page.locator(".map-action span")).toBeHidden();
@@ -177,10 +177,15 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await page.locator("#per").selectOption("week");
   await page.locator("#dep").selectOption("waist");
   await expect(page.locator("#map-filter-count")).toHaveText("2");
+  await expect(filterPanel).toHaveClass(/has-active-filters/);
+  await page.locator("#dep").selectOption("");
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  // "All time" is a deliberate change from the shipped 30-day default, so it stays counted.
   await page.locator("#per").selectOption("all");
   await expect(page.locator("#map-filter-count")).toHaveText("1");
-  await page.locator("#dep").selectOption("");
+  await page.locator("#per").selectOption("month");
   await expect(page.locator("#map-filter-count")).toBeHidden();
+  await expect(filterPanel).not.toHaveClass(/has-active-filters/);
 });
 
 test("phone header keeps the three PPFM actions together through the full compact breakpoint", async ({ page }) => {
@@ -256,6 +261,32 @@ test("the filter toggle closes and stays closed on the tablet layout", async ({ 
   await expect(panel).toHaveAttribute("open", "");
   await expect(toggleIcon).toBeHidden();
   expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
+});
+
+test("a fresh map hides the filter count and clearing filters returns to the shipped default", async ({ page }) => {
+  const headers = { "content-type": "application/json", "content-range": "0-0/0" };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/rpc\/prone_cells\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+
+  const badge = page.locator("#map-filter-count");
+  const panel = page.locator("#map-filter-panel");
+  await expect(page.locator("#per")).toHaveValue("month");
+  await expect(badge).toBeHidden();
+  await expect(panel).not.toHaveClass(/has-active-filters/);
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(badge).toHaveText("1");
+  await expect(panel).toHaveClass(/has-active-filters/);
+
+  await page.locator("#clear-map-filters").click();
+  await expect(page.locator("#per")).toHaveValue("month");
+  await expect(page.locator("#dep")).toHaveValue("");
+  await expect(badge).toBeHidden();
+  await expect(panel).not.toHaveClass(/has-active-filters/);
 });
 
 test("compact map results stay in document flow instead of covering the map as a fixed sheet", async ({ page }) => {

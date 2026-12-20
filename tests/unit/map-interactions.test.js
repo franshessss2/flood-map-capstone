@@ -77,3 +77,11 @@ test("the filter disclosure is operable exactly where the CSS leaves the toggle 
   assert.match(wideRules, /\.map-filter-panel > summary \{ pointer-events: none; \}/);
   assert.match(wideRules, /\.map-filter-panel > summary \.map-filter-toggle-icon \{ display: none; \}/);
 });
+
+test("the filter count ignores the period the select ships with", async () => {
+  const app = await readFile(new URL("js/app.js", root), "utf8");
+
+  assert.match(app, /const defaultPeriod = \$\("#per"\)\.querySelector\("option\[selected\]"\)\?\.value \?\? "month";/);
+  assert.match(app, /const count = \[\$\("#per"\)\.value !== defaultPeriod, Boolean\(\$\("#brg"\)\.value\), Boolean\(\$\("#dep"\)\.value\)\]/);
+  assert.match(app, /\$\("#clear-map-filters"\)\.onclick = \(\) => \{\n {2}\$\("#per"\)\.value = defaultPeriod;/);
+});

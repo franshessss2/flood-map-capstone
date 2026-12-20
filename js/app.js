@@ -107,8 +107,12 @@ const mapFilterSummary = $("#map-filter-panel > summary");
 const compactMapFilters = matchMedia("(max-width: 760px)");
 const wideMapFilters = matchMedia("(min-width: 1024px)");
 let filtersWereCompact = compactMapFilters.matches;
+// The period select ships with its default marked in the markup. Comparing against that
+// value keeps a fresh map from advertising a filter the resident never chose, while any
+// deliberate period change, including "All time", still counts.
+const defaultPeriod = $("#per").querySelector("option[selected]")?.value ?? "month";
 function updateMapFilterCount() {
-  const count = [$("#per").value !== "all", Boolean($("#brg").value), Boolean($("#dep").value)]
+  const count = [$("#per").value !== defaultPeriod, Boolean($("#brg").value), Boolean($("#dep").value)]
     .filter(Boolean).length;
   const badge = $("#map-filter-count");
   badge.hidden = count === 0;
@@ -142,7 +146,7 @@ for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
 };
 $("#retry-map").onclick = () => void drawMap();
 $("#clear-map-filters").onclick = () => {
-  $("#per").value = "all";
+  $("#per").value = defaultPeriod;
   $("#brg").value = "";
   $("#dep").value = "";
   updateMapFilterCount();
