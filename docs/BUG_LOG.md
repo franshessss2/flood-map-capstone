@@ -37,8 +37,9 @@ defects to fix. They are worth keeping in the report as evidence.
 ## Known limits, kept on purpose
 
 - **No offline cache.** The service worker is deliberately self-retiring and caches
-  nothing; reports are never stored on the device. A lost connection shows an error
-  state and submission is blocked with an explanation.
+  nothing; reports are never stored on the device. A lost connection is announced in a
+  status strip above the views, the already-loaded reports stay on screen, and intake
+  refuses a submission with an explanation.
 - **Admin and reviewer surfaces are English-only.** Only the resident-facing surface
   is translated.
 - **Map tiles need the network.** The canvas is a live tile layer; print output shows
