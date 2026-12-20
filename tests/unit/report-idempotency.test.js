@@ -15,3 +15,12 @@ test("a report retry retains one in-memory UUID until the resident changes the r
   assert.match(source, /invalidateReportRetry\(\);\s*updateNoteCount\(\);/);
   assert.match(source, /function resetReport\(\) \{\s*invalidateReportRetry\(\);/);
 });
+
+test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /async function copyReference\(\)/);
+  assert.match(source, /const trigger = document\.activeElement;/);
+  assert.match(source, /let copied = false;[\s\S]*?copied = document\.execCommand\("copy"\);/);
+  assert.match(source, /finally \{\s*buffer\.remove\(\);\s*if \(trigger instanceof HTMLElement && trigger\.isConnected\) trigger\.focus\(\);\s*\}/);
+});

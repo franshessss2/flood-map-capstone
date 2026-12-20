@@ -345,12 +345,23 @@ async function copyReference() {
   try {
     await navigator.clipboard.writeText(id);
   } catch {
+    // Older WebViews need execCommand. Selecting its temporary textarea moves focus, so
+    // restore the copy trigger before raising the toast; its Dismiss action can then
+    // return keyboard users to the button they activated.
+    const trigger = document.activeElement;
     const buffer = node("textarea", id, "copy-buffer");
     buffer.setAttribute("readonly", "");
     document.body.append(buffer);
     buffer.select();
-    const copied = document.execCommand("copy");
-    buffer.remove();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      // Keep the initialized false result when copying is unavailable.
+    } finally {
+      buffer.remove();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    }
     if (!copied) {
       toast("Could not copy the reference ID. Try again in a secure browser tab.");
       return;

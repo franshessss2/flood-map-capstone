@@ -425,6 +425,45 @@ test("photo processing falls back when an older WebView does not support Image.d
   expect(submissions[0].photo).toMatch(/^data:image\/jpeg;base64,/);
 });
 
+test("legacy reference copying returns toast dismissal focus to its trigger", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) }
+    });
+    document.execCommand = command => command === "copy";
+    globalThis.turnstile = {
+      render(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      },
+      reset() {}
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ status: "pending" })
+  }));
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+
+  const copy = page.getByRole("button", { name: "Copy reference ID" });
+  await copy.focus();
+  await copy.click();
+  await expect(page.locator("#toast")).toContainText("Reference ID copied.");
+  await page.locator("#toast-dismiss").click();
+  await expect(copy).toBeFocused();
+});
+
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
   const submissions = [];
   // Seed the callback before app scripts run. This avoids contacting the shared suite's
