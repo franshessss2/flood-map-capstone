@@ -31,6 +31,8 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /body\.map-sheet-active \.map-report-sheet \{[\s\S]*?position: static;[\s\S]*?bottom: auto;[\s\S]*?height: auto;/);
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(app, /mapFilterSummary\.tabIndex = compact \? 0 : -1;/);
+  assert.match(app, /mapFilterPanel\.addEventListener\("toggle", \(\) => \{\s*if \(!compactMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
   assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
   assert.doesNotMatch(html, /id="last-updated"/);

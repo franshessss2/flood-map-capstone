@@ -41,6 +41,20 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("wide map filters stay available if their native disclosure receives a keyboard toggle", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const panel = page.locator("#map-filter-panel");
+  const summary = panel.locator("summary");
+  await expect(panel).toHaveAttribute("open", "");
+  expect(await summary.evaluate(element => element.tabIndex)).toBe(-1);
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+});
+
 test("map workspace utilities keep 44 pixel targets above the compact breakpoint", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto("/index.html#map");
