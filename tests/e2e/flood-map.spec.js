@@ -337,6 +337,32 @@ test("a late device-location result cannot replace a newer report pin", async ({
   await expect(page.locator("#lng")).toHaveValue("118.760375");
 });
 
+test("a device-location result is ignored after the resident leaves the report form", async ({ page }) => {
+  await page.goto("/#report");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredReportLocation = success;
+        }
+      }
+    });
+  });
+
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await expect(page.locator("#v-map")).toBeVisible();
+  await page.evaluate(() => window.resolveDeferredReportLocation({
+    coords: { latitude: 9.77807129, longitude: 118.76037558 }
+  }));
+
+  await page.locator(".site-nav a.p[href='#report']").click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await expect(page.locator("#lat")).toHaveValue("");
+  await expect(page.locator("#lng")).toHaveValue("");
+});
+
 test("a manual barangay choice survives a later pin without a boundary match", async ({ page }) => {
   await page.goto("/#report");
   await page.getByRole("button", { name: "Use my location" }).click();

@@ -425,10 +425,10 @@ export function initReport() {
     }
     const selection = ++locationSelection;
     navigator.geolocation.getCurrentPosition(location => {
-      if (selection !== locationSelection) return;
+      if (selection !== locationSelection || $("#v-report").hidden) return;
       void setPin(location.coords.latitude, location.coords.longitude);
     }, () => {
-      if (selection === locationSelection) {
+      if (selection === locationSelection && !$("#v-report").hidden) {
         $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates.";
       }
     }, { enableHighAccuracy: true, timeout: 10000 });

@@ -21,8 +21,8 @@ test("a late device-location result cannot replace a newer selected report pin",
 
   assert.match(source, /let locationSelection = 0;/);
   assert.match(source, /async function setPin\(lat, lng\) \{\s*locationSelection\+\+;/);
-  assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
-  assert.match(source, /if \(selection === locationSelection\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
+  assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection \|\| \$\("#v-report"\)\.hidden\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
+  assert.match(source, /if \(selection === locationSelection && !\$\("#v-report"\)\.hidden\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
   assert.match(source, /function resetReport\(\) \{[\s\S]*?pinChange\+\+;\s*locationSelection\+\+;/);
 });
 
