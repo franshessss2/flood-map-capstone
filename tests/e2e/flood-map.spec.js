@@ -264,6 +264,25 @@ test("the filter toggle closes and stays closed on the tablet layout", async ({ 
   expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
 });
 
+test("status and error copy follows the selected language", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#language-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(page.locator("#toast-message")).toHaveText("Inilapat ang mga filter ng mapa.");
+  await page.locator("#clear-map-filters").evaluate(button => button.click());
+  await expect(page.locator("#toast-message")).toHaveText("Inalis ang mga filter ng mapa.");
+
+  // A validation failure raised from script, not markup, still arrives translated.
+  await page.locator(".site-nav a[href='#report']").first().click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await page.locator("#next-location").click();
+  await expect(page.locator("#pin-status")).toHaveText("Pumili ng lokasyon sa mapa o ilagay ang latitud at longhitud.");
+});
+
 test("a fresh map visit starts at the view heading instead of the map canvas", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/index.html#map");
