@@ -79,6 +79,7 @@ export const FILIPINO = Object.freeze({
   "Reports in this view": "Mga ulat sa tanawing ito",
   "Loading reports": "Nilo-load ang mga ulat",
   "No verified flood reports match these filters.": "Walang beripikadong ulat ng baha na tumutugma sa mga filter na ito.",
+  "No verified flood reports in this map area yet.": "Wala pang beripikadong ulat ng baha sa bahaging ito ng mapa.",
   "Clear filters": "I-clear ang mga filter",
   "Reports could not be loaded. Retry the map.": "Hindi ma-load ang mga ulat. Subukang muli ang mapa.",
   "Showing the 50 most recent reports. Narrow the period, barangay, or depth filters above to inspect other entries.": "Ipinapakita ang 50 pinakabagong ulat. Higpitan ang panahon, barangay, o lalim sa itaas upang makakita ng iba.",

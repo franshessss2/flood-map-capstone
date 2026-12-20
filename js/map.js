@@ -380,8 +380,17 @@ function renderReportList() {
     return item;
   }));
   $("#map-list-limit").hidden = drawn.length <= shown.length;
-  $("#map-list-empty").hidden = drawn.length > 0;
-  $("#clear-map-filters").hidden = drawn.length > 0;
+  // An empty list only means the filters excluded everything when filters were chosen.
+  // With the shipped defaults the area simply has no verified reports yet, and offering to
+  // clear filters nobody set is misleading. The filter panel publishes that state to the
+  // DOM through the same class that highlights it.
+  const filtered = Boolean($("#map-filter-panel")?.classList.contains("has-active-filters"));
+  const empty = $("#map-list-empty");
+  empty.textContent = filtered
+    ? "No verified flood reports match these filters."
+    : "No verified flood reports in this map area yet.";
+  empty.hidden = drawn.length > 0;
+  $("#clear-map-filters").hidden = drawn.length > 0 || !filtered;
 }
 
 export async function drawMap({ preserveContent = false } = {}) {

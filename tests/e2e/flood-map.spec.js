@@ -36,7 +36,8 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
-  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
+  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports in this map area yet.");
+  await expect(page.locator("#clear-map-filters")).toBeHidden();
   await expect(page.locator("#portal-status")).toContainText("Community flood reporting system");
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
@@ -323,6 +324,31 @@ test("the rainfall estimate sits at the right end of the map tool band", async (
   const phoneToolbar = await box(toolbar);
   expect(phoneCard.y).toBeGreaterThanOrEqual(phoneTools.y + phoneTools.height - 1);
   expect(Math.abs(phoneCard.width - phoneToolbar.width)).toBeLessThanOrEqual(1);
+});
+
+test("the empty report list only blames filters when a filter was chosen", async ({ page }) => {
+  const headers = { "content-type": "application/json", "content-range": "0-0/0" };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/rpc\/prone_cells\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#map-reports summary").click();
+
+  const empty = page.locator("#map-list-empty");
+  const clear = page.locator("#clear-map-filters");
+  await expect(empty).toHaveText("No verified flood reports in this map area yet.");
+  await expect(clear).toBeHidden();
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(empty).toHaveText("No verified flood reports match these filters.");
+  await expect(clear).toBeVisible();
+
+  await clear.click();
+  await expect(empty).toHaveText("No verified flood reports in this map area yet.");
+  await expect(clear).toBeHidden();
+  await expect(page.locator("#dep")).toHaveValue("");
 });
 
 test("a fresh map hides the filter count and clearing filters returns to the shipped default", async ({ page }) => {
