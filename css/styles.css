@@ -254,8 +254,7 @@ h2[tabindex="-1"]:focus-visible {
     align-items: center;
   }
   #v-map > .view-header { grid-column: 1; margin-bottom: 12px; }
-  #v-map > #home-rainfall { grid-column: 2; justify-self: end; margin-bottom: 12px; }
-  #v-map > :not(.view-header):not(#home-rainfall) { grid-column: 1 / -1; }
+  #v-map > :not(.view-header) { grid-column: 1 / -1; }
 }
 
 .home-advisory { margin-bottom: 12px; background: color-mix(in srgb, var(--warning-surface) 45%, var(--surface-raised)); border-color: color-mix(in srgb, var(--warning) 30%, transparent); }
@@ -1006,6 +1005,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
   .emergency-bar { flex-wrap: wrap; padding: 8px 12px; }
   .home-rainfall { flex-direction: column; align-items: flex-start; gap: 4px; }
   .rainfall-meta { max-width: none; }
+  .map-toolbar > .home-rainfall { flex: 1 1 100%; max-width: none; margin-inline-start: 0; }
   .map-filters { grid-template-columns: 1fr; padding: 12px; }
   .map-filters select { min-height: 44px; }
   .map-action { top: 12px; right: 12px; bottom: auto; left: auto; }

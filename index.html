@@ -99,25 +99,6 @@
         <p id="home-advisory-error" role="status" hidden>Current advisory could not be loaded. <a href="#advisories">Open advisories</a></p>
         <a href="#advisories">View all advisories</a>
       </section>
-      <section id="home-rainfall" class="home-rainfall pan" aria-labelledby="home-rainfall-title">
-        <div class="rainfall-metric">
-          <div class="rainfall-head">
-            <svg class="rainfall-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-              <path class="rain-cloud" d="M6 17a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.8-1 4.2 4.2 0 0 1 3.7 4.2A4.2 4.2 0 0 1 20 17H6z"/>
-              <line class="rain-drop drop-1" x1="9" y1="20" x2="8" y2="24"/>
-              <line class="rain-drop drop-2" x1="14" y1="20" x2="13" y2="24"/>
-              <line class="rain-drop drop-3" x1="19" y1="20" x2="18" y2="24"/>
-            </svg>
-            <h3 id="home-rainfall-title">Rainfall in the past 24 hours</h3>
-          </div>
-          <p id="home-rainfall-value" class="skeleton" role="status">Loading estimate</p>
-        </div>
-        <div class="rainfall-meta">
-          <small>24-hour Open-Meteo weather model estimate for central Puerto Princesa.</small>
-          <small class="weather-disclaimer">Model estimate—not a rain gauge or an official warning.</small>
-          <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
-        </div>
-      </section>
       <div id="map-error" class="error-state pan" role="alert" hidden>
         <p id="map-error-message">Verified reports could not be loaded.</p>
         <button id="retry-map" type="button">Retry map</button>
@@ -139,6 +120,25 @@
             <span>Legend</span>
           </button>
         </div>
+        <section id="home-rainfall" class="home-rainfall pan" aria-labelledby="home-rainfall-title">
+          <div class="rainfall-metric">
+            <div class="rainfall-head">
+              <svg class="rainfall-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+                <path class="rain-cloud" d="M6 17a4.5 4.5 0 0 1 .5-9 6 6 0 0 1 11.8-1 4.2 4.2 0 0 1 3.7 4.2A4.2 4.2 0 0 1 20 17H6z"/>
+                <line class="rain-drop drop-1" x1="9" y1="20" x2="8" y2="24"/>
+                <line class="rain-drop drop-2" x1="14" y1="20" x2="13" y2="24"/>
+                <line class="rain-drop drop-3" x1="19" y1="20" x2="18" y2="24"/>
+              </svg>
+              <h3 id="home-rainfall-title">Rainfall in the past 24 hours</h3>
+            </div>
+            <p id="home-rainfall-value" class="skeleton" role="status">Loading estimate</p>
+          </div>
+          <div class="rainfall-meta">
+            <small>24-hour Open-Meteo weather model estimate for central Puerto Princesa.</small>
+            <small class="weather-disclaimer">Model estimate—not a rain gauge or an official warning.</small>
+            <button id="retry-rainfall" type="button" hidden>Retry estimate</button>
+          </div>
+        </section>
       </div>
       <p id="map-data-status" class="data-freshness" role="status">Loading latest map data…</p>
       <div class="map-shell">

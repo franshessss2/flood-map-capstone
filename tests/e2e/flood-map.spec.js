@@ -263,6 +263,42 @@ test("the filter toggle closes and stays closed on the tablet layout", async ({ 
   expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
 });
 
+test("the rainfall estimate sits at the right end of the map tool band", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+
+  const card = page.locator("#home-rainfall");
+  const toolbar = page.locator(".map-toolbar");
+  const tools = page.locator(".map-tools");
+  await expect(card).toContainText("Rainfall in the past 24 hours");
+
+  const box = async locator => {
+    const value = await locator.boundingBox();
+    expect(value).toBeTruthy();
+    return value;
+  };
+
+  const cardBox = await box(card);
+  const toolbarBox = await box(toolbar);
+  const toolsBox = await box(tools);
+
+  // The card is inside the button band rather than floating beside the heading.
+  expect(cardBox.y).toBeGreaterThanOrEqual(toolbarBox.y - 1);
+  expect(cardBox.y).toBeLessThan(toolsBox.y + toolsBox.height);
+  // Buttons hold the left end, the card holds the right end.
+  expect(toolsBox.x + toolsBox.width).toBeLessThanOrEqual(cardBox.x + 1);
+  expect(Math.abs(cardBox.x + cardBox.width - (toolbarBox.x + toolbarBox.width))).toBeLessThanOrEqual(1);
+
+  // Phones stack the card under the buttons rather than squeezing it beside them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches);
+  const phoneCard = await box(card);
+  const phoneTools = await box(tools);
+  const phoneToolbar = await box(toolbar);
+  expect(phoneCard.y).toBeGreaterThanOrEqual(phoneTools.y + phoneTools.height - 1);
+  expect(Math.abs(phoneCard.width - phoneToolbar.width)).toBeLessThanOrEqual(1);
+});
+
 test("a fresh map hides the filter count and clearing filters returns to the shipped default", async ({ page }) => {
   const headers = { "content-type": "application/json", "content-range": "0-0/0" };
   await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
