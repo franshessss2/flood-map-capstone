@@ -805,6 +805,30 @@ test("a rejected photo is removed from an already-open report summary", async ({
   await expect(page.locator("#summary-photo")).toBeHidden();
 });
 
+test("the security check starts once the connection returns", async ({ page }) => {
+  // Stub the third-party script so the test observes when it is asked for, not the network.
+  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", route => route.fulfill({
+    contentType: "text/javascript",
+    body: 'window.turnstile={render:(selector)=>{const marker=document.createElement("div");marker.id="stub-widget";document.querySelector(selector).append(marker);}};'
+  }));
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.locator("#next-location").click();
+  await page.locator("#fd input[value='waist']").check();
+
+  // Reaching the review step with no connection skips the widget entirely.
+  await page.context().setOffline(true);
+  await page.locator("#next-review").click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await expect(page.locator("#stub-widget")).toHaveCount(0);
+
+  // Coming back online has to render it, or the resident cannot send anything.
+  await page.context().setOffline(false);
+  await expect(page.locator("#stub-widget")).toHaveCount(1);
+});
+
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
   await page.goto("/#stats");
   await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");

@@ -397,6 +397,13 @@ export async function showReport() {
 
 export function initReport() {
   $("#challenge-box").hidden = !usesChallenge;
+  // The challenge widget is skipped while the device has no connection, and a script that
+  // fails to load leaves the review step without one. Retry when the connection returns so
+  // the resident is never stranded on a step whose only remaining control is a security
+  // check that is not on the page.
+  window.addEventListener("online", () => {
+    if (!$("#report-step-3").hidden) void ensureWidget();
+  });
   $("#photo-row").hidden = !acceptsPhotos;
   renderDepthOptions();
   updateNoteCount();
