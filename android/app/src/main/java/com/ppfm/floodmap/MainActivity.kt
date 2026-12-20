@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             webView = hostedWebView
             setContentView(hostedWebView)
             applyWebViewInsets(hostedWebView)
-            // Every native launch deliberately returns to the hosted walkthrough rather
+            // Every native launch deliberately returns to the hosted orientation page rather
             // than reviving an arbitrary old WebView page or stale scroll position.
             hostedWebView.clearHistory()
             hostedWebView.loadUrl(APP_URL)

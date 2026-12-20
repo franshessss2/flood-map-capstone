@@ -14,8 +14,8 @@ test("Filipino UI copy has a value and matching interpolation keys", () => {
 
 test("translation helper covers fixed and changing UI text and keeps English fallback", () => {
   assert.equal(translate("Verified flood reports", "fil"), "Mga beripikadong ulat ng baha");
-  assert.equal(translate("Verified reports, advisories, and reviews use the shared PPFM service.", "fil"),
-    "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.");
+  assert.equal(translate("Reports and advisories come from the live CDRRMO service, not this device.", "fil"),
+    "Ang mga ulat at abiso ay nagmumula sa live na serbisyo ng CDRRMO, hindi sa device na ito.");
   assert.equal(translate("Map data is available.", "fil"), "Handa na ang datos ng mapa.");
   assert.equal(translate("Loading latest map data…", "fil"), "Nilo-load ang pinakabagong datos ng mapa…");
   assert.equal(translate("Filters", "fil"), "Mga filter");

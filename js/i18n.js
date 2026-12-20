@@ -2,11 +2,9 @@
 import { D } from "./config.js";
 
 export const FILIPINO = Object.freeze({
-  "Skip to content": "Lumaktaw sa nilalaman",
-  "Community flood-signal map": "Mapa ng senyales ng baha sa komunidad",
+  "Community flood reports": "Mga ulat ng baha sa komunidad",
   "Puerto Princesa · Palawan": "Puerto Princesa · Palawan",
-  "Intro guide": "Gabay sa intro",
-  "Community flood reports, water depth tracking, and advisories for Puerto Princesa City": "Mga ulat ng baha mula sa komunidad, pagsubaybay sa lalim ng tubig, at mga abiso para sa Puerto Princesa City",
+  "How it works": "Paano ito gumagana",
   "Community flood reporting system. Not an emergency dispatch or official warning channel.": "Sistema ng pag-uulat ng baha mula sa komunidad. Hindi ito serbisyong pang-emergency dispatch o opisyal na babala.",
   "Main": "Pangunahing nabigasyon",
   "Map": "Mapa",
@@ -17,7 +15,7 @@ export const FILIPINO = Object.freeze({
   "Emergency information": "Impormasyong pang-emergency",
   "Dismiss emergency information": "Isara ang impormasyong pang-emergency",
   "Dismiss": "Isara",
-  "Verified reports, advisories, and reviews use the shared PPFM service.": "Gumagamit ang mga beripikadong ulat, abiso, at pagsusuri ng pinagsasaluhang serbisyong PPFM.",
+  "Reports and advisories come from the live CDRRMO service, not this device.": "Ang mga ulat at abiso ay nagmumula sa live na serbisyo ng CDRRMO, hindi sa device na ito.",
   "Map data is available.": "Handa na ang datos ng mapa.",
   "Map data served by the shared service cache, updated {date}.": "Inihatid ng cache ng pinagsasaluhang serbisyo ang datos ng mapa; na-update noong {date}.",
   "Map data fetched at {date}.": "Nakuha ang datos ng mapa noong {date}.",
@@ -248,12 +246,12 @@ export const FILIPINO = Object.freeze({
   "Who can see it": "Sino ang makakakita nito",
   "CDRRMO reviewers can see exact report details. A reviewer chooses whether a verified report has an approximate map location, public note, or public photo.": "Makikita ng mga tagasuri ng CDRRMO ang eksaktong detalye ng ulat. Pinipili ng tagasuri kung may tinatayang lokasyon sa mapa, pampublikong tala, o pampublikong larawan ang beripikadong ulat.",
   "How long": "Gaano katagal",
-  "Report retention is managed by the shared PPFM service. Reports are not saved as browser drafts.": "Pinamamahalaan ng pinagsasaluhang serbisyong PPFM ang pag-iingat ng ulat. Hindi sine-save ang mga ulat bilang draft sa browser.",
+  "Report retention is managed by the PPFM service. Reports are not saved as browser drafts.": "Pinamamahalaan ng serbisyong PPFM ang pag-iingat ng ulat. Hindi sine-save ang mga ulat bilang draft sa browser.",
   "Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.": "Hindi kailangan ng resident account para mag-ulat. Nilalaman ng ulat ang pinili mong lokasyon, barangay, lalim ng tubig, oras ng pagpapasa, at anumang tala o larawang idagdag mo. Hihingi muna ng pahintulot ang browser bago ibahagi ang lokasyon ng device mo. Iwasang magsama ng pangalan, numero ng telepono, mukha, numero ng bahay, plaka ng sasakyan, o iba pang impormasyong makakakilala sa tao.",
   "CDRRMO reviewers can see pending and rejected reports, including the exact location you choose. When a report is verified, reviewers must choose whether to show a location, note, or attached photo. Any released location is snapped to an approximately 220-metre grid, not shown at the exact submitted point. Notes and photos stay private by default; a reviewer can publish an original note, publish a redacted note, or withhold it. Public map entries show the reporting date, not the precise submission time.": "Makikita ng mga tagasuri ng CDRRMO ang mga nakabinbin at tinanggihang ulat, kabilang ang eksaktong lokasyong pinili mo. Kapag beripikado ang ulat, dapat piliin ng tagasuri kung ipapakita ang lokasyon, tala, o kalakip na larawan. Anumang inilathalang lokasyon ay inilalagay sa grid na humigit-kumulang 220 metro, hindi sa eksaktong puntong isinumite. Pribado bilang default ang mga tala at larawan; maaaring ilathala ng tagasuri ang orihinal na tala, isang tinanggalang tala, o itago ito. Ipinapakita ng pampublikong mapa ang petsa ng ulat, hindi ang eksaktong oras ng pagpapasa.",
   "The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in a photo can still identify people or places, so reviewers should withhold photos that show faces, plates, addresses, or other identifying details.": "Binabago ng browser ang laki at kino-convert ang mga larawan sa JPEG upang alisin ang naka-embed na EXIF metadata. Maaari pa ring makakilala ng tao o lugar mula sa nakikitang detalye ng larawan, kaya dapat itago ng mga tagasuri ang mga larawang may mukha, plaka, address, o iba pang impormasyong makakakilala.",
   "Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.": "Sinusuri ng Cloudflare Turnstile ang mga ipinapasang ulat. Gumagamit ang server ng keyed hash ng IP ng koneksyon para pansamantalang limitahan ang dami ng kahilingan. Humihingi ang browser ng mga tile ng mapa mula sa itinakdang provider. Humihingi ang admin dashboard ng pagtataya ng panahon mula sa Open-Meteo.",
-  "Reports, reviews, and advisories are stored in the shared PPFM service. This site does not keep report drafts or review decisions on your device.": "Ang mga ulat, pagsusuri, at abiso ay iniimbak sa pinagsasaluhang serbisyong PPFM. Hindi nagtatago ang site na ito ng draft ng ulat o desisyon sa pagsusuri sa iyong device.",
+  "Reports, reviews, and advisories are stored in the PPFM service. This site does not keep report drafts or review decisions on your device.": "Ang mga ulat, pagsusuri, at abiso ay iniimbak sa serbisyong PPFM. Hindi nagtatago ang site na ito ng draft ng ulat o desisyon sa pagsusuri sa iyong device.",
   "Back to flood map": "Bumalik sa mapa ng baha",
   "Accessibility statement": "Pahayag sa accessibility",
   "Design standards, keyboard access, and non-visual map alternatives.": "Mga pamantayan sa disenyo, paggamit gamit ang keyboard, at tekstuwal na alternatibo sa mapa.",
@@ -281,8 +279,6 @@ export const FILIPINO = Object.freeze({
   "Privacy & legal": "Privacy at legal",
   "Data Privacy Act of 2012 (RA 10173)": "Data Privacy Act of 2012 (RA 10173)",
   "Puerto Princesa Flood Map": "Mapa ng Baha sa Puerto Princesa",
-  "Filipino": "Filipino",
-  "English": "Ingles",
   "Map filters applied.": "Inilapat ang mga filter ng mapa.",
   "Map filters cleared.": "Inalis ang mga filter ng mapa.",
   "Flood-prone zone: {minimum} or more verified reports within about {radius} m in {days} days": "Lugar na madaling bahain: {minimum} o higit pang beripikadong ulat sa loob ng humigit-kumulang {radius} m at {days} araw",
@@ -306,7 +302,6 @@ export const FILIPINO = Object.freeze({
   "Summary unavailable.": "Hindi available ang buod.",
   "Estimate unavailable": "Hindi available ang pagtataya",
   "Printed ": "Nai-print noong ",
-  "Last updated: ": "Huling na-update: ",
   "Last content review: {date}. Manual assistive technology review is pending.": "Huling pagsusuri ng nilalaman: {date}. Nakabinbin pa ang manu-manong pagsusuri gamit ang assistive technology.",
   "Life-threatening flooding?": "Banta sa buhay ang baha?",
   "Boundary match: {barangay}. You can change the barangay.": "Tugma sa hangganan: {barangay}. Maaari mong palitan ang barangay.",
@@ -332,7 +327,6 @@ export const FILIPINO = Object.freeze({
   "Security check complete.": "Kumpleto na ang pagsusuring pangseguridad.",
   "The security check expired. Complete it again.": "Nag-expire ang pagsusuring pangseguridad. Kumpletuhin itong muli.",
   "Security check unavailable. Reconnect or reload to try again.": "Hindi available ang pagsusuring pangseguridad. Kumonekta muli o i-reload ang pahina at subukang muli.",
-  "Report sent. CDRRMO will review it.": "Naipadala ang ulat. Susuriin ito ng CDRRMO.",
   "Could not copy the reference ID. Try again in a secure browser tab.": "Hindi makopya ang reference ID. Subukang muli sa secure na tab ng browser.",
   "Reference ID copied.": "Nakopya ang reference ID.",
   "Complete the security check before submitting.": "Kumpletuhin ang pagsusuring pangseguridad bago ipadala.",
@@ -347,7 +341,6 @@ export const FILIPINO = Object.freeze({
   "The selected reports were already reviewed.": "Nasuri na ang mga napiling ulat.",
   "On this page: No pending reports on this page.": "Sa pahinang ito: Walang nakabinbing ulat sa pahinang ito.",
   "Security check": "Pagsusuring pangseguridad",
-  "Hours": "Oras",
   "minutes old": "minuto na ang tanda",
   "{count} selected": "{count} ang napili",
   "{count} report selected for rejection.": "Napili ang {count} ulat para tanggihan.",
@@ -370,12 +363,8 @@ export const FILIPINO = Object.freeze({
   " new reports": " bagong ulat",
   " of ": " sa ",
   " hours": " oras",
-  " report(s)": " ulat",
-  "Pending review": "Naghihintay ng pagsusuri",
   "Page": "Pahina",
   "of": "sa",
-  "Not selected": "Hindi napili",
-  "Number of verified reports": "Bilang ng mga beripikadong ulat"
 });
 
 const FILIPINO_TO_ENGLISH = new Map(Object.entries(FILIPINO).map(([english, filipino]) => [filipino, english]));
@@ -405,8 +394,6 @@ function dynamicFilipino(source) {
   if (match) return "Mag-e-expire sa " + match[1] + " (oras sa Maynila)";
   match = source.match(/^Map data fetched at (.+)\.$/);
   if (match) return "Nakuha ang data ng mapa noong " + match[1] + ".";
-  match = source.match(/^Last updated: (.+)$/);
-  if (match) return "Huling na-update: " + match[1];
   match = source.match(/^Printed (.+)$/);
   if (match) return "Nai-print noong " + match[1];
   match = source.match(/^Last content review: (.+)\. Manual assistive technology review is pending\.$/);

@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the public map starts from the shared service, not fictional browser records", async ({ page }) => {
   await page.goto("/index.html#map");
-  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+  await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
   await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
@@ -47,7 +47,7 @@ test("the legacy intro map hash opens the live public map instead of an illustra
   await expect(page).toHaveURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(page.locator("#map")).toBeVisible();
-  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+  await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
 });
 
 test("wide map filters stay available if their native disclosure receives a keyboard toggle", async ({ page }) => {
@@ -190,7 +190,7 @@ test("phone header keeps the three PPFM actions together through the full compac
     await page.evaluate(() => document.fonts.ready);
 
     const actions = [
-      page.getByRole("link", { name: "Intro guide", exact: true }),
+      page.getByRole("link", { name: "How it works", exact: true }),
       page.getByRole("button", { name: "Filipino", exact: true }),
       page.getByRole("link", { name: "Report flood", exact: true })
     ];
@@ -266,6 +266,42 @@ test("selecting a listed report keeps its popup open while the map recenters", a
   await page.locator("#map-list button").click();
   await expect(page.locator("#map .leaflet-popup")).toBeVisible();
   await page.waitForTimeout(350);
+  await expect(page.locator("#map .leaflet-popup")).toContainText("Brgy. San Manuel");
+});
+
+test("reduced-motion sessions skip marker entrance and pan animation", async ({ page }) => {
+  const report = {
+    id: "00000000-0000-4000-8000-000000000003",
+    barangay: "San Manuel",
+    lat: 9.77807129,
+    lng: 118.76037558,
+    depth: "ankle",
+    note: null,
+    photo_path: null,
+    status: "verified",
+    created_at: new Date().toISOString(),
+    reviewed_at: new Date().toISOString()
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    headers: { "content-range": "0-0/1" },
+    body: JSON.stringify([report])
+  }));
+
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-list button")).toHaveCount(1);
+
+  // Entrance classes are never attached, and the marker keeps no running animation.
+  await expect(page.locator("#map .leaflet-marker-icon.is-entering")).toHaveCount(0);
+  const animationName = await page.locator("#map .leaflet-marker-icon.flood-pin").first()
+    .evaluate(element => getComputedStyle(element, "::before").animationName);
+  expect(animationName).toBe("none");
+
+  // Selecting from the list opens the popup immediately instead of waiting for a pan.
+  await page.locator("#map-reports summary").click();
+  await page.locator("#map-list button").click();
   await expect(page.locator("#map .leaflet-popup")).toContainText("Brgy. San Manuel");
 });
 

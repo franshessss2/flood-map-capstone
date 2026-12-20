@@ -944,7 +944,6 @@ dialog[open]::backdrop { opacity: 1; }
 .footer-links a { display: inline-flex; min-height: 36px; align-items: center; text-underline-offset: 3px; }
 .footer-note { display: block; margin: 2px 0 6px; color: var(--ink-muted); font-size: 13px; line-height: 1.45; }
 .footer-note a { display: inline; min-height: 0; }
-.last-updated { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border-subtle); color: var(--ink-muted); font-size: 13px; }
 
 .privacy-summary { margin: 0 0 22px; padding: 20px; background: var(--surface-soft); }
 .privacy-summary h3 { margin: 0 0 12px; }
@@ -1139,7 +1138,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
 @page { margin: 16mm; }
 @media print {
   body, main { max-width: none; margin: 0; padding: 0; background: white; color: black; font-family: Arial, sans-serif; }
-  #practice-notice, .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
+  .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
   header.site-header { position: static; display: block; padding: 0 0 10px; border-bottom: 1px solid black; background: white; box-shadow: none; }
   .identity { display: block; border: 0; padding: 0; }
   .site-header h1 { color: black; }

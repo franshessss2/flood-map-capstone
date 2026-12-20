@@ -1,47 +1,39 @@
 import { expect, test } from "@playwright/test";
 
-test("the public entry opens the redesigned automatic walkthrough with exactly the requested controls absent", async ({ page }) => {
+test("the public entry opens a plain-language orientation page without prototype or decorative walkthrough UI", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/intro\.html$/);
-  await expect(page.locator("#intro")).toBeVisible();
-  await expect(page.locator(".slide-active")).toContainText("A clearer picture starts with a safer observation.");
-  await expect(page.locator(".visual-active .overview-card")).toBeVisible();
-  await expect(page.getByText("Skip to map", { exact: true })).toHaveCount(0);
-  await expect(page.locator('[aria-label="Open menu"]')).toHaveCount(0);
-  await expect(page.locator('[aria-label="Pause automatic slideshow"]')).toHaveCount(0);
-  await expect(page.locator('[aria-label="Previous step"]')).toHaveCount(0);
-  await expect(page.locator('[aria-label="Next step"]')).toHaveCount(0);
-
-  await expect(page.locator(".slide-active")).toContainText("Notice what’s happening. Stay where it’s safe.", { timeout: 8_000 });
-  await expect(page.locator(".visual-active .report-card")).toBeVisible();
+  const main = page.locator("#intro");
+  await expect(main).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Share flood observations safely." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Before you report" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Open flood map" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Report a flood" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Privacy notice" })).toBeVisible();
+  await expect(page.getByText("CAPSTONE PROTOTYPE", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("ILLUSTRATIVE MAP", { exact: false })).toHaveCount(0);
 
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("the redesigned walkthrough supports keyboard movement, reduced motion, and map handoff on Enter or click", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("the orientation page links directly to the public map and report form", async ({ page }) => {
   await page.goto("/intro.html");
 
-  await page.locator("#intro").press("ArrowRight");
-  await expect(page.locator(".slide-active")).toContainText("Notice what’s happening. Stay where it’s safe.");
-  await page.locator("#intro").press("ArrowRight");
-  await expect(page.locator(".slide-active")).toContainText("A person checks it before it goes public.");
-  await expect(page.locator(".visual-active .review-card")).toContainText("Before a public pin");
-
-  await page.locator("#intro").press("Enter");
+  await page.locator("#intro").getByRole("link", { name: "Open flood map" }).click();
   await page.waitForURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
 
   await page.goto("/intro.html");
-  await page.locator("#intro").click({ position: { x: 12, y: 400 } });
-  await page.waitForURL(/\/index\.html#map$/);
-  await expect(page.locator("#v-map")).toBeVisible();
+  await page.locator("#intro").getByRole("link", { name: "Report a flood" }).click();
+  await page.waitForURL(/\/index\.html#report$/);
+  await expect(page.locator("#v-report")).toBeVisible();
 });
 
-test("direct map, CDRRMO, and query routes bypass the intro and remain reloadable", async ({ page }) => {
+test("direct map, CDRRMO, and query routes bypass the orientation page and remain reloadable", async ({ page }) => {
   await page.goto("/index.html#map");
   await expect(page).toHaveURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();

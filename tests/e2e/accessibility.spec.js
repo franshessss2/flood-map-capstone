@@ -58,6 +58,30 @@ test("public views have no serious or critical axe violations at mobile and desk
   expect(serious).toEqual([]);
 });
 
+test("the orientation page has no serious or critical axe violations at mobile and desktop sizes", async ({ page }) => {
+  const serious = [];
+  const other = new Map();
+
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const theme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto("/intro.html");
+      await page.evaluate(() => document.fonts.ready);
+      const results = await new AxeBuilder({ page }).analyze();
+      for (const violation of results.violations) {
+        const entry = { width, theme, rule: violation.id, help: violation.help, nodes: violation.nodes.map(node => node.target.join(" ")) };
+        if (["serious", "critical"].includes(violation.impact)) serious.push(entry);
+        else other.set(violation.id, { impact: violation.impact, help: violation.help });
+      }
+    }
+  }
+
+  console.info("Orientation page axe non-serious findings:", JSON.stringify([...other.entries()]));
+  console.info("Orientation page axe serious findings:", JSON.stringify(serious));
+  expect(serious).toEqual([]);
+});
+
 test("high contrast preference loads stronger light and dark focus tokens", async ({ page }) => {
   await mockSharedPublicApi(page);
   await page.route("https://tile.openstreetmap.org/**", route => route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>' }));

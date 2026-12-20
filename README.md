@@ -16,15 +16,15 @@ npm ci
 npm start
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The bare entry opens the self-hosted guided walkthrough; direct links remain available for testing and operations:
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The bare entry opens a short, self-hosted orientation page; direct links remain available for testing and operations:
 
 | Destination | Local URL |
 | --- | --- |
-| Guided walkthrough | [http://127.0.0.1:4173/intro.html](http://127.0.0.1:4173/intro.html) |
+| Orientation page | [http://127.0.0.1:4173/intro.html](http://127.0.0.1:4173/intro.html) |
 | Public map | [http://127.0.0.1:4173/index.html#map](http://127.0.0.1:4173/index.html#map) |
 | CDRRMO reviewer sign-in | [http://127.0.0.1:4173/index.html#admin](http://127.0.0.1:4173/index.html#admin) |
 
-The public-map header includes **Intro guide** to replay the walkthrough without losing the direct map route. The original PPFM pin artwork is self-hosted in the header, walkthrough, browser/PWA icons, and Android and Windows wrappers.
+The public-map header includes **How it works** so map users can return to the orientation page without losing the direct map route. The original PPFM pin artwork is self-hosted in the header, orientation page, browser/PWA icons, and Android and Windows wrappers.
 
 The frontend reads from the shared Supabase project. It does not create fictional records. It does not queue submissions on a device or retain review decisions locally. Protected reporting is restricted to the approved production origin and fails closed until its rollout prerequisites are verified.
 
@@ -32,7 +32,7 @@ The frontend reads from the shared Supabase project. It does not create fictiona
 
 | Need | Guide |
 | --- | --- |
-| Use the public map, report a flood, replay the guide, or review reports | [User guide](docs/USER_MANUAL.md) |
+| Use the public map, report a flood, read the orientation page, or review reports | [User guide](docs/USER_MANUAL.md) |
 | Understand interface, responsive, accessibility, branding, and safety decisions | [UI design and accessibility decisions](docs/UI_NOTES.md) |
 | Review accessibility coverage and remaining human checks | [Accessibility checklist](docs/ACCESSIBILITY_CHECKLIST.md) |
 | Run and interpret source, browser, native-wrapper, and hosted checks | [Validation matrix](docs/TEST_CASES.md) |

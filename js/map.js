@@ -1,4 +1,4 @@
-import { BRGY, CFG, D, live } from "./config.js";
+import { CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, fmt, fmtDay, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
@@ -36,6 +36,7 @@ let boundariesVisible = false;
 let legendVisible = true;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
@@ -52,6 +53,12 @@ function setLegendVisible(value) {
   control.classList.toggle("is-active", value);
 }
 
+function setBoundaryBusy(busy) {
+  const control = $("#map-boundaries");
+  if (busy) control.setAttribute("aria-busy", "true");
+  else control.removeAttribute("aria-busy");
+}
+
 function setBoundaryButton() {
   const control = $("#map-boundaries");
   control.setAttribute("aria-pressed", String(boundariesVisible));
@@ -66,6 +73,7 @@ async function loadBoundaryLayer() {
       const line = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
       return L.geoJSON({ type: "FeatureCollection", features: data.features }, {
         style: {
+          className: "brgy-boundary",
           color: line,
           weight: 1.25,
           opacity: .7,
@@ -95,6 +103,7 @@ async function toggleBarangayBoundaries() {
     return;
   }
   let layer;
+  setBoundaryBusy(true);
   try {
     layer = await loadBoundaryLayer();
   } catch (error) {
@@ -102,6 +111,8 @@ async function toggleBarangayBoundaries() {
     boundariesVisible = false;
     setBoundaryButton();
     throw error;
+  } finally {
+    setBoundaryBusy(false);
   }
   if (!layer) {
     if (boundariesVisible) {
@@ -147,11 +158,11 @@ function centerOnUserLocation() {
     const color = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
     if (userLocationMarker) userLocationMarker.setLatLng(point);
     else userLocationMarker = L.circleMarker(point, {
-      radius: 8, color: "#ffffff", weight: 3, fillColor: color, fillOpacity: 1, interactive: false
+      className: "user-dot", radius: 8, color: "#ffffff", weight: 3, fillColor: color, fillOpacity: 1, interactive: false
     }).addTo(mainMap);
     if (userAccuracyCircle) userAccuracyCircle.setLatLng(point).setRadius(accuracy);
     else userAccuracyCircle = L.circle(point, {
-      radius: accuracy, color, weight: 1, opacity: .6, fillColor: color, fillOpacity: .1, interactive: false
+      className: "user-accuracy", radius: accuracy, color, weight: 1, opacity: .6, fillColor: color, fillOpacity: .1, interactive: false
     }).addTo(mainMap);
     mainMap.setView(point, Math.max(mainMap.getZoom(), 14), { animate: false });
     toast("Map centered on your device location.");
@@ -184,7 +195,7 @@ export function initMapControls() {
 export async function barangayNames(extra = []) {
   const data = await loadBarangays().catch(() => null);
   const names = new Map();
-  for (const name of [...(data?.names?.length ? data.names : BRGY), ...extra]) {
+  for (const name of [...(data?.names ?? []), ...extra]) {
     const key = name.toLocaleLowerCase("en-PH");
     if (!names.has(key)) names.set(key, name);
   }
@@ -199,9 +210,22 @@ export function initNames() {
   void barangayNames().then(names => options($("#bl"), names.map(name => [name, name])));
 }
 
-function addReportMarker(row) {
+// Entrance motion is one-shot: the class is removed when the animation ends, and callers
+// request it only for a fresh draw so panning and zooming never replay it.
+function settleEntrance(element, index) {
+  if (!element) return;
+  element.style.setProperty("--i", String(Math.min(index, 12)));
+  const done = event => {
+    if (event.animationName !== "ppfm-marker-in") return;
+    element.classList.remove("is-entering");
+    element.removeEventListener("animationend", done);
+  };
+  element.addEventListener("animationend", done);
+}
+
+function addReportMarker(row, index = 0, entering = false) {
   const title = "Flood report in " + row.barangay;
-  const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle"), iconSize: [18, 18] });
+  const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle") + (entering ? " is-entering" : ""), iconSize: [18, 18] });
   const marker = L.marker([row.lat, row.lng], { icon, alt: title, title });
   const content = node("div", null, "map-popup");
   const place = node("strong", "Brgy. " + row.barangay);
@@ -242,17 +266,23 @@ function addReportMarker(row) {
     photo.removeAttribute("src");
     photo.hidden = true;
   });
-  marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
+  marker.on("add", () => {
+    const element = marker.getElement();
+    element?.setAttribute("aria-label", title);
+    if (entering) settleEntrance(element, index);
+  });
   marker.addTo(markers);
   reportMarkers.set(row.id, marker);
 }
 
-function renderMarkers() {
+function renderMarkers(animate = false) {
   markers.clearLayers();
   reportMarkers.clear();
+  const entering = animate && !reducedMotion.matches;
+  let index = 0;
   const zoom = mainMap.getZoom();
   if (zoom >= CFG.CLUSTER_UNTIL_ZOOM) {
-    drawn.forEach(addReportMarker);
+    drawn.forEach(row => addReportMarker(row, index++, entering));
     return;
   }
   const cells = new Map();
@@ -264,16 +294,21 @@ function renderMarkers() {
   }
   for (const rows of cells.values()) {
     if (rows.length === 1) {
-      addReportMarker(rows[0]);
+      addReportMarker(rows[0], index++, entering);
       continue;
     }
     const center = L.latLngBounds(rows.map(row => [row.lat, row.lng])).getCenter();
     const title = rows.length + " flood reports. Activate to zoom in.";
     const count = node("span", rows.length);
     count.setAttribute("aria-hidden", "true");
-    const icon = L.divIcon({ className: "flood-cluster", html: count, iconSize: [38, 38] });
+    const icon = L.divIcon({ className: "flood-cluster" + (entering ? " is-entering" : ""), html: count, iconSize: [38, 38] });
     const marker = L.marker(center, { icon, title, alt: title });
-    marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
+    const order = index++;
+    marker.on("add", () => {
+      const element = marker.getElement();
+      element?.setAttribute("aria-label", title);
+      if (entering) settleEntrance(element, order);
+    });
     marker.on("click", () => mainMap.setView(center, Math.max(zoom + 1, CFG.CLUSTER_UNTIL_ZOOM), { animate: false }));
     marker.addTo(markers);
   }
@@ -326,9 +361,12 @@ function focusReportFromList(row) {
   };
   mainMap.once("moveend", allowViewportRefresh);
   fallback = setTimeout(allowViewportRefresh, 500);
+  // Pure pans are short and animated; zoom changes stay instant because markers are rebuilt on zoomend.
+  const animatePan = !needsClusterZoom && !reducedMotion.matches;
   if (needsClusterZoom) mainMap.once("zoomend", openSelectedReport);
-  mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: false });
-  if (!needsClusterZoom) openSelectedReport();
+  else if (animatePan) mainMap.once("moveend", openSelectedReport);
+  mainMap.setView([row.lat, row.lng], CFG.CLUSTER_UNTIL_ZOOM, { animate: animatePan, duration: 0.3 });
+  if (!needsClusterZoom && !animatePan) openSelectedReport();
 }
 
 function renderReportList() {
@@ -393,11 +431,11 @@ export async function drawMap({ preserveContent = false } = {}) {
       const proneCells = prone ?? floodProneCells(history);
       proneCells.forEach(cell => {
         const info = node("span", cell.count + " verified reports within " + CFG.PRONE_DAYS + " days");
-        L.circle([cell.lat, cell.lng], { radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
+        L.circle([cell.lat, cell.lng], { className: "flood-zone", radius: CFG.PRONE_RADIUS, color: zoneColor, weight: 2, fillOpacity: .15 })
           .bindTooltip(info).addTo(zones);
       });
     }
-    renderMarkers();
+    renderMarkers(!preserveContent);
     renderReportList();
     renderMapFreshness(preserveContent);
     hasDrawn = true;
@@ -434,7 +472,7 @@ export async function drawMap({ preserveContent = false } = {}) {
   }
 }
 
-mainMap.on("zoomend", renderMarkers);
+mainMap.on("zoomend", () => renderMarkers());
 let viewportTimer;
 mainMap.on("moveend", () => {
   if (!live || $("#v-map").hidden || skipViewportRefresh) return;

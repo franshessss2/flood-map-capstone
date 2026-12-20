@@ -23,7 +23,7 @@
   <header class="site-header">
     <div class="site-civic-strip">
       <div class="site-civic-strip-inner">
-        <span class="civic-strip-signal"><i aria-hidden="true"></i>Community flood-signal map</span>
+        <span class="civic-strip-signal"><i aria-hidden="true"></i>Community flood reports</span>
         <span class="civic-strip-place">Puerto Princesa · Palawan</span>
       </div>
     </div>
@@ -60,7 +60,7 @@
             </a>
           </div>
           <div class="nav-actions">
-            <a class="intro-link" href="./intro.html">Intro guide</a>
+            <a class="intro-link" href="./intro.html">How it works</a>
             <button id="language-toggle" class="language-toggle" type="button" aria-pressed="false" data-no-translate>Filipino</button>
             <a class="p" href="#report">Report flood</a>
           </div>
@@ -73,7 +73,7 @@
   </aside>
   <main id="main" tabindex="-1">
     <div class="practice-notice" id="service-notice" role="status">
-      <span>Verified reports, advisories, and reviews use the shared PPFM service.</span>
+      <span>Reports and advisories come from the live CDRRMO service, not this device.</span>
     </div>
     <section id="safety-panel" class="safety-panel" aria-labelledby="safety-title">
       <div class="safety-copy">
@@ -466,14 +466,14 @@
         <dl>
           <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
           <dt>Who can see it</dt><dd>CDRRMO reviewers can see exact report details. A reviewer chooses whether a verified report has an approximate map location, public note, or public photo.</dd>
-          <dt>How long</dt><dd>Report retention is managed by the shared PPFM service. Reports are not saved as browser drafts.</dd>
+          <dt>How long</dt><dd>Report retention is managed by the PPFM service. Reports are not saved as browser drafts.</dd>
         </dl>
       </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports, including the exact location you choose. When a report is verified, reviewers must choose whether to show a location, note, or attached photo. Any released location is snapped to an approximately 220-metre grid, not shown at the exact submitted point. Notes and photos stay private by default; a reviewer can publish an original note, publish a redacted note, or withhold it. Public map entries show the reporting date, not the precise submission time.</p>
       <p>The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in a photo can still identify people or places, so reviewers should withhold photos that show faces, plates, addresses, or other identifying details.</p>
       <p>Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
-      <p>Reports, reviews, and advisories are stored in the shared PPFM service. This site does not keep report drafts or review decisions on your device.</p>
+      <p>Reports, reviews, and advisories are stored in the PPFM service. This site does not keep report drafts or review decisions on your device.</p>
       <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>
