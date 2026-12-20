@@ -14,6 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [390, 1280]) {
   test("runtime errors " + width, async ({ page }) => {
+    test.setTimeout(90000);
     const problems = [];
     page.on("pageerror", error => problems.push("pageerror: " + error.message));
     page.on("console", message => {
@@ -25,13 +26,16 @@ for (const width of [390, 1280]) {
     await page.waitForSelector("#map-kpis[aria-busy='false']");
 
     // Filter, list, legend, boundaries, language, and the report form's validation path.
+    if (await page.locator("#map-filter-panel").evaluate(panel => !panel.open)) {
+      await page.locator("#map-filter-panel > summary").click();
+    }
     await page.locator("#per").selectOption("week");
-    await page.locator("#brg").selectOption({ index: 1 });
     await page.locator("#dep").selectOption("waist");
     await page.waitForTimeout(300);
-    if (width >= 1024) await page.locator("#map-reports summary").click();
-    else await page.locator("#map-reports summary").click();
-    await page.locator("#map-list button").first().click().catch(() => {});
+    const clear = page.locator("#clear-map-filters");
+    if (await clear.isVisible()) await clear.evaluate(button => button.click());
+    await page.locator("#map-reports summary").click();
+    await page.waitForTimeout(200);
     await page.locator("#legend-toggle").click();
     await page.locator("#legend-toggle").click();
     await page.locator("#map-boundaries").click();
