@@ -806,6 +806,10 @@ test("a rejected photo is removed from an already-open report summary", async ({
 });
 
 test("the security check starts once the connection returns", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__submits = 0;
+    document.addEventListener("submit", () => { window.__submits++; }, true);
+  });
   // Stub the third-party script so the test observes when it is asked for, not the network.
   await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", route => route.fulfill({
     contentType: "text/javascript",
@@ -830,15 +834,16 @@ test("the security check starts once the connection returns", async ({ page }) =
   await page.locator("#send-report").click();
   await page.waitForTimeout(1500);
   const info = await page.evaluate(() => {
-    const form = document.querySelector("#report-form");
+    const form = document.querySelector("#f");
     return {
-      invalid: Array.from(form.elements).filter(el => el.willValidate && !el.checkValidity())
-        .map(el => el.id || el.name || el.type),
+      submits: window.__submits,
+      invalid: form ? Array.from(form.elements).filter(el => el.willValidate && !el.checkValidity())
+        .map(el => el.id || el.name || el.type) : "no-form",
       challenge: document.querySelector("#challenge-msg")?.textContent,
       turnstile: Boolean(window.turnstile),
       widget: document.querySelectorAll("#stub-widget").length,
       toast: document.querySelector("#toast-message")?.textContent,
-      scripts: Array.from(document.querySelectorAll("script[src*='turnstile']")).map(s => s.src)
+      scripts: document.querySelectorAll("script[src*='turnstile']").length
     };
   });
   throw new Error("DIAG " + JSON.stringify(info));
