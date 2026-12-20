@@ -828,8 +828,20 @@ test("the security check starts once the connection returns", async ({ page }) =
   await page.context().setOffline(false);
   await expect(page.locator("#offline-notice")).toBeHidden();
   await page.locator("#send-report").click();
-  await expect(page.locator("#stub-widget")).toHaveCount(1);
-  await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
+  await page.waitForTimeout(1500);
+  const info = await page.evaluate(() => {
+    const form = document.querySelector("#report-form");
+    return {
+      invalid: Array.from(form.elements).filter(el => el.willValidate && !el.checkValidity())
+        .map(el => el.id || el.name || el.type),
+      challenge: document.querySelector("#challenge-msg")?.textContent,
+      turnstile: Boolean(window.turnstile),
+      widget: document.querySelectorAll("#stub-widget").length,
+      toast: document.querySelector("#toast-message")?.textContent,
+      scripts: Array.from(document.querySelectorAll("script[src*='turnstile']")).map(s => s.src)
+    };
+  });
+  throw new Error("DIAG " + JSON.stringify(info));
 });
 
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
