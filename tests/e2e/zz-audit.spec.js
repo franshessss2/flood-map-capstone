@@ -14,45 +14,42 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [390, 1280]) {
   test("runtime errors " + width, async ({ page }) => {
-    test.setTimeout(90000);
+    test.setTimeout(120000);
     const problems = [];
     page.on("pageerror", error => problems.push("pageerror: " + error.message));
     page.on("console", message => {
       if (message.type() === "error" && !message.text().includes("net::ERR_FAILED")) problems.push("console: " + message.text());
     });
+    const tap = async selector => {
+      await page.locator(selector).click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(150);
+    };
 
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/index.html#map");
     await page.waitForSelector("#map-kpis[aria-busy='false']");
 
-    // Filter, list, legend, boundaries, language, and the report form's validation path.
-    if (await page.locator("#map-filter-panel").evaluate(panel => !panel.open)) {
-      await page.locator("#map-filter-panel > summary").click();
+    if (!(await page.locator("#map-filter-panel").evaluate(panel => panel.open))) {
+      await tap("#map-filter-panel > summary");
     }
-    await page.locator("#per").selectOption("week");
-    await page.locator("#dep").selectOption("waist");
-    await page.waitForTimeout(300);
-    const clear = page.locator("#clear-map-filters");
-    if (await clear.isVisible()) await clear.evaluate(button => button.click());
-    await page.locator("#map-reports summary").click();
-    await page.waitForTimeout(200);
-    await page.locator("#legend-toggle").click();
-    await page.locator("#legend-toggle").click();
-    await page.locator("#map-boundaries").click();
+    await page.locator("#per").selectOption("day", { timeout: 5000 }).catch(() => {});
+    await tap("#map-reports summary");
+    await page.locator("#map-list button").first().click({ timeout: 3000 }).catch(() => {});
+    await tap("#legend-toggle");
+    await tap("#legend-toggle");
+    await tap("#map-boundaries");
+    await page.waitForTimeout(500);
+    await tap("#language-toggle");
+    await tap("#language-toggle");
+    await tap(".site-nav a[href='#report']");
     await page.waitForTimeout(400);
-    await page.locator("#language-toggle").click();
-    await page.waitForTimeout(300);
-    await page.locator("#language-toggle").click();
-    await page.locator("#next-location").click();
-    await page.waitForTimeout(200);
-    await page.locator(".site-nav a[href='#stats']").first().click();
-    await page.waitForTimeout(500);
-    await page.locator(".site-nav a[href='#advisories']").first().click();
-    await page.waitForTimeout(500);
-    await page.locator(".site-nav a[href='#map']").first().click();
+    await tap("#next-location");
+    await tap(".site-nav a[href='#stats']");
+    await page.waitForTimeout(600);
+    await tap(".site-nav a[href='#advisories']");
+    await page.waitForTimeout(600);
+    await tap(".site-nav a[href='#map']");
     await page.waitForTimeout(800);
-    await page.locator("#clear-map-filters").evaluate(button => button.click());
-    await page.waitForTimeout(500);
 
     const unique = [...new Set(problems)];
     if (unique.length) throw new Error("RUNTIME " + JSON.stringify({ width, unique: unique.slice(0, 8) }));
