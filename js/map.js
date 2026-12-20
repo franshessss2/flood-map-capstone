@@ -34,6 +34,9 @@ let barangayBoundaryLayer;
 let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
+// The phone toolbar carries its own legend control, so the inline legend starts hidden
+// there. Above that breakpoint the resident's own choice stands.
+let legendChosenByResident = false;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -176,8 +179,10 @@ function centerOnUserLocation() {
 
 function syncMapLegendForViewport() {
   // The compact phone toolbar includes a dedicated legend control. Do not leave the
-  // full legend open beside it after a resize or rotation into that layout.
-  setLegendVisible(!compactMapControls.matches);
+  // full legend open beside it after a resize or rotation into that layout, and do not
+  // reopen a legend the resident closed once the viewport grows back out of it.
+  if (compactMapControls.matches) setLegendVisible(false);
+  else if (!legendChosenByResident) setLegendVisible(true);
 }
 
 export function initMapControls() {
@@ -185,7 +190,10 @@ export function initMapControls() {
   // A manual pan or zoom is a newer map choice than a delayed permission result.
   mainMap.on("movestart", cancelPendingMapLocation);
   $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
-  $("#legend-toggle").onclick = () => setLegendVisible(!legendVisible);
+  $("#legend-toggle").onclick = () => {
+    legendChosenByResident = true;
+    setLegendVisible(!legendVisible);
+  };
   if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);
   else compactMapControls.addListener?.(syncMapLegendForViewport);
   syncMapLegendForViewport();

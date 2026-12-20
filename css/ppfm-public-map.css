@@ -267,7 +267,7 @@ h3 { color: var(--ppfm-forest-850); }
 .map-toolbar { justify-content: flex-start; margin: 0 0 8px; }
 /* The rainfall estimate sits in the tool band rather than floating beside the heading:
    same row as the map buttons, pushed to the band's right edge and shrunk before wrapping. */
-.map-toolbar > .home-rainfall { flex: 1 1 20rem; min-width: 0; max-width: 34rem; margin: 0; margin-inline-start: auto; }
+.map-toolbar > .home-rainfall { flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; }
 .map-tools { gap: 6px; }
 .map-tools button {
   /* Keep map utilities usable with touch and switch input above the phone breakpoint too. */

@@ -105,3 +105,11 @@ test("a pan cannot drop the chosen barangay filter when the boundary list is una
   assert.match(map, /if \(chosen && !names\.some\(name => name\.toLocaleLowerCase\("en-PH"\) === chosen\.toLocaleLowerCase\("en-PH"\)\)\) \{/);
   assert.match(map, /entries\.push\(\[chosen, chosen\]\);/);
 });
+
+test("a legend closed above the phone breakpoint is not reopened by a resize", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /let legendChosenByResident = false;/);
+  assert.match(map, /if \(compactMapControls\.matches\) setLegendVisible\(false\);\n {2}else if \(!legendChosenByResident\) setLegendVisible\(true\);/);
+  assert.match(map, /\$\("#legend-toggle"\)\.onclick = \(\) => \{\n {4}legendChosenByResident = true;/);
+});

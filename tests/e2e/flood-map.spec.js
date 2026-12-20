@@ -234,6 +234,37 @@ test("resizing into the compact map layout collapses filters and legend through 
   await expect(page.locator("#per")).toBeVisible();
 });
 
+test("a legend the resident closed stays closed when the viewport grows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+
+  const legend = page.locator("#lg");
+  const toggle = page.locator("#legend-toggle");
+  await expect(legend).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  // Close it, cross into the phone layout, and grow back out.
+  await toggle.click();
+  await expect(legend).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(legend).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches === false);
+  await expect(legend).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  // An untouched legend still comes back with the wider layout.
+  await page.reload();
+  await expect(legend).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(legend).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches === false);
+  await expect(legend).toBeVisible();
+});
+
 test("the filter toggle closes and stays closed on the tablet layout", async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 844 });
   await page.goto("/index.html#map");
