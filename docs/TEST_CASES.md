@@ -7,18 +7,18 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | ID | Check | Expected result |
 | --- | --- | --- |
 | SRC-01 | Run `npm run lint` | JavaScript and test source pass linting. |
-| SRC-02 | Run `npm test` | Unit tests for geometry, aggregation, identity, i18n, privacy, CSP, publishing, contrast, walkthrough routing, and PPFM icon assets pass. |
-| SRC-03 | Run `npm run build` | The recreated `publish/` tree contains the configured public Supabase client, CSP-safe walkthrough bundle, self-hosted PPFM icons, live-data bootstrap, and no retired queue module. |
-| SRC-04 | Run `npx playwright install chromium && npm run test:e2e` | The browser suite covers the redesigned walkthrough, direct/reloadable routes, public-map behavior, localization, accessibility checks, and reviewer password recovery. |
-| SRC-05 | Run `cd android && ./gradlew :app:assembleDebug` | The Android wrapper packages successfully with its adaptive PPFM launcher artwork and hosted walkthrough entry; no native report/review store is introduced. |
-| SRC-06 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | The Windows package is a hardened remote wrapper with the shared PPFM icon that begins at the hosted walkthrough and has no packaged local report runtime. |
+| SRC-02 | Run `npm test` | Unit tests for geometry, aggregation, identity, i18n, privacy, CSP, publishing, contrast, orientation-page routing, and PPFM icon assets pass. |
+| SRC-03 | Run `npm run build` | The recreated `publish/` tree contains the configured public Supabase client, CSP-safe orientation page, self-hosted PPFM icons, live-data bootstrap, and no retired queue module. |
+| SRC-04 | Run `npx playwright install chromium && npm run test:e2e` | The browser suite covers the plain-language orientation page, direct/reloadable routes, public-map behavior, localization, accessibility checks, and reviewer password recovery. |
+| SRC-05 | Run `cd android && ./gradlew :app:assembleDebug` | The Android wrapper packages successfully with its adaptive PPFM launcher artwork and hosted orientation-page entry; no native report/review store is introduced. |
+| SRC-06 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | The Windows package is a hardened remote wrapper with the shared PPFM icon that begins at the hosted orientation page and has no packaged local report runtime. |
 
 ## Browser behavior
 
 | ID | Check | Expected result |
 | --- | --- | --- |
-| WEB-01 | Open the bare public entry | It redirects to the self-hosted walkthrough. Arrow keys/swipe move through the guide; tapping/clicking it or pressing Enter hands off to `index.html#map`. |
-| WEB-02 | Load the direct map route | `index.html#map` bypasses the walkthrough, remains reloadable, exposes **Intro guide** in the header, and reopens the walkthrough from that action. |
+| WEB-01 | Open the bare public entry | It redirects to the self-hosted orientation page, which explains safe reporting, review, and approximate public release and links to the map and report form. |
+| WEB-02 | Load the direct map route | `index.html#map` bypasses the orientation page, remains reloadable, exposes **How it works** in the header, and reopens the orientation page from that action. |
 | WEB-03 | Load Map with an empty public REST response | Map shows zero verified reports and no fictional pins. |
 | WEB-04 | Open Report, select a map point in a known barangay | The local boundary helper suggests the barangay; no report is stored in browser storage. |
 | WEB-05 | Attempt submission before Turnstile/Edge deployment | Reporting fails closed with a secure-intake unavailable message; no local queue is created. |
@@ -31,7 +31,7 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | ID | Check | Expected result |
 | --- | --- | --- |
 | HST-01 | Verify `flood_private.report_city_boundary` after applying `supabase/city-boundary.sql` | Exact Puerto Princesa geometry exists and `insert_resident_report` rejects a known outside-city point. |
-| HST-02 | Visit the deployed root, direct map, and intro guide | The root serves the walkthrough, `index.html#map` remains direct, **Intro guide** returns to the guide, and the header/PWA use the supplied PPFM artwork under the hosted CSP. |
+| HST-02 | Visit the deployed root, direct map, and orientation page | The root serves the orientation page, `index.html#map` remains direct, **How it works** returns to the orientation page, and the header/PWA use the supplied PPFM artwork under the hosted CSP. |
 | HST-03 | Use a fresh Turnstile token from `https://flood-map-capstone.pages.dev` | `submit-report` accepts one valid report and creates one pending row. |
 | HST-04 | Submit an optional photo | Service stores one sanitized private JPEG within byte and dimension limits; metadata is stripped. |
 | HST-05 | Retry an identical request ID | Intake is idempotent; no second report or photo object is created. |
@@ -41,6 +41,6 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | HST-07 | Sign in with a non-allowlisted Auth user | Review, advisory management, and pending/private media access are denied. |
 | HST-08 | Submit beyond rate limit from the same verified staging IP | Function returns `429` with `Retry-After`; a distinct staging egress is independently counted. |
 | HST-09 | Check Realtime and optional alert webhook | Reviewer receives pending notification; a configured alert fires once without leaking private photo content. |
-| HST-10 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`, display the supplied PPFM artwork, and hand off to the same approved-origin map and hosted records as a browser. |
+| HST-10 | Build and launch Android/Windows replacements | Both begin at `https://flood-map-capstone.pages.dev/intro.html`, display the supplied PPFM artwork, and link to the same approved-origin map and hosted records as a browser. |
 
 Playwright browser execution is environment-dependent because its Chromium binary is not present in this workspace. CI installs Chromium before running the suite.

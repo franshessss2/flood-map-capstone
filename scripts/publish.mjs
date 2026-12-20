@@ -3,7 +3,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const files = ["index.html", "intro.html", "_headers", "manifest.webmanifest", "sw.js"];
-const directories = ["css", "js", "data", "icons", "intro-assets", "vendor"];
+const directories = ["css", "js", "data", "icons", "vendor"];
 
 async function assetType(path) {
   const info = await lstat(path);

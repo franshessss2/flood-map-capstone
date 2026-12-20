@@ -49,11 +49,10 @@ function pngDimensions(bytes) {
 }
 
 test("the supplied PPFM artwork anchors visible, installed, and native product identities", async () => {
-  const [publicMap, intro, introBundle, introStyles, manifestSource, icon192, icon512, maskable512, androidIcon, androidForeground] = await Promise.all([
+  const [publicMap, intro, orientationStyles, manifestSource, icon192, icon512, maskable512, androidIcon, androidForeground] = await Promise.all([
     source("index.html"),
     source("intro.html"),
-    source("intro-assets/main-HjReZGEP.js"),
-    source("intro-assets/main-DJJXNm5Z.css"),
+    source("css/orientation.css"),
     source("manifest.webmanifest"),
     readFile(new URL("icons/icon-192.png", root)),
     readFile(new URL("icons/icon-512.png", root)),
@@ -67,8 +66,8 @@ test("the supplied PPFM artwork anchors visible, installed, and native product i
   assert.doesNotMatch(publicMap, /<svg class="brand-mark"/);
   assert.match(intro, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(intro, /rel="apple-touch-icon" href="\.\/icons\/icon-192\.png"/);
-  assert.match(introBundle, /src:"\.\/icons\/icon-192\.png",width:"46",height:"46",alt:""/);
-  assert.match(introStyles, /\.brand-mark\{width:46px;height:46px;display:block;object-fit:cover;background:#112e40/);
+  assert.match(intro, /<img src="\.\/icons\/icon-192\.png" width="46" height="46" alt="">/);
+  assert.match(orientationStyles, /\.brand img \{ width: 46px; height: 46px;/);
   assert.match(await source("css/ppfm-public-map.css"), /\.brand-mark \{ padding: 0; \}/);
 
   assert.equal(manifest.short_name, "PPFM");

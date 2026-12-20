@@ -1,4 +1,4 @@
-import { BRGY, CFG, D, live } from "./config.js";
+import { CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, fmt, fmtDay, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
@@ -184,7 +184,7 @@ export function initMapControls() {
 export async function barangayNames(extra = []) {
   const data = await loadBarangays().catch(() => null);
   const names = new Map();
-  for (const name of [...(data?.names?.length ? data.names : BRGY), ...extra]) {
+  for (const name of [...(data?.names ?? []), ...extra]) {
     const key = name.toLocaleLowerCase("en-PH");
     if (!names.has(key)) names.set(key, name);
   }

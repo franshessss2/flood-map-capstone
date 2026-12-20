@@ -9,42 +9,34 @@ async function source(path) {
   return readFile(new URL(path, root), "utf8");
 }
 
-test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has only the requested controls removed", async () => {
-  const [intro, server, redirect] = await Promise.all([
+test("the self-hosted orientation page is plain-language, CSP-safe, and free of retired walkthrough assets", async () => {
+  const [intro, css, server, redirect] = await Promise.all([
     source("intro.html"),
+    source("css/orientation.css"),
     source("scripts/serve.mjs"),
     source("js/intro-redirect.js")
   ]);
-  const scriptPath = intro.match(/<script type="module" crossorigin src="\.\/(intro-assets\/main-[\w-]+\.js)"><\/script>/)?.[1];
-  const stylesheetPath = intro.match(/<link rel="stylesheet" crossorigin href="\.\/(intro-assets\/main-[\w-]+\.css)">/)?.[1];
 
-  assert.ok(scriptPath, "the intro must load its self-hosted behavior bundle");
-  assert.ok(stylesheetPath, "the intro must load its self-hosted stylesheet");
-  const [script, css] = await Promise.all([source(scriptPath), source(stylesheetPath)]);
-
-  assert.match(intro, /<meta name="referrer" content="no-referrer"/);
+  assert.match(intro, /<link rel="stylesheet" href="\.\/css\/orientation\.css">/);
+  assert.match(intro, /<meta http-equiv="Content-Security-Policy"/);
   assert.match(intro, /<script src="\.\/js\/intro-redirect\.js"><\/script>/);
   assert.match(intro, /href="\.\/icons\/icon-192\.png"/);
-  assert.match(intro, /<div id="root"><\/div>/);
+  assert.match(intro, /<main id="intro" class="intro-main" tabindex="-1">/);
+  assert.match(intro, /Share flood observations safely\./);
+  assert.match(intro, /Before you report/);
+  assert.match(intro, /What happens next/);
+  assert.match(intro, /href="\.\/index\.html#map">Open flood map/);
+  assert.match(intro, /href="\.\/index\.html#report">Report a flood/);
   assert.match(server, /index\\.html\|intro\\.html/);
-  assert.match(server, /intro-assets/);
-  assert.doesNotMatch(intro, /<script(?![^>]*\bsrc=)[^>]*>/);
+  assert.doesNotMatch(intro, /intro-assets|data-arena-|rrweb|designarena\.ai|data-element-picker/i);
+  assert.doesNotMatch(intro + css, /CAPSTONE PROTOTYPE|ILLUSTRATIVE MAP|AUTO-ADVANCES|data-source-loc/);
   assert.doesNotMatch(intro, /https?:\/\//);
-  assert.doesNotMatch(intro, /data-arena-|rrweb|designarena\.ai|data-element-picker/i);
-  assert.doesNotMatch(script, /data-arena-|rrweb|designarena\.ai|data-element-picker/i);
-  assert.doesNotMatch(intro + script, /PPRM/);
+  assert.match(css, /min-height: 44px/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 
-  for (const removedControl of ["Skip to map", "Open menu", "Previous step", "Next step", "Pause automatic slideshow"]) {
-    assert.doesNotMatch(intro + script, new RegExp(removedControl));
-  }
-  assert.match(script, /index\.html#map/);
-  assert.match(script, /location\.assign/);
-  assert.match(script, /prefers-reduced-motion/);
-  assert.match(script, /visibilitychange/);
-  assert.match(script, /ArrowRight/);
-  assert.match(script, /ArrowLeft/);
-  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
-  assert.match(css, /\.intro-shell/);
+  await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
+  await assert.rejects(source("js/intro.js"), { code: "ENOENT" });
+  await assert.rejects(source("css/intro.css"), { code: "ENOENT" });
 
   const handoff = (hash = "") => {
     const targets = [];
@@ -55,7 +47,7 @@ test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has on
   assert.deepEqual(handoff("#not-a-route"), []);
 });
 
-test("the bare browser entry uses the intro while map, CDRRMO, and recovery routes remain direct", async () => {
+test("the bare browser entry uses the orientation page while map, CDRRMO, and recovery routes remain direct", async () => {
   const [entry, index, app] = await Promise.all([
     source("js/entry.js"),
     source("index.html"),
@@ -63,8 +55,9 @@ test("the bare browser entry uses the intro while map, CDRRMO, and recovery rout
   ]);
 
   assert.match(index, /<script src="\.\/js\/entry\.js"><\/script>/);
+  assert.match(index, /How it works/);
   assert.match(entry, /if \(!location\.hash && !location\.search\) location\.replace\("\.\/intro\.html"\);/);
-  assert.match(entry, /Hash routes \(including the[\s\S]*?password-recovery routes\)/);
+  assert.match(entry, /Hash routes \(including\n\/\/ the map, CDRRMO, and password-recovery routes\)/);
   assert.match(app, /const current = Object\.hasOwn\(views, hash\) \? hash : "map";/);
   assert.match(app, /admin: showAdmin/);
 
@@ -94,7 +87,7 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
-test("native wrappers and installed PWA begin at the hosted walkthrough and allow its same-origin map handoff", async () => {
+test("native wrappers and installed PWA begin at the hosted orientation page and allow its same-origin map handoff", async () => {
   const [desktop, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),

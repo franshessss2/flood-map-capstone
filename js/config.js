@@ -37,7 +37,6 @@ export const D = {
   waist: ["Waist", "#d25626"],
   chest: ["Chest or higher", "#b22335"]
 };
-export const BRGY = ["San Manuel", "Sicsican", "Bancao-Bancao", "Mandaragat", "Tiniguiban", "San Pedro"];
 // Keep this aligned with the Supabase Auth password policy. Client-side checks improve
 // recovery feedback, but the hosted policy is the enforcement boundary.
 export const REVIEWER_PASSWORD_MIN_LENGTH = 12;

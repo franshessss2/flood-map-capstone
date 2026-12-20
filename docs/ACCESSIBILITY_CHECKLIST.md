@@ -5,13 +5,13 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | Criterion | Status | Evidence or next step |
 | --- | --- | --- |
 | 1.1.1 Non-text Content | Manual pending | The report list provides a text alternative for visible map reports. Test it with a screen reader and review map controls and marker names. |
-| 1.3.1 Info and Relationships | Passed | Axe test `public views have no serious or critical axe violations at mobile and desktop sizes`; semantic headings, landmarks, labels and groups are scanned. |
+| 1.3.1 Info and Relationships | Passed | Axe tests `public views have no serious or critical axe violations at mobile and desktop sizes` and `the orientation page has no serious or critical axe violations at mobile and desktop sizes`; headings, landmarks, labels and groups are scanned. |
 | 1.3.2 Meaningful Sequence | Manual pending | Check reading order across the map, report steps, admin dialogs and mobile sheet with assistive technology. |
 | 1.3.3 Sensory Characteristics | Manual pending | Confirm instructions do not rely on shape, color, position or sound alone. Depth and status labels are textual. |
 | 1.3.4 Orientation | Manual pending | Test portrait and landscape on real phones and tablets. |
 | 1.3.5 Identify Input Purpose | Manual pending | Review browser autofill and accessible names on contact and admin sign-in fields. |
 | 1.4.1 Use of Color | Manual pending | Status chips and depth legend include text; review charts and the map with color-vision simulations and users. |
-| 1.4.3 Contrast (Minimum) | Passed | `tests/unit/theme.test.js` checks token text pairs; axe checks rendered public views in the 24 theme, width and view combinations. |
+| 1.4.3 Contrast (Minimum) | Passed | `tests/unit/theme.test.js` checks token text pairs; axe checks rendered public views across 48 locale, theme, width and view combinations. |
 | 1.4.4 Resize Text | Manual pending | Test browser text enlargement to 200% without loss or overlap. |
 | 1.4.5 Images of Text | Not applicable | The app uses live text for labels and headings; no images of text convey content. |
 | 1.4.10 Reflow | Passed | Playwright test `main views have no horizontal overflow at required widths and color schemes` checks 320, 390, 768 and 1280 CSS pixels in both themes. |
@@ -24,8 +24,8 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | 2.2.1 Timing Adjustable | Manual pending | Toasts clear after five seconds and can be dismissed. Review whether all real users have enough time to read status messages. |
 | 2.2.2 Pause, Stop, Hide | Manual pending | Skeleton shimmer pauses when the tab is hidden and is disabled for reduced motion. Verify the behavior is sufficient for users who need motion controls. |
 | 2.3.1 Three Flashes or Below Threshold | Not applicable | The app contains no flashing content. |
-| 2.4.1 Bypass Blocks | Manual pending | The approved compact public-map header omits the former visible skip control. Manually assess sequential keyboard travel through the shared header and the direct-map route; decide whether an additional non-visible bypass is required before launch. |
-| 2.4.2 Page Titled | Passed | Axe test scans each routed public view; the document has a descriptive site title. |
+| 2.4.1 Bypass Blocks | Manual pending | The compact public-map header omits the former visible skip control. Manually assess sequential keyboard travel through the shared header and the direct-map route; decide whether an additional non-visible bypass is required before launch. |
+| 2.4.2 Page Titled | Passed | Axe tests scan every routed public view and the orientation page; each document has a descriptive title. |
 | 2.4.3 Focus Order | Manual pending | Keyboard report, sheet, photo dialog and review dialog flows are tested. Complete end-to-end review of every view manually. |
 | 2.4.4 Link Purpose (In Context) | Manual pending | Axe checks link names. Review that every link's purpose is clear in its surrounding text. |
 | 2.4.5 Multiple Ways | Manual pending | Header navigation, footer links and the map report list provide routes and alternatives; confirm the full site manually. |
@@ -63,4 +63,5 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 - No keyboard-only audit of every public and admin screen was completed by a human.
 - Browser zoom, text-spacing overrides, high-contrast operating-system modes and assistive technology were not tested on physical devices.
 - Live Turnstile, Supabase authorization, and hosted Storage accessibility were not exercised by this browser audit.
-- The guided walkthrough's automatic advance, keyboard navigation, tap/click map handoff, and manual reading order still need a screen-reader review.
+- The orientation page still needs a screen-reader review of its reading order, links, and safety information.
+- The orientation page is English-only until the Filipino copy receives native-speaker review.

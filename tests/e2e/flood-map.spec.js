@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 
 test("the public map starts from the shared service, not fictional browser records", async ({ page }) => {
   await page.goto("/index.html#map");
-  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+  await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
   await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
@@ -47,7 +47,7 @@ test("the legacy intro map hash opens the live public map instead of an illustra
   await expect(page).toHaveURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(page.locator("#map")).toBeVisible();
-  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+  await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
 });
 
 test("wide map filters stay available if their native disclosure receives a keyboard toggle", async ({ page }) => {
@@ -190,7 +190,7 @@ test("phone header keeps the three PPFM actions together through the full compac
     await page.evaluate(() => document.fonts.ready);
 
     const actions = [
-      page.getByRole("link", { name: "Intro guide", exact: true }),
+      page.getByRole("link", { name: "How it works", exact: true }),
       page.getByRole("button", { name: "Filipino", exact: true }),
       page.getByRole("link", { name: "Report flood", exact: true })
     ];
