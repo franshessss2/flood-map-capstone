@@ -179,7 +179,10 @@ function intakeUnavailableMessage() {
 }
 
 async function ensureWidget(force = false) {
-  if (!usesChallenge || widgetLoading || (!force && !navigator.onLine)) return;
+  // A forced call is the resident asking for the check (or reconnecting), so it is not
+  // dropped just because an earlier attempt is still loading.
+  if (!usesChallenge) return;
+  if (!force && (widgetLoading || !navigator.onLine)) return;
   if (widget != null) {
     // A widget that failed or expired while the device was offline is reset rather than
     // rendered a second time beside the first.
@@ -193,6 +196,8 @@ async function ensureWidget(force = false) {
   widgetLoading = true;
   try {
     await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", () => Boolean(globalThis.turnstile));
+    // A concurrent attempt may have rendered the widget while this one waited.
+    if (widget != null) return;
     widget = globalThis.turnstile.render("#turnstile", {
       sitekey: CFG.TURNSTILE_SITE_KEY,
       action: "submit_report",
