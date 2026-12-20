@@ -13,6 +13,10 @@ test("map controls share boundary loading and wait for clustered markers before 
   assert.match(map, /boundaryLayerLoad = loadBarangays\(\)/);
   assert.match(map, /boundaryLayerLoad = null;/);
   assert.match(map, /async function toggleBarangayBoundaries\(\)[\s\S]*?!mainMap\.hasLayer\(layer\)/);
+  assert.match(map, /let locationRequest = 0;/);
+  assert.match(map, /function cancelPendingMapLocation\(\) \{\s*if \(!locationPending\) return;[\s\S]*?locationRequest\+\+;/);
+  assert.match(map, /const request = \+\+locationRequest;[\s\S]*?if \(request !== locationRequest\) return;/);
+  assert.match(map, /mainMap\.on\("movestart", cancelPendingMapLocation\)/);
   assert.match(map, /function focusReportFromList\(row\)/);
   assert.match(map, /const needsClusterZoom = mainMap\.getZoom\(\) < CFG\.CLUSTER_UNTIL_ZOOM;/);
   assert.match(map, /mainMap\.once\("zoomend", openSelectedReport\)/);

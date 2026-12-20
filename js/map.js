@@ -28,6 +28,8 @@ let sequence = 0;
 let selectedMarker;
 let userLocationMarker;
 let userAccuracyCircle;
+let locationRequest = 0;
+let locationPending = false;
 let barangayBoundaryLayer;
 let boundaryLayerLoad;
 let boundariesVisible = false;
@@ -112,14 +114,28 @@ async function toggleBarangayBoundaries() {
   if (boundariesVisible && !mainMap.hasLayer(layer)) layer.addTo(mainMap);
 }
 
+function cancelPendingMapLocation() {
+  if (!locationPending) return;
+  locationPending = false;
+  locationRequest++;
+  $("#map-locate").disabled = false;
+}
+
 function centerOnUserLocation() {
   const control = $("#map-locate");
   if (!navigator.geolocation) {
     toast("Your browser does not support location. Pan the map or use the report location tools instead.");
     return;
   }
+  const request = ++locationRequest;
+  locationPending = true;
   control.disabled = true;
   navigator.geolocation.getCurrentPosition(position => {
+    if (request !== locationRequest) return;
+    locationPending = false;
+    control.disabled = false;
+    // The map may have been left while the browser was waiting for permission.
+    if ($("#v-map").hidden) return;
     const { latitude, longitude, accuracy } = position.coords;
     const point = [latitude, longitude];
     const color = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim();
@@ -133,10 +149,11 @@ function centerOnUserLocation() {
     }).addTo(mainMap);
     mainMap.setView(point, Math.max(mainMap.getZoom(), 14), { animate: false });
     toast("Map centered on your device location.");
-    control.disabled = false;
   }, () => {
-    toast("Location is unavailable. Check permission or use the report location tools instead.");
+    if (request !== locationRequest) return;
+    locationPending = false;
     control.disabled = false;
+    toast("Location is unavailable. Check permission or use the report location tools instead.");
   }, { enableHighAccuracy: true, timeout: 10_000, maximumAge: 60_000 });
 }
 
@@ -148,6 +165,8 @@ function syncMapLegendForViewport() {
 
 export function initMapControls() {
   $("#map-locate").onclick = centerOnUserLocation;
+  // A manual pan or zoom is a newer map choice than a delayed permission result.
+  mainMap.on("movestart", cancelPendingMapLocation);
   $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
   $("#legend-toggle").onclick = () => setLegendVisible(!legendVisible);
   if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);

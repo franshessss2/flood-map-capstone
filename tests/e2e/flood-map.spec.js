@@ -51,6 +51,37 @@ test("map workspace utilities keep 44 pixel targets above the compact breakpoint
   expect(heights.every(height => height >= 44)).toBe(true);
 });
 
+test("a late map-location result cannot recenter a map the resident already moved", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredMapLocation = success;
+        }
+      }
+    });
+  });
+
+  const location = page.locator("#map-locate");
+  await location.click();
+  await expect(location).toBeDisabled();
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  const box = await page.locator("#map").boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 35, { steps: 3 });
+  await page.mouse.up();
+  await expect(location).toBeEnabled();
+
+  await page.evaluate(() => window.resolveDeferredMapLocation({
+    coords: { latitude: 9.9, longitude: 118.9, accuracy: 15 }
+  }));
+  await expect(page.locator("#toast")).not.toContainText("Map centered on your device location.");
+});
+
 test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html#map");
