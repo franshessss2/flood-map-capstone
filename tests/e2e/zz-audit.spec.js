@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 // Temporary measurement pass: prints layout and reference-integrity facts for the
 // public map at representative widths so they can be read from the CI log.
 import { test } from "@playwright/test";
