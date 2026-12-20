@@ -27,7 +27,7 @@ This note records durable interface decisions. It is not a release report; curre
 - An empty report list only blames filters when a filter was actually chosen; with the shipped defaults it reports that the area has no verified reports yet, and the clear-filters action only appears when there is something to clear. A chosen barangay filter also survives a viewport refresh that cannot rebuild the full boundary list.
 - The legend starts open on the wider layouts and hidden behind the compact toolbar control on phones. A legend the resident closes stays closed when the viewport crosses back above the phone breakpoint; only an untouched legend returns with the wider layout.
 - The boundary overlay and legend are optional. Boundary labels provide map context without changing a report’s selected barangay.
-- The mobile report action reserves page-end space, navigation reflows for narrow screens, and the map list can operate as a keyboard-accessible bottom sheet. Visible map-marker hit areas meet the project’s 44 px touch-target goal.
+- The mobile report action reserves page-end space and lifts status messages above the fixed quick-report bar so a toast never covers the action., navigation reflows for narrow screens, and the map list can operate as a keyboard-accessible bottom sheet. Visible map-marker hit areas meet the project’s 44 px touch-target goal.
 - The admin queue labels page-scoped summaries as page-scoped. Bulk review confirms the action and selected count; rejection reasons remain editable. Photo enlargement uses a native dialog and returns focus to its trigger.
 - Charts identify their values as report counts, present an accessible summary, and use the shared depth palette. Printing uses the browser’s print dialog and print media styles.
 

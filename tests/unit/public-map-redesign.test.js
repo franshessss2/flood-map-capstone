@@ -58,6 +58,8 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.match(css, /\.map-toolbar > \.home-rainfall \{ flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; \}/);
   // No header grid column parks it beside the title any more.
   assert.doesNotMatch(base, /#v-map > #home-rainfall/);
+  // A status message must not sit on top of the fixed quick-report bar on the phone layout.
+  assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
 });
 
 function pngDimensions(bytes) {
