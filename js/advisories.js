@@ -58,15 +58,24 @@ function clearEditor() {
   $("#advisory-cancel").hidden = true;
 }
 
+function focusAdvisoryAfterDelete(index) {
+  // The deleted card's controls no longer exist after the list rerenders. Continue with
+  // the nearest remaining card, or with the editor when the list has become empty.
+  const cards = Array.from($("#admin-notices").querySelectorAll(".notice"));
+  const nextCard = cards[Math.min(index, cards.length - 1)];
+  const target = nextCard?.querySelector("button") ?? $("#at");
+  if (target instanceof HTMLElement && target.isConnected) target.focus();
+}
+
 export async function showAdvisoryEditor() {
   const version = ++request;
   const rows = await API.advisories(true);
   if (version !== request || $("#ad").hidden) return;
-  const cards = rows.map(row => {
+  const cards = rows.map((row, index) => {
     const item = notice(row);
     if (Date.parse(row.expires_at) <= Date.now()) item.append(node("span", "Expired", "tag rejected"));
     const actions = node("div", null, "bar");
-    actions.append(button("Edit", () => {
+    const edit = button("Edit", () => {
       editing = row.id;
       $("#at").value = row.title;
       $("#ab").value = row.body;
@@ -75,15 +84,20 @@ export async function showAdvisoryEditor() {
       $("#advisory-save").textContent = "Save advisory";
       $("#advisory-cancel").hidden = false;
       $("#at").focus();
-    }), button("Delete", async () => {
+    });
+    edit.setAttribute("aria-label", "Edit advisory: " + row.title);
+    const remove = button("Delete", async () => {
       if (!confirm("Delete this advisory?")) return;
       try {
         await API.deleteAdvisory(row.id);
         if (editing === row.id) clearEditor();
         await showAdvisoryEditor();
+        focusAdvisoryAfterDelete(index);
         toast("Advisory deleted.");
       } catch (error) { toast(error.message); }
-    }));
+    });
+    remove.setAttribute("aria-label", "Delete advisory: " + row.title);
+    actions.append(edit, remove);
     item.append(actions);
     return item;
   });

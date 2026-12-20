@@ -608,6 +608,85 @@ test("a completed review moves focus to the refreshed report details", async ({ 
   await expect(detailsHeading).toBeFocused();
 });
 
+test("deleting a reviewer advisory keeps the next action named and focused", async ({ page }) => {
+  await page.addInitScript(() => {
+    let advisories = [
+      {
+        id: "00000000-0000-4000-8000-000000000011",
+        title: "First road advisory",
+        body: "Use the alternate route.",
+        severity: "watch",
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        created_at: "2026-01-02T00:00:00.000Z",
+        updated_at: "2026-01-02T00:00:00.000Z"
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000012",
+        title: "Second road advisory",
+        body: "Avoid the riverside crossing.",
+        severity: "warning",
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        created_at: "2026-01-01T00:00:00.000Z",
+        updated_at: "2026-01-01T00:00:00.000Z"
+      }
+    ];
+    let advisoryId = null;
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: advisories, count: advisories.length, error: null }),
+      delete() { return advisoryQuery; },
+      eq(_field, id) { advisoryId = id; return advisoryQuery; },
+      single: async () => {
+        const id = advisoryId;
+        advisories = advisories.filter(advisory => advisory.id !== id);
+        return { data: { id }, error: null };
+      }
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      rpc: async name => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_page") return { data: { rows: [], count: 0 }, error: null };
+        if (name === "admin_report_counts") return { data: { pending: 0, verified: 0, rejected: 0 }, error: null };
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+  });
+  page.on("dialog", dialog => dialog.accept());
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  const firstDelete = page.getByRole("button", { name: "Delete advisory: First road advisory" });
+  const secondEdit = page.getByRole("button", { name: "Edit advisory: Second road advisory" });
+  await expect(firstDelete).toBeVisible();
+  await expect(secondEdit).toBeVisible();
+  await firstDelete.click();
+
+  await expect(page.locator("#toast")).toContainText("Advisory deleted.");
+  await expect(secondEdit).toBeFocused();
+  await page.locator("#toast-dismiss").click();
+  await expect(secondEdit).toBeFocused();
+
+  await page.getByRole("button", { name: "Delete advisory: Second road advisory" }).click();
+  await expect(page.locator("#admin-notices")).toContainText("No advisories yet.");
+  await expect(page.locator("#at")).toBeFocused();
+});
+
 test("the service worker is retired and does not cache an offline report queue", async ({ page }) => {
   await page.goto("/index.html#map");
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
