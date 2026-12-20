@@ -26,6 +26,16 @@ test("a late device-location result cannot replace a newer selected report pin",
   assert.match(source, /function resetReport\(\) \{[\s\S]*?pinChange\+\+;\s*locationSelection\+\+;/);
 });
 
+test("a manual barangay choice survives a later pin without a boundary match", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /const wasAutoDetected = before === lastDetected;/);
+  assert.match(source, /if \(detected && field\.value === before && \(!before \|\| wasAutoDetected\)\) \{\s*field\.value = detected;\s*lastDetected = detected;/);
+  assert.match(source, /else if \(!detected && field\.value === lastDetected\) \{\s*field\.value = "";\s*lastDetected = null;/);
+  assert.match(source, /\$\("#fb"\)\.oninput = \(\) => \{\s*\/\/ Datalist selection and typed text are resident choices, not lookup output\.\s*lastDetected = null;/);
+  assert.match(source, /function resetReport\(\) \{[\s\S]*?locationSelection\+\+;\s*lastDetected = null;/);
+});
+
 test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
   const source = await readFile(report, "utf8");
 

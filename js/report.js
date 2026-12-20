@@ -95,15 +95,22 @@ async function setPin(lat, lng) {
 
   const field = $("#fb");
   const before = field.value;
+  const wasAutoDetected = before === lastDetected;
   const geometry = await loadBarangays().catch(() => null);
   if (request !== pinChange) return;
   const detected = geometry ? lookupBarangay(geometry, lat, lng) : null;
-  if (detected && field.value === before) field.value = detected;
-  if (!detected && field.value === lastDetected) field.value = "";
+  // Only replace or clear a value that the boundary lookup supplied. A resident's
+  // manual barangay selection remains authoritative even if a later pin has no match.
+  if (detected && field.value === before && (!before || wasAutoDetected)) {
+    field.value = detected;
+    lastDetected = detected;
+  } else if (!detected && field.value === lastDetected) {
+    field.value = "";
+    lastDetected = null;
+  }
   if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
-  lastDetected = detected;
 }
 
 async function inspectPhotoSource(file) {
@@ -308,6 +315,7 @@ function resetReport() {
   revokePhotoPreview();
   pinChange++;
   locationSelection++;
+  lastDetected = null;
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
   clearLocationError(true);
@@ -402,6 +410,8 @@ export function initReport() {
     };
   }
   $("#fb").oninput = () => {
+    // Datalist selection and typed text are resident choices, not lookup output.
+    lastDetected = null;
     invalidateReportRetry();
     clearBarangayError();
   };

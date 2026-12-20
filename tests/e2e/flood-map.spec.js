@@ -323,6 +323,23 @@ test("a late device-location result cannot replace a newer report pin", async ({
   await expect(page.locator("#lng")).toHaveValue("118.760375");
 });
 
+test("a manual barangay choice survives a later pin without a boundary match", async ({ page }) => {
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+
+  // Treat this unchanged visible value as a resident-confirmed choice before moving
+  // the pin to a valid reporting coordinate outside the supplied boundary geometry.
+  await page.locator("#fb").dispatchEvent("input");
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.481");
+  await page.locator("#lng").fill("118.401");
+  await page.locator("#lng").dispatchEvent("change");
+
+  await expect(page.locator("#pin-status")).toContainText("Pin set. Choose the barangay manually");
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+});
+
 test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
