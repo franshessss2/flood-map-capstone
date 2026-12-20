@@ -85,3 +85,15 @@ test("the filter count ignores the period the select ships with", async () => {
   assert.match(app, /const count = \[\$\("#per"\)\.value !== defaultPeriod, Boolean\(\$\("#brg"\)\.value\), Boolean\(\$\("#dep"\)\.value\)\]/);
   assert.match(app, /\$\("#clear-map-filters"\)\.onclick = \(\) => \{\n {2}\$\("#per"\)\.value = defaultPeriod;/);
 });
+
+test("a visited view starts at its heading rather than the map canvas", async () => {
+  const app = await readFile(new URL("js/app.js", root), "utf8");
+
+  // "#map" is both the route name and the Leaflet canvas, so the browser's fragment
+  // scroll lands on the canvas and hides the heading, rainfall estimate, and tool band.
+  assert.match(app, /function alignVisitedView\(\) \{/);
+  assert.match(app, /if \(!heading \|\| heading\.getBoundingClientRect\(\)\.top >= 0\) return;/);
+  assert.match(app, /heading\.scrollIntoView\(\{ block: "start" \}\);/);
+  assert.match(app, /requestAnimationFrame\(alignVisitedView\);/);
+  assert.match(app, /window\.addEventListener\("load", alignVisitedView\);/);
+});

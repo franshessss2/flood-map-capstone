@@ -263,6 +263,32 @@ test("the filter toggle closes and stays closed on the tablet layout", async ({ 
   expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
 });
 
+test("a fresh map visit starts at the view heading instead of the map canvas", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+
+  const box = async selector => {
+    const value = await page.locator(selector).boundingBox();
+    expect(value).toBeTruthy();
+    return value;
+  };
+
+  const heading = await box("#map-title");
+  const card = await box("#home-rainfall");
+  const tools = await box(".map-tools");
+  const canvas = await box("#map");
+
+  // The heading, the rainfall estimate, and the tool band all start on screen.
+  expect(heading.y).toBeGreaterThanOrEqual(-1);
+  expect(heading.y).toBeLessThan(200);
+  expect(card.y).toBeGreaterThan(heading.y);
+  expect(card.y + card.height).toBeLessThanOrEqual(900);
+  expect(tools.y + tools.height).toBeLessThanOrEqual(900);
+  // The map canvas still sits below the context that explains it.
+  expect(canvas.y).toBeGreaterThan(card.y + card.height - 1);
+});
+
 test("the rainfall estimate sits at the right end of the map tool band", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/index.html#map");
