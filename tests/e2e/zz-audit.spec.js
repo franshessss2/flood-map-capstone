@@ -1,5 +1,5 @@
-// Temporary measurement pass: prints layout and reference-integrity facts for the
-// public map at representative widths so they can be read from the CI log.
+// Temporary measurement pass: one test per width so each failure message stays under
+// the annotation size limit. Removed once the findings are folded into the suite.
 import { test } from "@playwright/test";
 import { mockSharedPublicApi } from "./live-api.js";
 
@@ -15,9 +15,8 @@ test.beforeEach(async ({ page }) => {
   await page.route("https://challenges.cloudflare.com/**", route => route.abort());
 });
 
-test("audit the public map layout", async ({ page }) => {
-  const collected = [];
-  for (const [width, height] of viewports) {
+for (const [width, height] of viewports) {
+  test("audit " + width + "x" + height, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/index.html#map");
     await page.waitForSelector("#map-kpis[aria-busy='false']");
@@ -25,7 +24,7 @@ test("audit the public map layout", async ({ page }) => {
       const path = element => {
         const parts = [];
         let node = element;
-        while (node && node.nodeType === 1 && parts.length < 4) {
+        while (node && node.nodeType === 1 && parts.length < 3) {
           let part = node.tagName.toLowerCase();
           if (node.id) part += "#" + node.id;
           else if (node.classList.length) part += "." + [...node.classList].slice(0, 2).join(".");
@@ -41,80 +40,64 @@ test("audit the public map layout", async ({ page }) => {
         return rect.width > 0 && rect.height > 0;
       };
       const out = {};
-      out.overflow = {
-        innerWidth,
-        docScrollWidth: document.documentElement.scrollWidth,
-        bodyScrollWidth: document.body.scrollWidth
-      };
+      out.w = innerWidth;
+      out.scroll = document.documentElement.scrollWidth;
       const overflowers = [];
       for (const element of document.querySelectorAll("body *")) {
+        if (element.closest(".leaflet-container")) continue;
         if (!visible(element)) continue;
         const rect = element.getBoundingClientRect();
-        if (rect.right > innerWidth + 1.5 || rect.left < -1.5) {
-          overflowers.push({ path: path(element), left: Math.round(rect.left), right: Math.round(rect.right) });
-        }
+        if (rect.right > innerWidth + 1.5 || rect.left < -1.5) overflowers.push(path(element) + " " + Math.round(rect.left) + ".." + Math.round(rect.right));
       }
-      out.overflowCount = overflowers.length;
-      out.overflowers = overflowers.slice(0, 8);
-      const ids = new Map();
-      for (const element of document.querySelectorAll("[id]")) ids.set(element.id, (ids.get(element.id) ?? 0) + 1);
-      out.duplicateIds = [...ids].filter(([, count]) => count > 1).map(([id]) => id);
-      const dangling = [];
-      for (const element of document.querySelectorAll("[aria-controls],[aria-labelledby],[aria-describedby],label[for]")) {
-        for (const attribute of ["aria-controls", "aria-labelledby", "aria-describedby", "for"]) {
-          const value = element.getAttribute(attribute);
-          if (!value) continue;
-          for (const id of value.split(/\s+/)) {
-            if (!document.getElementById(id)) dangling.push({ path: path(element), attribute, id });
-          }
-        }
+      out.overflow = overflowers.slice(0, 6);
+      out.overflowN = overflowers.length;
+      const clipped = [];
+      for (const element of document.querySelectorAll("body *")) {
+        if (element.children.length || !element.textContent?.trim()) continue;
+        if (!visible(element)) continue;
+        const style = getComputedStyle(element);
+        if (!["hidden", "clip"].includes(style.overflow) && style.textOverflow !== "ellipsis") continue;
+        if (element.scrollWidth > element.clientWidth + 1) clipped.push(path(element) + " " + element.scrollWidth + ">" + element.clientWidth + " '" + element.textContent.trim().slice(0, 28) + "'");
       }
-      out.dangling = dangling.slice(0, 10);
-      out.danglingCount = dangling.length;
+      out.clipped = clipped.slice(0, 6);
+      out.clippedN = clipped.length;
       const small = [];
-      for (const element of document.querySelectorAll("button, a[href], select, summary, input, [role='button']")) {
+      for (const element of document.querySelectorAll("button, a[href], select, summary, input")) {
         if (!visible(element)) continue;
         const rect = element.getBoundingClientRect();
-        if (rect.width < 24 || rect.height < 24) small.push({ path: path(element), w: Math.round(rect.width), h: Math.round(rect.height) });
+        if (rect.width < 24 || rect.height < 24) small.push(path(element) + " " + Math.round(rect.width) + "x" + Math.round(rect.height));
       }
-      out.smallCount = small.length;
-      out.small = small.slice(0, 10);
-      const hiddenFocusable = [];
-      for (const element of document.querySelectorAll("a[href],button,select,input,textarea,summary")) {
-        if (visible(element)) continue;
-        hiddenFocusable.push(path(element));
-      }
-      out.hiddenControls = hiddenFocusable.slice(0, 14);
-      out.hiddenControlCount = hiddenFocusable.length;
+      out.smallN = small.length;
+      out.small = small.slice(0, 8);
       const box = selector => {
         const element = document.querySelector(selector);
         if (!element) return null;
         const rect = element.getBoundingClientRect();
-        return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height) };
+        return [Math.round(rect.x), Math.round(rect.y), Math.round(rect.width), Math.round(rect.height)];
       };
-      out.boxes = {
+      out.box = {
         card: box("#home-rainfall"),
-        toolbar: box(".map-toolbar"),
         tools: box(".map-tools"),
+        toolbar: box(".map-toolbar"),
         status: box("#map-data-status"),
         map: box("#map"),
         filters: box("#map-filter-panel"),
         side: box(".map-side-column"),
-        sheet: box("#map-report-sheet")
+        list: box("#map-reports")
       };
+      const mapStyle = getComputedStyle(document.querySelector("#map"));
+      out.mapHeight = mapStyle.height;
       out.state = {
         panelOpen: document.querySelector("#map-filter-panel")?.open,
-        summaryTabIndex: document.querySelector("#map-filter-panel > summary")?.tabIndex,
+        summaryTab: document.querySelector("#map-filter-panel > summary")?.tabIndex,
         legendHidden: document.querySelector("#lg")?.hidden,
-        legendExpanded: document.querySelector("#legend-toggle")?.getAttribute("aria-expanded"),
         sheetActive: document.body.classList.contains("map-sheet-active"),
         badgeHidden: document.querySelector("#map-filter-count")?.hidden,
-        statusText: document.querySelector("#map-data-status")?.textContent,
-        rainText: document.querySelector("#home-rainfall-value")?.textContent
+        status: document.querySelector("#map-data-status")?.textContent,
+        rain: document.querySelector("#home-rainfall-value")?.textContent
       };
       return out;
     });
-    collected.push({ viewport: width + "x" + height, report });
-  }
-  throw new Error("AUDIT " + JSON.stringify(collected));
-});
+    throw new Error("AUDIT " + JSON.stringify(report));
+  });
+}
