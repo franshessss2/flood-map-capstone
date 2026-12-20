@@ -178,8 +178,8 @@ function intakeUnavailableMessage() {
   return "Secure reporting is temporarily unavailable. Please try again later.";
 }
 
-async function ensureWidget() {
-  if (!usesChallenge || widget != null || !navigator.onLine || widgetLoading) return;
+async function ensureWidget(force = false) {
+  if (!usesChallenge || widget != null || widgetLoading || (!force && !navigator.onLine)) return;
   if (!CFG.TURNSTILE_SITE_KEY) {
     $("#challenge-msg").textContent = intakeUnavailableMessage();
     return;
@@ -400,9 +400,12 @@ export function initReport() {
   // The challenge widget is skipped while the device has no connection, and a script that
   // fails to load leaves the review step without one. Retry when the connection returns so
   // the resident is never stranded on a step whose only remaining control is a security
-  // check that is not on the page.
+  // check that is not on the page. The retry is forced and delayed: it runs after the
+  // browser has settled its own online state, and pressing send forces it again below.
   window.addEventListener("online", () => {
-    if (!$("#report-step-3").hidden) void ensureWidget();
+    setTimeout(() => {
+      if (!$("#report-step-3").hidden) void ensureWidget(true);
+    }, 250);
   });
   $("#photo-row").hidden = !acceptsPhotos;
   renderDepthOptions();
@@ -520,6 +523,9 @@ export function initReport() {
       return;
     }
     if (usesChallenge && !challengeToken()) {
+      // A resident who reached this step offline has no widget to complete; ask for one now
+      // that they are trying to send.
+      if (CFG.TURNSTILE_SITE_KEY) void ensureWidget(true);
       toast(CFG.TURNSTILE_SITE_KEY ? "Complete the security check before submitting." : intakeUnavailableMessage());
       return;
     }

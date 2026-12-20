@@ -824,9 +824,12 @@ test("the security check starts once the connection returns", async ({ page }) =
   await expect(page.locator("#report-step-3")).toBeVisible();
   await expect(page.locator("#stub-widget")).toHaveCount(0);
 
-  // Coming back online has to render it, or the resident cannot send anything.
+  // Coming back online has to give them the check, or the report cannot be sent at all.
   await page.context().setOffline(false);
+  await expect(page.locator("#offline-notice")).toBeHidden();
+  await page.locator("#send-report").click();
   await expect(page.locator("#stub-widget")).toHaveCount(1);
+  await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
 });
 
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
