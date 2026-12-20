@@ -806,13 +806,11 @@ test("a rejected photo is removed from an already-open report summary", async ({
 });
 
 test("the security check starts once the connection returns", async ({ page }) => {
-  // Count the requests for the third-party script instead of depending on it: the point is
-  // that the review step asks for the widget again once the device is back online.
-  let widgetRequests = 0;
-  await page.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", route => {
-    widgetRequests++;
-    return route.fulfill({ contentType: "text/javascript", body: "window.turnstile={render:()=>{}};" });
-  });
+  // Stand in for the third-party script so the test can see when it is asked for.
+  await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, route => route.fulfill({
+    contentType: "text/javascript",
+    body: "window.turnstile={render:()=>{window.__renders=(window.__renders||0)+1;return 'w'+window.__renders;},reset:()=>{window.__resets=(window.__resets||0)+1;}};"
+  }));
 
   await page.goto("/#report");
   await page.getByRole("button", { name: "Use my location" }).click();
@@ -825,14 +823,14 @@ test("the security check starts once the connection returns", async ({ page }) =
   await page.locator("#next-review").click();
   await expect(page.locator("#report-step-3")).toBeVisible();
   await page.waitForTimeout(800);
-  expect(widgetRequests).toBe(0);
+  expect(await page.evaluate(() => (window.__renders || 0) + (window.__resets || 0))).toBe(0);
 
-  // Coming back online has to ask for it, or the report can never be sent.
+  // Coming back online has to offer the check again, or the report can never be sent.
   await page.context().setOffline(false);
   await expect(page.locator("#offline-notice")).toBeHidden();
   await page.locator("#send-report").click();
   await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
-  await expect.poll(() => widgetRequests).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => (window.__renders || 0) + (window.__resets || 0))).toBeGreaterThan(0);
 });
 
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {

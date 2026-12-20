@@ -179,7 +179,13 @@ function intakeUnavailableMessage() {
 }
 
 async function ensureWidget(force = false) {
-  if (!usesChallenge || widget != null || widgetLoading || (!force && !navigator.onLine)) return;
+  if (!usesChallenge || widgetLoading || (!force && !navigator.onLine)) return;
+  if (widget != null) {
+    // A widget that failed or expired while the device was offline is reset rather than
+    // rendered a second time beside the first.
+    if (force) globalThis.turnstile?.reset?.(widget);
+    return;
+  }
   if (!CFG.TURNSTILE_SITE_KEY) {
     $("#challenge-msg").textContent = intakeUnavailableMessage();
     return;
