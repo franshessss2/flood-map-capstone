@@ -52,6 +52,18 @@ document.addEventListener("input", event => {
   }
 });
 
+// "#map" names both this view and the Leaflet canvas inside it, so the browser's own
+// fragment scroll lands on the canvas and leaves the view heading, the rainfall estimate,
+// and the map tools above the fold. Once that scroll has happened, start the view at its
+// heading instead. Both callers below only act when the heading really is off-screen.
+function alignVisitedView() {
+  const hash = location.hash.slice(1);
+  if (!Object.hasOwn(views, hash)) return;
+  const heading = $("#v-" + hash + " h2");
+  if (!heading || heading.getBoundingClientRect().top >= 0) return;
+  heading.scrollIntoView({ block: "start" });
+}
+
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
@@ -79,6 +91,7 @@ function route(focus = false) {
   }
   scheduleAdaptiveViewport();
   Promise.resolve(views[current]()).catch(error => toast(error.message));
+  requestAnimationFrame(alignVisitedView);
 }
 
 const depths = Object.entries(D);
@@ -229,6 +242,7 @@ initAdvisories();
 initMapControls();
 void initNames();
 window.addEventListener("hashchange", () => route(true));
+window.addEventListener("load", alignVisitedView);
 window.addEventListener("online", () => {
   if (!$("#v-map").hidden) void drawMap().catch(error => toast(error.message));
 });
