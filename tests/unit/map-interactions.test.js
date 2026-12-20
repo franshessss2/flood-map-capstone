@@ -97,3 +97,11 @@ test("a visited view starts at its heading rather than the map canvas", async ()
   assert.match(app, /requestAnimationFrame\(alignVisitedView\);/);
   assert.match(app, /window\.addEventListener\("load", alignVisitedView\);/);
 });
+
+test("a pan cannot drop the chosen barangay filter when the boundary list is unavailable", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /const chosen = \$\("#brg"\)\.value;/);
+  assert.match(map, /if \(chosen && !names\.some\(name => name\.toLocaleLowerCase\("en-PH"\) === chosen\.toLocaleLowerCase\("en-PH"\)\)\) \{/);
+  assert.match(map, /entries\.push\(\[chosen, chosen\]\);/);
+});

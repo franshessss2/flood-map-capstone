@@ -432,7 +432,15 @@ export async function drawMap({ preserveContent = false } = {}) {
     const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
     const from = cutoff($("#per").value);
     drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
-    options($("#brg"), names.map(name => [name, name]), "All barangays");
+    // The option list follows the barangays the boundary data knows plus this viewport's
+    // reports. When the boundary request is unavailable, rebuilding from the viewport alone
+    // would drop a chosen barangay and silently reset the filter, so keep the selection.
+    const chosen = $("#brg").value;
+    const entries = names.map(name => [name, name]);
+    if (chosen && !names.some(name => name.toLocaleLowerCase("en-PH") === chosen.toLocaleLowerCase("en-PH"))) {
+      entries.push([chosen, chosen]);
+    }
+    options($("#brg"), entries, "All barangays");
 
     if (!preserveContent) {
       zones.clearLayers();
