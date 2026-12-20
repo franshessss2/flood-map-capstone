@@ -5,12 +5,13 @@ test("the public entry opens a plain-language orientation page without prototype
   await page.goto("/");
 
   await expect(page).toHaveURL(/\/intro\.html$/);
-  await expect(page.locator("#intro")).toBeVisible();
+  const main = page.locator("#intro");
+  await expect(main).toBeVisible();
   await expect(page.getByRole("heading", { name: "Share flood observations safely." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Before you report" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What happens next" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open flood map" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Report a flood" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Open flood map" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Report a flood" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Privacy notice" })).toBeVisible();
   await expect(page.getByText("CAPSTONE PROTOTYPE", { exact: true })).toHaveCount(0);
   await expect(page.getByText("ILLUSTRATIVE MAP", { exact: false })).toHaveCount(0);
@@ -22,12 +23,12 @@ test("the public entry opens a plain-language orientation page without prototype
 test("the orientation page links directly to the public map and report form", async ({ page }) => {
   await page.goto("/intro.html");
 
-  await page.getByRole("link", { name: "Open flood map" }).click();
+  await page.locator("#intro").getByRole("link", { name: "Open flood map" }).click();
   await page.waitForURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
 
   await page.goto("/intro.html");
-  await page.getByRole("link", { name: "Report a flood" }).click();
+  await page.locator("#intro").getByRole("link", { name: "Report a flood" }).click();
   await page.waitForURL(/\/index\.html#report$/);
   await expect(page.locator("#v-report")).toBeVisible();
 });
