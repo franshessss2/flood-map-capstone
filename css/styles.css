@@ -1140,7 +1140,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
 @page { margin: 16mm; }
 @media print {
   body, main { max-width: none; margin: 0; padding: 0; background: white; color: black; font-family: Arial, sans-serif; }
-  .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
+  .site-nav, .emergency-bar, button, #toast, .footer-grid, .offline-notice { display: none !important; }
   header.site-header { position: static; display: block; padding: 0 0 10px; border-bottom: 1px solid black; background: white; box-shadow: none; }
   .identity { display: block; border: 0; padding: 0; }
   .site-header h1 { color: black; }
@@ -1172,6 +1172,9 @@ body {
   text-align: start;
 }
 .practice-notice::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* Connectivity notice reuses the practice bar's warning language, but it is about the
+   current session rather than the build, so it stays off a printout. */
+.offline-notice { margin: 0 0 14px; }
 
 .view-header h2::after {
   content: "";

@@ -16,6 +16,7 @@ export const FILIPINO = Object.freeze({
   "Dismiss emergency information": "Isara ang impormasyong pang-emergency",
   "Dismiss": "Isara",
   "Reports and advisories come from the live CDRRMO service, not this device.": "Ang mga ulat at abiso ay nagmumula sa live na serbisyo ng CDRRMO, hindi sa device na ito.",
+  "You are offline. Reports already loaded stay on the map. New reports cannot be submitted until you reconnect.": "Wala kang koneksyon sa internet. Nananatili sa mapa ang mga ulat na na-load na. Hindi ka makapagsumite ng bagong ulat hanggang makakonekta ka muli.",
   "Map data is available.": "Handa na ang datos ng mapa.",
   "Map data served by the shared service cache, updated {date}.": "Inihatid ng cache ng pinagsasaluhang serbisyo ang datos ng mapa; na-update noong {date}.",
   "Map data fetched at {date}.": "Nakuha ang datos ng mapa noong {date}.",

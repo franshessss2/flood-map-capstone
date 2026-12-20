@@ -243,7 +243,13 @@ initMapControls();
 void initNames();
 window.addEventListener("hashchange", () => route(true));
 window.addEventListener("load", alignVisitedView);
+function syncOfflineNotice() {
+  $("#offline-notice").hidden = navigator.onLine;
+}
 window.addEventListener("online", () => {
+  syncOfflineNotice();
   if (!$("#v-map").hidden) void drawMap().catch(error => toast(error.message));
 });
+window.addEventListener("offline", syncOfflineNotice);
+syncOfflineNotice();
 route();

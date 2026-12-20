@@ -234,6 +234,19 @@ test("resizing into the compact map layout collapses filters and legend through 
   await expect(page.locator("#per")).toBeVisible();
 });
 
+test("an offline session says so instead of failing silently", async ({ page }) => {
+  await page.goto("/index.html#map");
+  const notice = page.locator("#offline-notice");
+  await expect(notice).toBeHidden();
+
+  await page.context().setOffline(true);
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText(/cannot be submitted until you reconnect/);
+
+  await page.context().setOffline(false);
+  await expect(notice).toBeHidden();
+});
+
 test("a legend the resident closed stays closed when the viewport grows", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/index.html#map");
