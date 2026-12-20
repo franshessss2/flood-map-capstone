@@ -41,6 +41,16 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("map workspace utilities keep 44 pixel targets above the compact breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const targets = page.locator(".map-tools button, .map-filters select, .map-action");
+  const heights = await targets.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+  expect(heights).toHaveLength(7);
+  expect(heights.every(height => height >= 44)).toBe(true);
+});
+
 test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html#map");
