@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("audit the public map layout", async ({ page }) => {
+  const collected = [];
   for (const [width, height] of viewports) {
     await page.setViewportSize({ width, height });
     await page.goto("/index.html#map");
@@ -113,6 +114,7 @@ test("audit the public map layout", async ({ page }) => {
       };
       return out;
     });
-    console.log("AUDIT " + width + "x" + height + " " + JSON.stringify(report));
+    collected.push({ viewport: width + "x" + height, report });
   }
+  throw new Error("AUDIT " + JSON.stringify(collected));
 });
