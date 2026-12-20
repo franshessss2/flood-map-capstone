@@ -10,9 +10,10 @@ async function source(path) {
 }
 
 test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has only the requested controls removed", async () => {
-  const [intro, server] = await Promise.all([
+  const [intro, server, redirect] = await Promise.all([
     source("intro.html"),
-    source("scripts/serve.mjs")
+    source("scripts/serve.mjs"),
+    source("js/intro-redirect.js")
   ]);
   const scriptPath = intro.match(/<script type="module" crossorigin src="\.\/(intro-assets\/main-[\w-]+\.js)"><\/script>/)?.[1];
   const stylesheetPath = intro.match(/<link rel="stylesheet" crossorigin href="\.\/(intro-assets\/main-[\w-]+\.css)">/)?.[1];
@@ -22,6 +23,7 @@ test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has on
   const [script, css] = await Promise.all([source(scriptPath), source(stylesheetPath)]);
 
   assert.match(intro, /<meta name="referrer" content="no-referrer"/);
+  assert.match(intro, /<script src="\.\/js\/intro-redirect\.js"><\/script>/);
   assert.match(intro, /href="\.\/icons\/icon-192\.png"/);
   assert.match(intro, /<div id="root"><\/div>/);
   assert.match(server, /index\\.html\|intro\\.html/);
@@ -43,6 +45,14 @@ test("the redesigned walkthrough is self-hosted, CSP-safe, automatic, and has on
   assert.match(script, /ArrowLeft/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(css, /\.intro-shell/);
+
+  const handoff = (hash = "") => {
+    const targets = [];
+    runInNewContext(redirect, { location: { hash, replace: target => targets.push(target) } });
+    return targets;
+  };
+  assert.deepEqual(handoff("#map"), ["./index.html#map"]);
+  assert.deepEqual(handoff("#not-a-route"), []);
 });
 
 test("the bare browser entry uses the intro while map, CDRRMO, and recovery routes remain direct", async () => {

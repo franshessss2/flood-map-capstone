@@ -45,6 +45,21 @@ function selectionControls() {
   $("#selection-count").textContent = checked.size + " selected";
 }
 
+function focusReviewResult(trigger) {
+  if (trigger instanceof HTMLElement && trigger.isConnected) {
+    trigger.focus();
+    return;
+  }
+  // A completed review rerenders the row and removes its Verify or Reject button.
+  // Keep keyboard focus in the refreshed details instead of leaving it on the document.
+  const heading = $("#dt h3");
+  if (heading instanceof HTMLElement && heading.isConnected) {
+    heading.focus();
+    return;
+  }
+  $("#filter-status").focus();
+}
+
 function statusTag(value) {
   const tag = node("span", value, "tag " + (statusNames.includes(value) ? value : ""));
   const symbol = node("span", { pending: "◷", verified: "✓", rejected: "×" }[value] ?? "•", "status-mark");
@@ -346,7 +361,7 @@ async function submitVerification() {
   } finally {
     busy = false;
     selectionControls();
-    request.trigger?.focus();
+    focusReviewResult(request.trigger);
   }
 }
 
@@ -600,7 +615,7 @@ export function initAdmin() {
     bulkRequest = null;
     $("#bulk-confirm-dialog").close("confirm");
     if (request.status === "rejected") rejectWithReason(request.ids, request.trigger);
-    else void review(request.ids, request.status).finally(() => request.trigger?.focus());
+    else void review(request.ids, request.status).finally(() => focusReviewResult(request.trigger));
   };
   $("#bulk-confirm-dialog").addEventListener("close", () => {
     if ($("#bulk-confirm-dialog").returnValue !== "confirm") bulkRequest?.trigger?.focus();
@@ -624,7 +639,7 @@ export function initAdmin() {
     const ids = [...reviewIds];
     const trigger = dialogTrigger;
     $("#reject-dialog").close("confirm");
-    void review(ids, "rejected", reason).finally(() => trigger?.focus());
+    void review(ids, "rejected", reason).finally(() => focusReviewResult(trigger));
   };
   $("#photo-close").onclick = () => $("#photo-dialog").close();
   $("#photo-dialog").addEventListener("close", () => {

@@ -1,8 +1,8 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D } from "./config.js";
 import { clearRetiredClientData } from "./live-bootstrap.js";
-import { drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
-import { initReport, showReport } from "./report.js";
+import { cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
+import { cancelReportLocation, initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
@@ -60,6 +60,10 @@ function route(focus = false) {
     section.hidden = name !== current;
     section.classList.toggle("view-enter", name === current);
   }
+  // Keep draft and map state between routes, but permission callbacks belong only to
+  // the visit that started them and must not apply after the resident returns.
+  if (current !== "map") cancelMapLocation();
+  if (current !== "report") cancelReportLocation();
   const mobileCta = !["map", "report"].includes(current);
   $("#mobile-report-bar").hidden = !mobileCta;
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
@@ -95,6 +99,7 @@ const legendScope = node("small", "Depth markers show reported water depth, not 
 $("#lg").append(...legend, node("span", "Numbered circles group nearby reports"), prone, legendScope);
 
 const mapFilterPanel = $("#map-filter-panel");
+const mapFilterSummary = $("#map-filter-panel > summary");
 // Keep the interaction breakpoint aligned with the public-map CSS. The sidebar becomes
 // a phone stack through 760px, so its filters need the same compact disclosure state at
 // 600–760px as they do on narrower phones.
@@ -108,8 +113,15 @@ function updateMapFilterCount() {
   mapFilterPanel.classList.toggle("has-active-filters", count > 0);
 }
 function syncMapFilterPanel() {
-  mapFilterPanel.open = !compactMapFilters.matches;
+  const compact = compactMapFilters.matches;
+  mapFilterPanel.open = !compact;
+  // Wide layouts always expose these filters. Removing the summary from keyboard order
+  // keeps its native Details shortcut from hiding them while CSS disables mouse toggles.
+  mapFilterSummary.tabIndex = compact ? 0 : -1;
 }
+mapFilterPanel.addEventListener("toggle", () => {
+  if (!compactMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
+});
 compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
 syncMapFilterPanel();
 updateMapFilterCount();

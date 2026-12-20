@@ -25,10 +25,14 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.doesNotMatch(css, /\.site-nav \.intro-link \{ display: none;/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-tools \{ display: grid; grid-template-columns: repeat\(3, 48px\); width: max-content;/);
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
+  assert.match(css, /\.map-tools button \{[\s\S]*?min-height: 44px;/);
+  assert.match(css, /\.map-filters select \{ min-height: 44px;/);
   assert.match(css, /\.map-action \{ top: auto; right: auto; left: 12px; bottom: 12px;/);
   assert.match(css, /body\.map-sheet-active \.map-report-sheet \{[\s\S]*?position: static;[\s\S]*?bottom: auto;[\s\S]*?height: auto;/);
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(app, /mapFilterSummary\.tabIndex = compact \? 0 : -1;/);
+  assert.match(app, /mapFilterPanel\.addEventListener\("toggle", \(\) => \{\s*if \(!compactMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
   assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
   assert.doesNotMatch(html, /id="last-updated"/);

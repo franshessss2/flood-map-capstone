@@ -13,3 +13,12 @@ test("the home advisory schedules a refresh at the next published expiry", async
   assert.match(source, /if \(request === advisoryRequest\) void drawHomeAdvisory\(\)/);
   assert.match(source, /scheduleHomeAdvisoryExpiry\(rows, now, request\);/);
 });
+
+test("reviewer advisory actions retain each advisory's accessible name and focus after a deletion rerender", async () => {
+  const source = await readFile(new URL("../../js/advisories.js", import.meta.url), "utf8");
+
+  assert.match(source, /edit\.setAttribute\("aria-label", "Edit advisory: " \+ row\.title\)/);
+  assert.match(source, /remove\.setAttribute\("aria-label", "Delete advisory: " \+ row\.title\)/);
+  assert.match(source, /function focusAdvisoryAfterDelete\(index\) \{[\s\S]*?querySelectorAll\("\.notice"\)[\s\S]*?cards\[Math\.min\(index, cards\.length - 1\)\][\s\S]*?\$\("#at"\)[\s\S]*?target\.focus\(\);/);
+  assert.match(source, /await showAdvisoryEditor\(\);\s*focusAdvisoryAfterDelete\(index\);\s*toast\("Advisory deleted\."\);/);
+});

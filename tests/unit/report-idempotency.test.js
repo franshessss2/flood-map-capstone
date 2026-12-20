@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const report = new URL("../../js/report.js", import.meta.url);
+const app = new URL("../../js/app.js", import.meta.url);
 
 test("a report retry retains one in-memory UUID until the resident changes the report", async () => {
   const source = await readFile(report, "utf8");
@@ -14,4 +15,36 @@ test("a report retry retains one in-memory UUID until the resident changes the r
   assert.match(source, /invalidateReportRetry\(\);\s*clearBarangayError\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*updateNoteCount\(\);/);
   assert.match(source, /function resetReport\(\) \{\s*invalidateReportRetry\(\);/);
+});
+
+test("a late device-location result cannot replace a newer selected pin or a returned report draft", async () => {
+  const [source, application] = await Promise.all([readFile(report, "utf8"), readFile(app, "utf8")]);
+
+  assert.match(source, /let locationSelection = 0;/);
+  assert.match(source, /async function setPin\(lat, lng\) \{\s*locationSelection\+\+;/);
+  assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection \|\| \$\("#v-report"\)\.hidden\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
+  assert.match(source, /if \(selection === locationSelection && !\$\("#v-report"\)\.hidden\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
+  assert.match(source, /export function cancelReportLocation\(\) \{[\s\S]*?locationSelection\+\+;/);
+  assert.match(application, /import \{ cancelReportLocation, initReport, showReport \} from "\.\/report\.js";/);
+  assert.match(application, /if \(current !== "report"\) cancelReportLocation\(\);/);
+  assert.match(source, /function resetReport\(\) \{[\s\S]*?pinChange\+\+;\s*locationSelection\+\+;/);
+});
+
+test("a manual barangay choice survives a later pin without a boundary match", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /const wasAutoDetected = before === lastDetected;/);
+  assert.match(source, /if \(detected && field\.value === before && \(!before \|\| wasAutoDetected\)\) \{\s*field\.value = detected;\s*lastDetected = detected;/);
+  assert.match(source, /else if \(!detected && field\.value === lastDetected\) \{\s*field\.value = "";\s*lastDetected = null;/);
+  assert.match(source, /\$\("#fb"\)\.oninput = \(\) => \{\s*\/\/ Datalist selection and typed text are resident choices, not lookup output\.\s*lastDetected = null;/);
+  assert.match(source, /function resetReport\(\) \{[\s\S]*?locationSelection\+\+;\s*lastDetected = null;/);
+});
+
+test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /async function copyReference\(\)/);
+  assert.match(source, /const trigger = document\.activeElement;/);
+  assert.match(source, /let copied = false;[\s\S]*?copied = document\.execCommand\("copy"\);/);
+  assert.match(source, /finally \{\s*buffer\.remove\(\);\s*if \(trigger instanceof HTMLElement && trigger\.isConnected\) trigger\.focus\(\);\s*\}/);
 });

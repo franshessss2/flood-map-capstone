@@ -10,6 +10,9 @@ const form = $("#f");
 let pinMarker;
 let lastDetected;
 let pinChange = 0;
+// Location permission can resolve long after a resident has placed a manual pin.
+// Keep its result from replacing the newer, deliberate location choice.
+let locationSelection = 0;
 let widget;
 let widgetLoading;
 let challenge;
@@ -74,6 +77,7 @@ function setLocationError(message, invalidFields = []) {
 }
 
 async function setPin(lat, lng) {
+  locationSelection++;
   if (!validLocation(lat, lng)) {
     const manualEntry = Boolean($("#lat").value && $("#lng").value) &&
       Number($("#lat").value) === lat && Number($("#lng").value) === lng;
@@ -91,15 +95,22 @@ async function setPin(lat, lng) {
 
   const field = $("#fb");
   const before = field.value;
+  const wasAutoDetected = before === lastDetected;
   const geometry = await loadBarangays().catch(() => null);
   if (request !== pinChange) return;
   const detected = geometry ? lookupBarangay(geometry, lat, lng) : null;
-  if (detected && field.value === before) field.value = detected;
-  if (!detected && field.value === lastDetected) field.value = "";
+  // Only replace or clear a value that the boundary lookup supplied. A resident's
+  // manual barangay selection remains authoritative even if a later pin has no match.
+  if (detected && field.value === before && (!before || wasAutoDetected)) {
+    field.value = detected;
+    lastDetected = detected;
+  } else if (!detected && field.value === lastDetected) {
+    field.value = "";
+    lastDetected = null;
+  }
   if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
-  lastDetected = detected;
 }
 
 async function inspectPhotoSource(file) {
@@ -303,6 +314,8 @@ function resetReport() {
   $("#note-count-announcement").textContent = "";
   revokePhotoPreview();
   pinChange++;
+  locationSelection++;
+  lastDetected = null;
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
   clearLocationError(true);
@@ -345,18 +358,36 @@ async function copyReference() {
   try {
     await navigator.clipboard.writeText(id);
   } catch {
+    // Older WebViews need execCommand. Selecting its temporary textarea moves focus, so
+    // restore the copy trigger before raising the toast; its Dismiss action can then
+    // return keyboard users to the button they activated.
+    const trigger = document.activeElement;
     const buffer = node("textarea", id, "copy-buffer");
     buffer.setAttribute("readonly", "");
     document.body.append(buffer);
     buffer.select();
-    const copied = document.execCommand("copy");
-    buffer.remove();
+    let copied = false;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      // Keep the initialized false result when copying is unavailable.
+    } finally {
+      buffer.remove();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    }
     if (!copied) {
       toast("Could not copy the reference ID. Try again in a secure browser tab.");
       return;
     }
   }
   toast("Reference ID copied.");
+}
+
+export function cancelReportLocation() {
+  // A report draft may remain available after navigation, but a device-location request
+  // belongs to the visit that started it. Do not let a late prior-visit result alter a
+  // form after the resident has left and returned.
+  locationSelection++;
 }
 
 export async function showReport() {
@@ -386,17 +417,29 @@ export function initReport() {
     };
   }
   $("#fb").oninput = () => {
+    // Datalist selection and typed text are resident choices, not lookup output.
+    lastDetected = null;
     invalidateReportRetry();
     clearBarangayError();
   };
   $("#fb").onchange = () => {
     if (canonicalBarangay($("#fb").value)) validateBarangay();
   };
-  $("#gps").onclick = () => navigator.geolocation
-    ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
-      () => { $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates."; },
-      { enableHighAccuracy: true, timeout: 10000 })
-    : ($("#pin-status").textContent = "This browser does not support geolocation.");
+  $("#gps").onclick = () => {
+    if (!navigator.geolocation) {
+      $("#pin-status").textContent = "This browser does not support geolocation.";
+      return;
+    }
+    const selection = ++locationSelection;
+    navigator.geolocation.getCurrentPosition(location => {
+      if (selection !== locationSelection || $("#v-report").hidden) return;
+      void setPin(location.coords.latitude, location.coords.longitude);
+    }, () => {
+      if (selection === locationSelection && !$("#v-report").hidden) {
+        $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates.";
+      }
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  };
   $("#next-location").onclick = () => {
     if (validateLocationStep()) setStep(2);
   };

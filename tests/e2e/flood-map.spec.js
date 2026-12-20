@@ -41,6 +41,98 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
+  await page.goto("/intro.html#map");
+
+  await expect(page).toHaveURL(/\/index\.html#map$/);
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+});
+
+test("wide map filters stay available if their native disclosure receives a keyboard toggle", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const panel = page.locator("#map-filter-panel");
+  const summary = panel.locator("summary");
+  await expect(panel).toHaveAttribute("open", "");
+  expect(await summary.evaluate(element => element.tabIndex)).toBe(-1);
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+});
+
+test("map workspace utilities keep 44 pixel targets above the compact breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const targets = page.locator(".map-tools button, .map-filters select, .map-action");
+  const heights = await targets.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+  expect(heights).toHaveLength(7);
+  expect(heights.every(height => height >= 44)).toBe(true);
+});
+
+test("a late map-location result cannot recenter a map the resident already moved", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredMapLocation = success;
+        }
+      }
+    });
+  });
+
+  const location = page.locator("#map-locate");
+  await location.click();
+  await expect(location).toBeDisabled();
+  await page.locator("#map").scrollIntoViewIfNeeded();
+  const box = await page.locator("#map").boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 35, { steps: 3 });
+  await page.mouse.up();
+  await expect(location).toBeEnabled();
+
+  await page.evaluate(() => window.resolveDeferredMapLocation({
+    coords: { latitude: 9.9, longitude: 118.9, accuracy: 15 }
+  }));
+  await expect(page.locator("#toast")).not.toContainText("Map centered on your device location.");
+});
+
+test("a pending map-location request is cancelled when the resident leaves and returns", async ({ page }) => {
+  await page.goto("/index.html#map");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolvePriorMapLocation = success;
+        }
+      }
+    });
+  });
+
+  const location = page.locator("#map-locate");
+  await location.click();
+  await expect(location).toBeDisabled();
+  await page.locator(".site-nav a.p[href='#report']").click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(location).toBeEnabled();
+
+  await page.evaluate(() => window.resolvePriorMapLocation({
+    coords: { latitude: 9.9, longitude: 118.9, accuracy: 15 }
+  }));
+  await expect(page.locator("#toast")).not.toContainText("Map centered on your device location.");
+});
+
 test("phone map keeps icon controls labelled and discloses filters only when needed", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html#map");
@@ -257,6 +349,76 @@ test("the home advisory retires promptly when its published expiry passes", asyn
   await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
 });
 
+test("a late device-location result cannot replace a newer report pin", async ({ page }) => {
+  await page.goto("/#report");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredReportLocation = success;
+        }
+      }
+    });
+  });
+
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.778071");
+  await page.locator("#lng").fill("118.760375");
+  await page.locator("#lng").dispatchEvent("change");
+  await expect(page.locator("#pin-status")).not.toHaveText("");
+
+  await page.evaluate(() => window.resolveDeferredReportLocation({
+    coords: { latitude: 9.9, longitude: 118.9 }
+  }));
+  await expect(page.locator("#lat")).toHaveValue("9.778071");
+  await expect(page.locator("#lng")).toHaveValue("118.760375");
+});
+
+test("a device-location result is ignored after the resident leaves the report form", async ({ page }) => {
+  await page.goto("/#report");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredReportLocation = success;
+        }
+      }
+    });
+  });
+
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await expect(page.locator("#v-map")).toBeVisible();
+  await page.locator(".site-nav a.p[href='#report']").click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await page.evaluate(() => window.resolveDeferredReportLocation({
+    coords: { latitude: 9.77807129, longitude: 118.76037558 }
+  }));
+
+  await expect(page.locator("#lat")).toHaveValue("");
+  await expect(page.locator("#lng")).toHaveValue("");
+});
+
+test("a manual barangay choice survives a later pin without a boundary match", async ({ page }) => {
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+
+  // Treat this unchanged visible value as a resident-confirmed choice before moving
+  // the pin to a valid reporting coordinate outside the supplied boundary geometry.
+  await page.locator("#fb").dispatchEvent("input");
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.481");
+  await page.locator("#lng").fill("118.401");
+  await page.locator("#lng").dispatchEvent("change");
+
+  await expect(page.locator("#pin-status")).toContainText("Pin set. Choose the barangay manually");
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+});
+
 test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
@@ -382,6 +544,151 @@ test("shared review requires an account instead of a browser-local practice pass
   await expect(page.locator("#ad")).toBeHidden();
 });
 
+test("a completed review moves focus to the refreshed report details", async ({ page }) => {
+  await page.addInitScript(() => {
+    let status = "pending";
+    const report = {
+      id: "00000000-0000-4000-8000-000000000003",
+      barangay: "San Manuel",
+      lat: 9.77807129,
+      lng: 118.76037558,
+      depth: "waist",
+      note: "Water is near the road.",
+      photo_path: null,
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+      reviewed_by: null,
+      reject_reason: null,
+      location_visibility: "withheld",
+      photo_visibility: "withheld",
+      note_visibility: "withheld",
+      public_note: null
+    };
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: [], count: 0, error: null })
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      rpc: async (name, values = {}) => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_page") return { data: { rows: [{ ...report, status }], count: 1 }, error: null };
+        if (name === "admin_report_counts") return { data: { pending: status === "pending" ? 1 : 0, verified: status === "verified" ? 1 : 0, rejected: 0 }, error: null };
+        if (name === "review_reports") {
+          status = values.new_status;
+          return { data: 1, error: null };
+        }
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+  });
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "San Manuel", exact: true }).click();
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await page.locator("#verify-location").selectOption("withheld");
+  await page.locator("#verify-note").selectOption("withheld");
+  await page.getByRole("button", { name: "Verify with these settings" }).click();
+
+  const detailsHeading = page.locator("#dt h3");
+  await expect(detailsHeading).toHaveText("Brgy. San Manuel");
+  await expect(detailsHeading).toBeFocused();
+});
+
+test("deleting a reviewer advisory keeps the next action named and focused", async ({ page }) => {
+  await page.addInitScript(() => {
+    let advisories = [
+      {
+        id: "00000000-0000-4000-8000-000000000011",
+        title: "First road advisory",
+        body: "Use the alternate route.",
+        severity: "watch",
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        created_at: "2026-01-02T00:00:00.000Z",
+        updated_at: "2026-01-02T00:00:00.000Z"
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000012",
+        title: "Second road advisory",
+        body: "Avoid the riverside crossing.",
+        severity: "warning",
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        created_at: "2026-01-01T00:00:00.000Z",
+        updated_at: "2026-01-01T00:00:00.000Z"
+      }
+    ];
+    let advisoryId = null;
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: advisories, count: advisories.length, error: null }),
+      delete() { return advisoryQuery; },
+      eq(_field, id) { advisoryId = id; return advisoryQuery; },
+      single: async () => {
+        const id = advisoryId;
+        advisories = advisories.filter(advisory => advisory.id !== id);
+        return { data: { id }, error: null };
+      }
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      rpc: async name => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_page") return { data: { rows: [], count: 0 }, error: null };
+        if (name === "admin_report_counts") return { data: { pending: 0, verified: 0, rejected: 0 }, error: null };
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+  });
+  page.on("dialog", dialog => dialog.accept());
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+
+  const firstDelete = page.getByRole("button", { name: "Delete advisory: First road advisory" });
+  const secondEdit = page.getByRole("button", { name: "Edit advisory: Second road advisory" });
+  await expect(firstDelete).toBeVisible();
+  await expect(secondEdit).toBeVisible();
+  await firstDelete.click();
+
+  await expect(page.locator("#toast")).toContainText("Advisory deleted.");
+  await expect(secondEdit).toBeFocused();
+  await page.locator("#toast-dismiss").click();
+  await expect(secondEdit).toBeFocused();
+
+  await page.getByRole("button", { name: "Delete advisory: Second road advisory" }).click();
+  await expect(page.locator("#admin-notices")).toContainText("No advisories yet.");
+  await expect(page.locator("#at")).toBeFocused();
+});
+
 test("the service worker is retired and does not cache an offline report queue", async ({ page }) => {
   await page.goto("/index.html#map");
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
@@ -425,6 +732,45 @@ test("photo processing falls back when an older WebView does not support Image.d
   await expect(page.locator("#report-confirmation")).toBeVisible();
   expect(submissions).toHaveLength(1);
   expect(submissions[0].photo).toMatch(/^data:image\/jpeg;base64,/);
+});
+
+test("legacy reference copying returns toast dismissal focus to its trigger", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) }
+    });
+    document.execCommand = command => command === "copy";
+    globalThis.turnstile = {
+      render(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      },
+      reset() {}
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", route => route.fulfill({
+    status: 201,
+    contentType: "application/json",
+    body: JSON.stringify({ status: "pending" })
+  }));
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+
+  const copy = page.getByRole("button", { name: "Copy reference ID" });
+  await copy.focus();
+  await copy.click();
+  await expect(page.locator("#toast")).toContainText("Reference ID copied.");
+  await page.locator("#toast-dismiss").click();
+  await expect(copy).toBeFocused();
 });
 
 test("a retry after an ambiguous intake failure reuses the same report UUID", async ({ page }) => {
