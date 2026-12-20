@@ -41,6 +41,15 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
+  await page.goto("/intro.html#map");
+
+  await expect(page).toHaveURL(/\/index\.html#map$/);
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(page.locator("#map")).toBeVisible();
+  await expect(page.locator("#service-notice")).toContainText("shared PPFM service");
+});
+
 test("wide map filters stay available if their native disclosure receives a keyboard toggle", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto("/index.html#map");
