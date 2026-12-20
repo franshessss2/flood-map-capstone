@@ -265,6 +265,33 @@ test("the home advisory retires promptly when its published expiry passes", asyn
   await expect(page.locator("#home-advisory")).toBeHidden({ timeout: 5_000 });
 });
 
+test("a late device-location result cannot replace a newer report pin", async ({ page }) => {
+  await page.goto("/#report");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition(success) {
+          window.resolveDeferredReportLocation = success;
+        }
+      }
+    });
+  });
+
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await page.locator("#manual-coordinates summary").click();
+  await page.locator("#lat").fill("9.778071");
+  await page.locator("#lng").fill("118.760375");
+  await page.locator("#lng").dispatchEvent("change");
+  await expect(page.locator("#pin-status")).not.toHaveText("");
+
+  await page.evaluate(() => window.resolveDeferredReportLocation({
+    coords: { latitude: 9.9, longitude: 118.9 }
+  }));
+  await expect(page.locator("#lat")).toHaveValue("9.778071");
+  await expect(page.locator("#lng")).toHaveValue("118.760375");
+});
+
 test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);

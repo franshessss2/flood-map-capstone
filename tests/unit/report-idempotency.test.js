@@ -16,6 +16,16 @@ test("a report retry retains one in-memory UUID until the resident changes the r
   assert.match(source, /function resetReport\(\) \{\s*invalidateReportRetry\(\);/);
 });
 
+test("a late device-location result cannot replace a newer selected report pin", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /let locationSelection = 0;/);
+  assert.match(source, /async function setPin\(lat, lng\) \{\s*locationSelection\+\+;/);
+  assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
+  assert.match(source, /if \(selection === locationSelection\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
+  assert.match(source, /function resetReport\(\) \{[\s\S]*?pinChange\+\+;\s*locationSelection\+\+;/);
+});
+
 test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
   const source = await readFile(report, "utf8");
 

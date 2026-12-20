@@ -10,6 +10,9 @@ const form = $("#f");
 let pinMarker;
 let lastDetected;
 let pinChange = 0;
+// Location permission can resolve long after a resident has placed a manual pin.
+// Keep its result from replacing the newer, deliberate location choice.
+let locationSelection = 0;
 let widget;
 let widgetLoading;
 let challenge;
@@ -74,6 +77,7 @@ function setLocationError(message, invalidFields = []) {
 }
 
 async function setPin(lat, lng) {
+  locationSelection++;
   if (!validLocation(lat, lng)) {
     const manualEntry = Boolean($("#lat").value && $("#lng").value) &&
       Number($("#lat").value) === lat && Number($("#lng").value) === lng;
@@ -303,6 +307,7 @@ function resetReport() {
   $("#note-count-announcement").textContent = "";
   revokePhotoPreview();
   pinChange++;
+  locationSelection++;
   if (pinMarker) reportMap.removeLayer(pinMarker);
   pinMarker = null;
   clearLocationError(true);
@@ -403,11 +408,21 @@ export function initReport() {
   $("#fb").onchange = () => {
     if (canonicalBarangay($("#fb").value)) validateBarangay();
   };
-  $("#gps").onclick = () => navigator.geolocation
-    ? navigator.geolocation.getCurrentPosition(location => void setPin(location.coords.latitude, location.coords.longitude),
-      () => { $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates."; },
-      { enableHighAccuracy: true, timeout: 10000 })
-    : ($("#pin-status").textContent = "This browser does not support geolocation.");
+  $("#gps").onclick = () => {
+    if (!navigator.geolocation) {
+      $("#pin-status").textContent = "This browser does not support geolocation.";
+      return;
+    }
+    const selection = ++locationSelection;
+    navigator.geolocation.getCurrentPosition(location => {
+      if (selection !== locationSelection) return;
+      void setPin(location.coords.latitude, location.coords.longitude);
+    }, () => {
+      if (selection === locationSelection) {
+        $("#pin-status").textContent = "Location is unavailable. Use the map or enter coordinates.";
+      }
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  };
   $("#next-location").onclick = () => {
     if (validateLocationStep()) setStep(2);
   };
