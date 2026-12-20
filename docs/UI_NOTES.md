@@ -20,6 +20,7 @@ This note records durable interface decisions. It is not a release report; curre
 ## Interaction and responsive behavior
 
 - Geolocation runs only after an explicit user action. It is shown for the current map session and is not sent to PPFM storage or services.
+- The map filters collapse to a disclosure on the phone layout, stay user-controlled on the tablet layout, and are pinned open with an inert summary on the two-column layout. JavaScript and CSS share the 760 px and 1024 px breakpoints so the toggle is only clickable where a close press can stick.
 - The boundary overlay and legend are optional. Boundary labels provide map context without changing a report’s selected barangay.
 - The mobile report action reserves page-end space, navigation reflows for narrow screens, and the map list can operate as a keyboard-accessible bottom sheet. Visible map-marker hit areas meet the project’s 44 px touch-target goal.
 - The admin queue labels page-scoped summaries as page-scoped. Bulk review confirms the action and selected count; rejection reasons remain editable. Photo enlargement uses a native dialog and returns focus to its trigger.

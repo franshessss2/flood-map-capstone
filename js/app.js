@@ -100,10 +100,13 @@ $("#lg").append(...legend, node("span", "Numbered circles group nearby reports")
 
 const mapFilterPanel = $("#map-filter-panel");
 const mapFilterSummary = $("#map-filter-panel > summary");
-// Keep the interaction breakpoint aligned with the public-map CSS. The sidebar becomes
-// a phone stack through 760px, so its filters need the same compact disclosure state at
-// 600–760px as they do on narrower phones.
+// The sidebar becomes a phone stack through 760px, where the filters start collapsed.
+// From 1024px the two-column layout pins them open and the CSS makes the summary inert,
+// so the disclosure only stays operable in between. Forcing the panel back open at 761px
+// while CSS still exposed a clickable toggle made a close press snap shut and reopen.
 const compactMapFilters = matchMedia("(max-width: 760px)");
+const wideMapFilters = matchMedia("(min-width: 1024px)");
+let filtersWereCompact = compactMapFilters.matches;
 function updateMapFilterCount() {
   const count = [$("#per").value !== "all", Boolean($("#brg").value), Boolean($("#dep").value)]
     .filter(Boolean).length;
@@ -114,15 +117,22 @@ function updateMapFilterCount() {
 }
 function syncMapFilterPanel() {
   const compact = compactMapFilters.matches;
-  mapFilterPanel.open = !compact;
-  // Wide layouts always expose these filters. Removing the summary from keyboard order
-  // keeps its native Details shortcut from hiding them while CSS disables mouse toggles.
-  mapFilterSummary.tabIndex = compact ? 0 : -1;
+  const wide = wideMapFilters.matches;
+  // Collapse on the phone layout, pin open on the two-column layout, and reopen when the
+  // viewport grows back out of the phone layout. The disclosure keeps the resident's own
+  // state in the tablet range, where CSS leaves the toggle usable.
+  if (compact) mapFilterPanel.open = false;
+  else if (wide || filtersWereCompact) mapFilterPanel.open = true;
+  filtersWereCompact = compact;
+  // CSS disables the summary only on the two-column layout. Removing it from keyboard
+  // order there keeps its native Details shortcut from hiding filters that cannot reopen.
+  mapFilterSummary.tabIndex = wide ? -1 : 0;
 }
 mapFilterPanel.addEventListener("toggle", () => {
-  if (!compactMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
+  if (wideMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
 });
 compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
+wideMapFilters.addEventListener?.("change", syncMapFilterPanel);
 syncMapFilterPanel();
 updateMapFilterCount();
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {

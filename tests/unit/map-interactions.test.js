@@ -58,3 +58,22 @@ test("panning refreshes viewport reports without replacing visible map content o
   assert.match(map, /if \(preserveContent && hasDrawn\) \{\s+setMapDataStatus\("Reports in this map area could not be updated\. Showing the previous map data\.", true\)/);
   assert.match(map, /mainMap\.on\("moveend", \(\) => \{[\s\S]*?drawMap\(\{ preserveContent: hasDrawn \}\)/);
 });
+
+test("the filter disclosure is operable exactly where the CSS leaves the toggle clickable", async () => {
+  const [app, css] = await Promise.all([
+    readFile(new URL("js/app.js", root), "utf8"),
+    readFile(new URL("css/ppfm-public-map.css", root), "utf8")
+  ]);
+
+  assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /if \(compact\) mapFilterPanel\.open = false;\n {2}else if \(wide \|\| filtersWereCompact\) mapFilterPanel\.open = true;/);
+  // The native Details shortcut may only be reversed where CSS already disables the toggle.
+  assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
+  assert.match(app, /mapFilterSummary\.tabIndex = wide \? -1 : 0;/);
+
+  const wideBlock = css.slice(css.indexOf("@media (min-width: 1024px)"));
+  const wideRules = wideBlock.slice(0, wideBlock.indexOf("\n}\n"));
+  assert.match(wideRules, /\.map-filter-panel > summary \{ pointer-events: none; \}/);
+  assert.match(wideRules, /\.map-filter-panel > summary \.map-filter-toggle-icon \{ display: none; \}/);
+});

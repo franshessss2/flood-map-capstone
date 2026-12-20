@@ -228,6 +228,36 @@ test("resizing into the compact map layout collapses filters and legend through 
   await expect(page.locator("#per")).toBeVisible();
 });
 
+test("the filter toggle closes and stays closed on the tablet layout", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 844 });
+  await page.goto("/index.html#map");
+
+  const panel = page.locator("#map-filter-panel");
+  const summary = panel.locator("summary");
+  const toggleIcon = panel.locator(".map-filter-toggle-icon");
+
+  // Between the phone and two-column layouts the toggle is visible and clickable, so a
+  // close press has to stick instead of being reversed by the viewport sync.
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(toggleIcon).toBeVisible();
+  await summary.click();
+  await expect(panel).not.toHaveAttribute("open", "");
+  await page.waitForTimeout(250);
+  await expect(panel).not.toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeHidden();
+  await summary.click();
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+
+  // The two-column layout keeps the filters pinned open and drops the toggle affordance.
+  await summary.click();
+  await expect(panel).not.toHaveAttribute("open", "");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(toggleIcon).toBeHidden();
+  expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
+});
+
 test("compact map results stay in document flow instead of covering the map as a fixed sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/index.html#map");
