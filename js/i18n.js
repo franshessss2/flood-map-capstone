@@ -2,11 +2,9 @@
 import { D } from "./config.js";
 
 export const FILIPINO = Object.freeze({
-  "Skip to content": "Lumaktaw sa nilalaman",
   "Community flood reports": "Mga ulat ng baha sa komunidad",
   "Puerto Princesa · Palawan": "Puerto Princesa · Palawan",
   "How it works": "Paano ito gumagana",
-  "Community flood reports, water depth tracking, and advisories for Puerto Princesa City": "Mga ulat ng baha mula sa komunidad, pagsubaybay sa lalim ng tubig, at mga abiso para sa Puerto Princesa City",
   "Community flood reporting system. Not an emergency dispatch or official warning channel.": "Sistema ng pag-uulat ng baha mula sa komunidad. Hindi ito serbisyong pang-emergency dispatch o opisyal na babala.",
   "Main": "Pangunahing nabigasyon",
   "Map": "Mapa",
@@ -281,8 +279,6 @@ export const FILIPINO = Object.freeze({
   "Privacy & legal": "Privacy at legal",
   "Data Privacy Act of 2012 (RA 10173)": "Data Privacy Act of 2012 (RA 10173)",
   "Puerto Princesa Flood Map": "Mapa ng Baha sa Puerto Princesa",
-  "Filipino": "Filipino",
-  "English": "Ingles",
   "Map filters applied.": "Inilapat ang mga filter ng mapa.",
   "Map filters cleared.": "Inalis ang mga filter ng mapa.",
   "Flood-prone zone: {minimum} or more verified reports within about {radius} m in {days} days": "Lugar na madaling bahain: {minimum} o higit pang beripikadong ulat sa loob ng humigit-kumulang {radius} m at {days} araw",
@@ -306,7 +302,6 @@ export const FILIPINO = Object.freeze({
   "Summary unavailable.": "Hindi available ang buod.",
   "Estimate unavailable": "Hindi available ang pagtataya",
   "Printed ": "Nai-print noong ",
-  "Last updated: ": "Huling na-update: ",
   "Last content review: {date}. Manual assistive technology review is pending.": "Huling pagsusuri ng nilalaman: {date}. Nakabinbin pa ang manu-manong pagsusuri gamit ang assistive technology.",
   "Life-threatening flooding?": "Banta sa buhay ang baha?",
   "Boundary match: {barangay}. You can change the barangay.": "Tugma sa hangganan: {barangay}. Maaari mong palitan ang barangay.",
@@ -332,7 +327,6 @@ export const FILIPINO = Object.freeze({
   "Security check complete.": "Kumpleto na ang pagsusuring pangseguridad.",
   "The security check expired. Complete it again.": "Nag-expire ang pagsusuring pangseguridad. Kumpletuhin itong muli.",
   "Security check unavailable. Reconnect or reload to try again.": "Hindi available ang pagsusuring pangseguridad. Kumonekta muli o i-reload ang pahina at subukang muli.",
-  "Report sent. CDRRMO will review it.": "Naipadala ang ulat. Susuriin ito ng CDRRMO.",
   "Could not copy the reference ID. Try again in a secure browser tab.": "Hindi makopya ang reference ID. Subukang muli sa secure na tab ng browser.",
   "Reference ID copied.": "Nakopya ang reference ID.",
   "Complete the security check before submitting.": "Kumpletuhin ang pagsusuring pangseguridad bago ipadala.",
@@ -347,7 +341,6 @@ export const FILIPINO = Object.freeze({
   "The selected reports were already reviewed.": "Nasuri na ang mga napiling ulat.",
   "On this page: No pending reports on this page.": "Sa pahinang ito: Walang nakabinbing ulat sa pahinang ito.",
   "Security check": "Pagsusuring pangseguridad",
-  "Hours": "Oras",
   "minutes old": "minuto na ang tanda",
   "{count} selected": "{count} ang napili",
   "{count} report selected for rejection.": "Napili ang {count} ulat para tanggihan.",
@@ -370,12 +363,8 @@ export const FILIPINO = Object.freeze({
   " new reports": " bagong ulat",
   " of ": " sa ",
   " hours": " oras",
-  " report(s)": " ulat",
-  "Pending review": "Naghihintay ng pagsusuri",
   "Page": "Pahina",
   "of": "sa",
-  "Not selected": "Hindi napili",
-  "Number of verified reports": "Bilang ng mga beripikadong ulat"
 });
 
 const FILIPINO_TO_ENGLISH = new Map(Object.entries(FILIPINO).map(([english, filipino]) => [filipino, english]));
@@ -405,8 +394,6 @@ function dynamicFilipino(source) {
   if (match) return "Mag-e-expire sa " + match[1] + " (oras sa Maynila)";
   match = source.match(/^Map data fetched at (.+)\.$/);
   if (match) return "Nakuha ang data ng mapa noong " + match[1] + ".";
-  match = source.match(/^Last updated: (.+)$/);
-  if (match) return "Huling na-update: " + match[1];
   match = source.match(/^Printed (.+)$/);
   if (match) return "Nai-print noong " + match[1];
   match = source.match(/^Last content review: (.+)\. Manual assistive technology review is pending\.$/);
