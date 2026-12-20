@@ -448,6 +448,72 @@ test("shared review requires an account instead of a browser-local practice pass
   await expect(page.locator("#ad")).toBeHidden();
 });
 
+test("a completed review moves focus to the refreshed report details", async ({ page }) => {
+  await page.addInitScript(() => {
+    let status = "pending";
+    const report = {
+      id: "00000000-0000-4000-8000-000000000003",
+      barangay: "San Manuel",
+      lat: 9.77807129,
+      lng: 118.76037558,
+      depth: "waist",
+      note: "Water is near the road.",
+      photo_path: null,
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+      reviewed_by: null,
+      reject_reason: null,
+      location_visibility: "withheld",
+      photo_visibility: "withheld",
+      note_visibility: "withheld",
+      public_note: null
+    };
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: [], count: 0, error: null })
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      rpc: async (name, values = {}) => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_page") return { data: { rows: [{ ...report, status }], count: 1 }, error: null };
+        if (name === "admin_report_counts") return { data: { pending: status === "pending" ? 1 : 0, verified: status === "verified" ? 1 : 0, rejected: 0 }, error: null };
+        if (name === "review_reports") {
+          status = values.new_status;
+          return { data: 1, error: null };
+        }
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+  });
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "San Manuel", exact: true }).click();
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await page.locator("#verify-location").selectOption("withheld");
+  await page.locator("#verify-note").selectOption("withheld");
+  await page.getByRole("button", { name: "Verify with these settings" }).click();
+
+  const detailsHeading = page.locator("#dt h3");
+  await expect(detailsHeading).toHaveText("Brgy. San Manuel");
+  await expect(detailsHeading).toBeFocused();
+});
+
 test("the service worker is retired and does not cache an offline report queue", async ({ page }) => {
   await page.goto("/index.html#map");
   await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
