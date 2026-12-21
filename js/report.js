@@ -181,12 +181,15 @@ function intakeUnavailableMessage() {
 const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
 const seededChallengeWidget = Boolean(globalThis.turnstile);
 
+function challengeOriginApproved() {
+  return globalThis.location?.origin === publishedReportOrigin;
+}
+
 function challengeCanRunHere() {
-  // The production site key is hostname-bound. A widget seeded before this module runs
-  // is also allowed for automated tests; it never grants server access because the Edge
-  // Function still verifies the token independently. Do not treat the real third-party
-  // script loading on an unapproved preview host as authorization.
-  return globalThis.location?.origin === publishedReportOrigin || seededChallengeWidget;
+  // A widget seeded before this module runs is allowed for automated tests; it never
+  // grants server access because the Edge Function still verifies the token independently.
+  // The real production widget remains restricted to the approved Pages origin.
+  return challengeOriginApproved() || seededChallengeWidget;
 }
 
 function setChallengeMessage(message, showOriginLink = false) {
@@ -196,7 +199,7 @@ function setChallengeMessage(message, showOriginLink = false) {
 }
 
 function challengeUnavailableMessage() {
-  if (!challengeCanRunHere()) {
+  if (!challengeOriginApproved()) {
     return "Secure reporting is available on the published site. This preview address cannot complete the security check.";
   }
   return "Security check unavailable. Reconnect or reload to try again.";
@@ -239,11 +242,11 @@ async function ensureWidget(force = false) {
       },
       "error-callback": () => {
         challenge = null;
-        setChallengeMessage(challengeUnavailableMessage(), !challengeCanRunHere());
+        setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
       }
     });
   } catch {
-    setChallengeMessage(challengeUnavailableMessage(), !challengeCanRunHere());
+    setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
   } finally {
     widgetLoading = false;
   }
