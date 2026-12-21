@@ -33,7 +33,17 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(admin, /Use at least " \+ REVIEWER_PASSWORD_MIN_LENGTH \+ " characters for your new password\./);
   assert.match(admin, /if \(password !== confirmation\)/);
   assert.match(admin, /await leavePasswordRecovery\("Password updated\. Sign in with your new password\."\)/);
-  assert.match(admin, /function focusReviewResult\(trigger\) \{[\s\S]*?trigger instanceof HTMLElement && trigger\.isConnected[\s\S]*?const heading = \$\("#dt h3"\);[\s\S]*?heading\.focus\(\);/);
+  assert.match(admin, /function focusReviewResult\(trigger\) \{[\s\S]*?if \(!adminIsVisible\(\)\) return;[\s\S]*?trigger instanceof HTMLElement && trigger\.isConnected[\s\S]*?const heading = \$\("#dt h3"\);[\s\S]*?heading\.focus\(\);/);
   assert.match(admin, /focusReviewResult\(request\.trigger\)/);
   assert.match(admin, /review\(ids, "rejected", reason\)\.finally\(\(\) => focusReviewResult\(trigger\)\)/);
+});
+
+test("admin route changes and session changes invalidate private UI work", async () => {
+  const [admin, app] = await Promise.all([source("js/admin.js"), source("js/app.js")]);
+
+  assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?verificationRequest = null;[\s\S]*?bulkRequest = null;[\s\S]*?revokePhoto\(\);[\s\S]*?#bulk-confirm-dialog/);
+  assert.match(admin, /const session = sessionVersion;[\s\S]*?if \(!currentSession\(session\) \|\| !adminIsVisible\(\)\) return;/);
+  assert.match(admin, /const view = adminViewVersion;[\s\S]*?if \(!currentSession\(session\) \|\| view !== adminViewVersion \|\| !adminIsVisible\(\)\) return;/);
+  assert.match(admin, /loginSession = \+\+sessionVersion;[\s\S]*?currentSession\(loginSession\).*?disconnect = cleanup/);
+  assert.match(app, /if \(current !== "admin"\) leaveAdmin\(\);/);
 });

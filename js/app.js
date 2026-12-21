@@ -4,7 +4,7 @@ import { clearRetiredClientData } from "./live-bootstrap.js";
 import { cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { cancelReportLocation, initReport, showReport } from "./report.js";
 import { drawStats } from "./stats.js";
-import { initAdmin, showAdmin } from "./admin.js";
+import { initAdmin, leaveAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
@@ -67,6 +67,7 @@ function alignVisitedView() {
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
+  if (current !== "admin") leaveAdmin();
   for (const name of Object.keys(views)) {
     const section = $("#v-" + name);
     section.hidden = name !== current;
