@@ -350,7 +350,9 @@ test("status and error copy follows the selected language", async ({ page }) => 
   await expect(page.locator(".site-nav a[href='#advisories'] .nav-link-short")).toHaveText("Abiso");
   await page.locator(".site-nav a[href='#accessibility'], footer a[href='#accessibility']").first().click();
   await expect(page.locator("#v-accessibility")).toContainText("Biswal ang interactive na mapa.");
-  await expect(page.locator("#v-accessibility a[href='#map']").last()).toHaveText("Buksan ang listahan ng ulat sa pahina ng Mapa");
+  await expect(page.locator("#v-accessibility").getByRole("link", {
+    name: "Buksan ang listahan ng ulat sa pahina ng Mapa"
+  })).toBeVisible();
 
   // A validation failure raised from script, not markup, still arrives translated.
   await page.locator(".site-nav a[href='#report']").first().click();
