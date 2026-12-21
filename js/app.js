@@ -101,7 +101,7 @@ function route(focus = false) {
   const current = Object.hasOwn(views, hash) ? hash : "map";
   const previousRoute = currentRoute;
   currentRoute = current;
-  if (previousRoute !== current && current !== "admin") inactivityGuard?.recordActivity();
+  if (previousRoute !== current) inactivityGuard?.recordActivity();
   if (current !== "admin") leaveAdmin();
   if (current !== "admin") {
     rememberPublicRoute(current, current === "report" ? getActiveReportStep() : null);

@@ -20,6 +20,8 @@ test("inactivity warning has an explicit stay action and tracks authenticated ad
   assert.match(guard, /if \(!tracked\) \{[\s\S]*?clearTimers\(\);[\s\S]*?hideWarning\(\);/);
   assert.match(guard, /onTimeout\(\{ route, reportStep: route === "report" \? getReportStep\(\) : null \}\)/);
   assert.match(app, /isTrackedRoute: route => route !== "admin" \|\| isAdminSessionActive\(\)/);
+  assert.match(app, /if \(previousRoute !== current\) inactivityGuard\?\.recordActivity\(\);/);
+  assert.doesNotMatch(app, /previousRoute !== current && current !== "admin"/);
   assert.match(app, /if \(details\.route === "admin"\) \{[\s\S]*?expireAdminSession\(\)/);
   assert.match(app, /location\.replace\("\.\/intro\.html"\)/);
   assert.doesNotMatch(app, /rememberPublicRoute\("admin"/);

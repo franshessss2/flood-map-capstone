@@ -584,6 +584,7 @@ export function initAdmin() {
   const showInvalidRecovery = () => {
     passwordRecovery = false;
     focusSignIn = true;
+    notifyAdminSession();
     if (location.hash !== "#admin") location.hash = "admin";
     else void showAdmin();
     toast("This password reset link is invalid or expired. Request a new reset email.");
