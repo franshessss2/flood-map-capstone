@@ -66,7 +66,8 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(orientation, /\.is-tour \.tour-slide\.is-active \{\n {2}opacity: 1;/);
   assert.match(orientation, /@keyframes tour-rise/);
   assert.match(orientation, /@keyframes art-ripple/);
-  assert.match(orientation, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.tour-art \* \{ animation: none; transition: none; \}/);
+  assert.match(orientation, /\.is-tour\.is-ready \.tour-slide \{ transition: none; transform: none; \}/);
+  assert.match(orientation, /\.is-tour \.tour-art \* \{ animation: none; transition: none; \}/);
 
   await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
   await assert.rejects(source("js/intro.js"), { code: "ENOENT" });

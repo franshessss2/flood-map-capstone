@@ -65,7 +65,7 @@ test("the walkthrough advances on its own, fades between steps, and holds still 
   expect(motion.copyAnimation).toContain("0.52s");
 
   // With no pause button, the space bar is how a keyboard visitor holds it still.
-  await page.locator("#tour-progress").focus();
+  await page.locator("#intro").focus();
   await page.keyboard.press(" ");
   await expect(page.locator("#tour-position")).toHaveText("03 / 05 · What happens next · paused");
   await page.clock.fastForward(30_000);

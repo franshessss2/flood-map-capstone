@@ -414,8 +414,8 @@ p { max-width: 68ch; margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-tour .tour-slide,
-  .is-tour.is-ready .tour-slide.is-active .tour-copy > *,
-  .tour-art * { animation: none; transition: none; }
-  .is-tour .tour-slide { transform: none; }
+  /* These selectors have to outrank the motion rules above, which they otherwise lose to. */
+  .is-tour.is-ready .tour-slide { transition: none; transform: none; }
+  .is-tour.is-ready .tour-slide.is-active .tour-copy > * { animation: none; }
+  .is-tour .tour-art * { animation: none; transition: none; }
 }
