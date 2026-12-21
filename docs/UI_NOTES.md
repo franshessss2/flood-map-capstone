@@ -15,10 +15,11 @@ This note records durable interface decisions. It is not a release report; curre
 - The default identity is deliberately non-official. A local hotline, seal, organization name, or office contact remains hidden until the project owner supplies authorized values in `js/config.js`.
 - Open-Meteo precipitation is presented as a model estimate. Reported water depth and flood-prone cells are context from reports, not PAGASA warning levels or predictions.
 - Reports are protected until an authorized reviewer makes a decision. Location selection uses published barangay boundaries as a selection aid; it is not an address lookup or proof of an exact location.
-- The application does not retain browser-local report drafts, review decisions, or an offline queue.
+- The application keeps only unfinished resident-report fields in session-only storage for the current browser tab: location, barangay, water depth, notes, and the current step. A visible clear control removes the draft; successful submission and starting a fresh report remove it too. Photo files are never persisted and must be selected again after a refresh. Review decisions and an offline submission queue are not stored locally.
 
 ## Interaction and responsive behavior
 
+- Public routes use a 10-minute production inactivity threshold and a 30-second warning. Localhost/127.0.0.1 uses a 20-second demo threshold and a 5-second warning; the runtime selects this only from the local hostname, so the short timer is not shipped to production. A public timeout records only the public route and report step in session-only state before opening the orientation page. Admin routes stop the guard and cannot be resumed through the intro handoff.
 - Geolocation runs only after an explicit user action. It is shown for the current map session and is not sent to PPFM storage or services.
 - Resident-facing status, validation, and failure copy raised from script (map status, location and photo errors, submission failures) carries Filipino text as well, so an error never arrives in English after switching language.
 - The map filters collapse to a disclosure on the phone layout, stay user-controlled on the tablet layout, and are pinned open with an inert summary on the two-column layout. JavaScript and CSS share the 760 px and 1024 px breakpoints so the toggle is only clickable where a close press can stick. The filter count badge reports only deliberate changes from the shipped 30-day default, so a fresh map shows no count, and clearing filters returns the period to that default.

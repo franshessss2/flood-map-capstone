@@ -76,6 +76,11 @@
       <span>Reports and advisories come from the live CDRRMO service, not this device.</span>
     </div>
     <p id="offline-notice" class="practice-notice offline-notice" role="status" hidden>You are offline. Reports already loaded stay on the map. New reports cannot be submitted until you reconnect.</p>
+    <aside id="inactivity-warning" class="inactivity-warning" role="alertdialog" aria-labelledby="inactivity-title" aria-describedby="inactivity-message" hidden>
+      <h2 id="inactivity-title">Still there?</h2>
+      <p id="inactivity-message">You have been inactive. Continue working or you will return to the introduction in <strong id="inactivity-countdown" aria-live="assertive">30</strong> seconds.</p>
+      <button id="stay-on-page" class="p" type="button">Stay on this page</button>
+    </aside>
     <section id="safety-panel" class="safety-panel" aria-labelledby="safety-title">
       <div class="safety-copy">
         <p class="eyebrow">Emergency safety</p>
@@ -195,6 +200,13 @@
         <h2 id="report-title">Report a flood</h2>
         <p class="section-lead">Share where flooding is happening and how deep the water is. CDRRMO reviewers check every report before choosing whether an approximate location appears on the public map.</p>
       </div>
+      <aside id="report-draft-panel" class="report-draft-panel pan" aria-labelledby="report-draft-title" hidden>
+        <div>
+          <h3 id="report-draft-title">Unfinished report</h3>
+          <p id="report-draft-message">Your unfinished report is kept only in this browser tab until you submit or clear it.</p>
+        </div>
+        <button id="clear-report-draft" type="button">Clear unfinished report</button>
+      </aside>
       <ol id="report-steps" class="report-steps" aria-label="Report steps">
         <li aria-current="step" data-step="1"><span>1</span> Location</li>
         <li data-step="2"><span>2</span> Details</li>
@@ -235,7 +247,7 @@
           <fieldset id="fd" class="depth-options" aria-describedby="depth-help depth-error"></fieldset>
           <small id="depth-help" class="muted">Do not enter or wade through floodwater to measure it. Select the closest depth you can safely observe; the illustrated bands are adult body references only.</small>
           <p id="depth-error" class="field-error" role="status" aria-live="polite" hidden></p>
-          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small></label>
+          <label id="photo-row">Photo (optional)<input id="fp" type="file" accept="image/jpeg,image/png,image/webp"><small>Only take a photo from a safe place. JPEG, PNG, or WebP up to 12 MB and 16 megapixels. Resized in your browser to a stripped JPEG under 500 KB—avoid capturing faces or plates.</small><small id="photo-draft-note" class="draft-note" hidden>Any photo must be selected again after a refresh; photo files are never stored in this browser tab.</small></label>
           <label>Notes (optional)<textarea id="fn" maxlength="500" rows="3" aria-describedby="note-help note-count"></textarea><small id="note-help">Mention landmarks, road passability, or drainage. Omit names, phone numbers, or house numbers.</small><small id="note-count" aria-live="off">0 of 500 characters</small><span id="note-count-announcement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span></label>
           <div class="bar step-actions">
             <button id="back-details" type="button">Back: Location</button>
@@ -471,14 +483,14 @@
         <dl>
           <dt>What is collected</dt><dd>Your chosen location, barangay, water depth, submission time, and any notes or photo you add.</dd>
           <dt>Who can see it</dt><dd>CDRRMO reviewers can see exact report details. A reviewer chooses whether a verified report has an approximate map location, public note, or public photo.</dd>
-          <dt>How long</dt><dd>Report retention is managed by the PPFM service. Reports are not saved as browser drafts.</dd>
+          <dt>How long</dt><dd>Report retention is managed by the PPFM service. Unfinished report fields are kept only in this browser tab's session so a refresh can restore your location, barangay, depth, notes, and current step. Clear the unfinished report or submit it to remove that session draft; photo files are never saved and must be selected again.</dd>
         </dl>
       </section>
       <p>Reporting requires no resident account. A report contains your chosen location, barangay, water depth, submission time, and any notes or photo you add. Your browser asks before sharing your device location. Avoid including names, phone numbers, faces, house numbers, vehicle plates, or other identifying details.</p>
       <p>CDRRMO reviewers can see pending and rejected reports, including the exact location you choose. When a report is verified, reviewers must choose whether to show a location, note, or attached photo. Any released location is snapped to an approximately 220-metre grid, not shown at the exact submitted point. Notes and photos stay private by default; a reviewer can publish an original note, publish a redacted note, or withhold it. Public map entries show the reporting date, not the precise submission time.</p>
       <p>The browser resizes and re-encodes photos as JPEG to strip embedded EXIF metadata. Visual details in a photo can still identify people or places, so reviewers should withhold photos that show faces, plates, addresses, or other identifying details.</p>
       <p>Cloudflare Turnstile checks submissions. The server uses a keyed hash of the connection IP for short-term rate limiting. Your browser requests map tiles from the configured tile provider. The admin dashboard requests weather model estimates from Open-Meteo.</p>
-      <p>Reports, reviews, and advisories are stored in the PPFM service. This site does not keep report drafts or review decisions on your device.</p>
+      <p>Reports, reviews, and advisories are stored in the PPFM service. The site keeps only unfinished report fields in session-only browser storage for the current tab: location, barangay, depth, notes, and the current report step. This draft is removed when you submit or clear it, and it is not shared with the service. Photo files are never persisted by the site and must be selected again after a refresh. Review decisions are not stored on your device.</p>
       <p class="prose-actions"><a href="#map">Back to flood map</a></p>
     </section>
     <section id="v-accessibility" class="prose" aria-labelledby="accessibility-title" hidden>

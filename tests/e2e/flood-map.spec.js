@@ -726,7 +726,7 @@ test("a manual barangay choice survives a later pin without a boundary match", a
   await expect(page.locator("#fb")).toHaveValue("San Manuel");
 });
 
-test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
+test("map tools retain local boundary matching with a session-only unfinished draft", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
   await page.getByRole("button", { name: "Use my location" }).click();
@@ -742,6 +742,9 @@ test("map tools retain local boundary matching without storing a report on the d
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);
+  const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem("ppfm_report_draft_v1")));
+  expect(draft).toMatchObject({ route: "report", step: 3, barangay: "San Manuel", depth: "waist" });
+  expect(draft).not.toHaveProperty("photo");
 });
 
 test("phone depth choices keep connected body references inside large tap targets", async ({ page }) => {

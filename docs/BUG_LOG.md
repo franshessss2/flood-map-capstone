@@ -47,10 +47,11 @@ defects to fix. They are worth keeping in the report as evidence.
 
 ## Known limits, kept on purpose
 
-- **No offline cache.** The service worker is deliberately self-retiring and caches
-  nothing; reports are never stored on the device. A lost connection is announced in a
-  status strip above the views, the already-loaded reports stay on screen, and intake
-  refuses a submission with an explanation.
+- **No offline cache or submission queue.** The service worker is deliberately self-retiring
+  and caches nothing. An unfinished report's location, barangay, depth, notes, and current
+  step may be recovered from session-only storage in the current browser tab; a lost
+  connection is announced in a status strip, already-loaded reports stay on screen, and
+  intake refuses a submission with an explanation. Photo files are never stored there.
 - **Admin and reviewer surfaces are English-only.** Only the resident-facing surface
   is translated.
 - **Map tiles need the network.** The canvas is a live tile layer; print output shows

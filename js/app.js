@@ -1,8 +1,11 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D } from "./config.js";
+import { createInactivityGuard } from "./inactivity.js";
 import { clearRetiredClientData } from "./live-bootstrap.js";
 import { cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { cancelReportLocation, initReport, showReport } from "./report.js";
+import { getActiveReportStep } from "./report.js";
+import { clearPublicResume, hasReportDraft, rememberPublicRoute } from "./session-state.js";
 import { drawStats } from "./stats.js";
 import { initAdmin, leaveAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
@@ -43,6 +46,27 @@ const views = {
   accessibility: () => {}
 };
 
+let currentRoute = "map";
+let inactivityGuard;
+
+function redirectAfterPublicTimeout({ route, reportStep }) {
+  // The guard never calls this for #admin, and the second check keeps a route change
+  // racing the final countdown from ever sending an admin session to the intro page.
+  if (currentRoute === "admin" || route === "admin") return;
+  if (route === "report" && !hasReportDraft()) clearPublicResume();
+  else rememberPublicRoute(route, reportStep ?? getActiveReportStep());
+  location.replace("./intro.html");
+}
+
+function startInactivityGuard() {
+  inactivityGuard = createInactivityGuard({
+    getRoute: () => currentRoute,
+    getReportStep: getActiveReportStep,
+    onTimeout: redirectAfterPublicTimeout
+  });
+  inactivityGuard.start();
+}
+
 document.addEventListener("invalid", event => {
   if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
 }, true);
@@ -67,7 +91,14 @@ function alignVisitedView() {
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
+  const previousRoute = currentRoute;
+  currentRoute = current;
+  if (previousRoute !== current && current !== "admin") inactivityGuard?.recordActivity();
   if (current !== "admin") leaveAdmin();
+  if (current !== "admin") {
+    rememberPublicRoute(current, current === "report" ? getActiveReportStep() : null);
+  }
+  inactivityGuard?.sync();
   for (const name of Object.keys(views)) {
     const section = $("#v-" + name);
     section.hidden = name !== current;
@@ -254,3 +285,4 @@ window.addEventListener("online", () => {
 window.addEventListener("offline", syncOfflineNotice);
 syncOfflineNotice();
 route();
+startInactivityGuard();

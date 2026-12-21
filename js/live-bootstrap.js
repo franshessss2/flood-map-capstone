@@ -1,5 +1,8 @@
+import { PUBLIC_RESUME_KEY, REPORT_DRAFT_KEY } from "./session-state.js";
+
 // One-way cleanup for the retired browser-local practice workflow. The shared Supabase
-// service is the only report, review, advisory, and draft authority after this release.
+// service is the report, review, and advisory authority; only the two narrowly scoped
+// session-only resident recovery keys below are supported client state.
 const LEGACY_KEYS = [
   "ppfm",
   "ppfm-seeded",
@@ -16,7 +19,7 @@ function clearStorage(storage) {
   try {
     for (let index = storage.length - 1; index >= 0; index--) {
       const key = storage.key(index);
-      if (key?.startsWith("ppfm")) storage.removeItem(key);
+      if (key?.startsWith("ppfm") && ![REPORT_DRAFT_KEY, PUBLIC_RESUME_KEY].includes(key)) storage.removeItem(key);
     }
   } catch { /* Storage can be unavailable or blocked. */ }
 }

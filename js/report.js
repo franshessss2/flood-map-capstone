@@ -5,6 +5,14 @@ import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
 import { isSourceImageWithinLimit, sourceImageDimensions } from "./photo.js";
 import { L, reportMap } from "./map.js";
+import {
+  clearPublicResume,
+  clearReportDraft,
+  readPublicResume,
+  readReportDraft,
+  rememberPublicRoute,
+  saveReportDraft
+} from "./session-state.js";
 
 const form = $("#f");
 let pinMarker;
@@ -24,10 +32,86 @@ let photoSelection = 0;
 // server commits, the next user-initiated retry can resolve as the same submission.
 let reportRequestId;
 let reportVersion = 0;
+let draftHydrated = false;
+let draftVisible = false;
+let draftRestored = false;
 
 function invalidateReportRetry() {
   reportVersion++;
   reportRequestId = null;
+}
+
+function reportDraftHasFields() {
+  return Boolean($("#lat").value || $("#lng").value || $("#fb").value.trim() ||
+    $('#fd input[name="depth"]:checked') || $("#fn").value);
+}
+
+function updateDraftPanel() {
+  const panel = $("#report-draft-panel");
+  const message = $("#report-draft-message");
+  const photoMessage = $("#photo-draft-note");
+  if (!panel) return;
+  panel.hidden = !draftVisible;
+  if (message) {
+    message.textContent = draftRestored
+      ? "Your unfinished report was restored for this browser tab. Location, barangay, depth, notes, and the current step are kept only until this tab session ends."
+      : "Your unfinished report is kept only in this browser tab until you submit or clear it.";
+  }
+  if (photoMessage) photoMessage.hidden = !draftRestored;
+}
+
+function persistReportDraft() {
+  if (!draftHydrated) return;
+  if (!reportDraftHasFields()) {
+    clearReportDraft();
+    clearPublicResume();
+    draftVisible = false;
+    draftRestored = false;
+    updateDraftPanel();
+    return;
+  }
+  saveReportDraft({
+    step: activeStep,
+    lat: $("#lat").value,
+    lng: $("#lng").value,
+    barangay: $("#fb").value,
+    depth: $('#fd input[name="depth"]:checked')?.value ?? "",
+    note: $("#fn").value
+  });
+  draftVisible = true;
+  updateDraftPanel();
+  rememberPublicRoute("report", activeStep);
+}
+
+function restoreReportDraft() {
+  const draft = readReportDraft();
+  draftHydrated = true;
+  if (!draft) {
+    const resume = readPublicResume();
+    updateDraftPanel();
+    if (resume?.route === "report") setStep(resume.reportStep, false);
+    return;
+  }
+  draftVisible = true;
+  draftRestored = true;
+  $("#lat").value = draft.lat;
+  $("#lng").value = draft.lng;
+  $("#fb").value = draft.barangay;
+  $("#fn").value = draft.note;
+  const depth = Array.from(document.querySelectorAll('#fd input[name="depth"]')).find(input => input.value === draft.depth);
+  if (depth) depth.checked = true;
+  updateNoteCount();
+  updateDraftPanel();
+  if (validLocation(Number(draft.lat), Number(draft.lng))) {
+    void setPin(Number(draft.lat), Number(draft.lng));
+  }
+  setStep(draft.step, false);
+}
+
+function clearDraftAndStartFresh() {
+  resetReport();
+  setStep(1);
+  persistReportDraft();
 }
 
 function clearLocationError(clearMessage = false) {
@@ -89,6 +173,7 @@ async function setPin(lat, lng) {
   const request = ++pinChange;
   $("#lat").value = lat.toFixed(6);
   $("#lng").value = lng.toFixed(6);
+  persistReportDraft();
   if (pinMarker) pinMarker.setLatLng([lat, lng]);
   else pinMarker = L.marker([lat, lng], { alt: "Selected flood location" }).addTo(reportMap);
   reportMap.setView([lat, lng], Math.max(reportMap.getZoom(), 15), { animate: false });
@@ -111,6 +196,7 @@ async function setPin(lat, lng) {
   if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
+  persistReportDraft();
 }
 
 async function inspectPhotoSource(file) {
@@ -317,6 +403,11 @@ function setStep(step, focus = true) {
     const heading = $("#report-step-" + step + " h3");
     heading.focus();
   }
+  persistReportDraft();
+}
+
+export function getActiveReportStep() {
+  return activeStep;
 }
 
 function updateSummary() {
@@ -362,6 +453,11 @@ function resetReport() {
   pinMarker = null;
   clearLocationError(true);
   clearBarangayError();
+  clearReportDraft();
+  clearPublicResume();
+  draftVisible = false;
+  draftRestored = false;
+  updateDraftPanel();
 }
 
 function validateLocationStep() {
@@ -452,6 +548,8 @@ export function initReport() {
   $("#photo-row").hidden = !acceptsPhotos;
   renderDepthOptions();
   updateNoteCount();
+  restoreReportDraft();
+  $("#clear-report-draft").onclick = clearDraftAndStartFresh;
   reportMap.on("click", event => void setPin(event.latlng.lat, event.latlng.lng));
   $("#map-center").onclick = () => {
     const center = reportMap.getCenter();
@@ -466,6 +564,7 @@ export function initReport() {
       const latitude = $("#lat");
       const longitude = $("#lng");
       if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
+      persistReportDraft();
     };
   }
   $("#fb").oninput = () => {
@@ -473,9 +572,11 @@ export function initReport() {
     lastDetected = null;
     invalidateReportRetry();
     clearBarangayError();
+    persistReportDraft();
   };
   $("#fb").onchange = () => {
     if (canonicalBarangay($("#fb").value)) validateBarangay();
+    persistReportDraft();
   };
   $("#gps").onclick = () => {
     if (!navigator.geolocation) {
@@ -514,6 +615,7 @@ export function initReport() {
   $("#fd").addEventListener("input", event => {
     if (!event.target.checked) return;
     invalidateReportRetry();
+    persistReportDraft();
     $("#depth-error").textContent = "";
     $("#depth-error").hidden = true;
     $("#fd").removeAttribute("aria-invalid");
@@ -524,10 +626,12 @@ export function initReport() {
   $("#fn").oninput = () => {
     invalidateReportRetry();
     updateNoteCount();
+    persistReportDraft();
   };
   $("#fn").onblur = () => updateNoteCount(true);
   $("#fp").onchange = async () => {
     invalidateReportRetry();
+    persistReportDraft();
     revokePhotoPreview();
     const selection = ++photoSelection;
     const file = $("#fp").files[0];
@@ -561,7 +665,7 @@ export function initReport() {
     event.preventDefault();
     if ($("#hp").value || sending) return;
     if (!navigator.onLine) {
-      toast("Connect to submit a report. Reports are not stored on this device.");
+      toast("Connect to submit a report. Your unfinished fields stay only in this browser tab until you submit or clear them.");
       return;
     }
     if (usesChallenge && !challengeToken()) {
@@ -589,6 +693,7 @@ export function initReport() {
       await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);
+      clearPublicResume();
       resetReport();
       updateConfirmation(id);
     } catch (error) {

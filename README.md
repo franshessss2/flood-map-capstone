@@ -26,7 +26,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The bare entry opens a shor
 
 The public-map header includes **How it works** so map users can return to the orientation page without losing the direct map route. The original PPFM pin artwork is self-hosted in the header, orientation page, browser/PWA icons, and Android and Windows wrappers.
 
-The frontend reads from the shared Supabase project. It does not create fictional records. It does not queue submissions on a device or retain review decisions locally. Protected reporting is restricted to the approved production origin and fails closed until its rollout prerequisites are verified.
+The frontend reads from the shared Supabase project. It does not create fictional records or queue submissions. An unfinished resident report keeps only its location, barangay, water depth, notes, and current step in session-only storage for the current browser tab so a refresh can recover the form; the draft is removed when submitted or cleared, and photo files are never persisted. Protected reporting is restricted to the approved production origin and fails closed until its rollout prerequisites are verified.
 
 ## Project guides
 

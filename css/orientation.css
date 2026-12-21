@@ -116,6 +116,22 @@ p { max-width: 68ch; margin: 0; }
 .lead { max-width: 62ch; margin-top: 18px; color: var(--muted); font-size: clamp(17px, 2.4vw, 21px); }
 .intro-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 
+.resume-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--forest);
+  border-radius: 8px;
+  background: var(--sage);
+  color: var(--forest-dark);
+}
+.resume-panel h2 { margin: 0 0 4px; font-size: clamp(20px, 3vw, 26px); }
+.resume-panel p { color: var(--forest-dark); }
+.resume-panel .eyebrow { margin-bottom: 5px; }
+.resume-panel a { flex: none; }
+
 .emergency-note {
   margin-top: 24px;
   padding: 14px 16px;
@@ -211,6 +227,8 @@ p { max-width: 68ch; margin: 0; }
   .brand small { max-width: 11rem; font-size: 11px; }
   .header-link { padding-inline: 12px; }
   .intro-main { width: min(100% - 28px, 880px); padding-top: 36px; gap: 24px; }
+  .resume-panel { align-items: stretch; flex-direction: column; gap: 12px; padding: 16px; }
+  .resume-panel a { width: 100%; }
   .intro-actions { display: grid; grid-template-columns: 1fr; }
   .intro-actions a { width: 100%; }
 }

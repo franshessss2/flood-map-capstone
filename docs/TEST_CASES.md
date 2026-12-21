@@ -20,8 +20,10 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | WEB-01 | Open the bare public entry | It redirects to the self-hosted orientation page, which explains safe reporting, review, and approximate public release and links to the map and report form. |
 | WEB-02 | Load the direct map route | `index.html#map` bypasses the orientation page, remains reloadable, exposes **How it works** in the header, and reopens the orientation page from that action. |
 | WEB-03 | Load Map with an empty public REST response | Map shows zero verified reports and no fictional pins. |
-| WEB-04 | Open Report, select a map point in a known barangay | The local boundary helper suggests the barangay; no report is stored in browser storage. |
-| WEB-05 | Attempt submission before Turnstile/Edge deployment | Reporting fails closed with a secure-intake unavailable message; no local queue is created. |
+| WEB-04 | Open Report, select a map point in a known barangay | The local boundary helper suggests the barangay; only unfinished location, barangay, depth, notes, and current step fields may be kept in session-only storage for the current tab. No photo file or local submission queue is created. |
+| WEB-05 | Attempt submission before Turnstile/Edge deployment | Reporting fails closed with a secure-intake unavailable message; the unfinished session draft remains available until submitted or cleared. |
+| WEB-09 | Leave a public page idle | Production uses a 10-minute idle period followed by a 30-second “Still there?” countdown; localhost/127.0.0.1 demo uses 20 seconds followed by 5 seconds. Staying returns to the public page; timeout stores only the public route/report step and opens the orientation page. |
+| WEB-10 | Refresh an unfinished report, then choose **Clear unfinished report** | Location, barangay, depth, notes, and the current step restore in the same tab; a photo is not restored and must be selected again. Clear removes the session draft and resets the form. Admin routes never resume through the intro handoff. |
 | WEB-06 | Open CDRRMO admin | Email/password login is shown; no browser-local practice password or auto-admin path exists. |
 | WEB-07 | Reload after switching language | The default language returns to English; language choice is session-only and does not persist local client data. |
 | WEB-08 | Inspect service-worker registrations and PPFM IndexedDB stores | Retired workers and legacy PPFM queues are removed. |

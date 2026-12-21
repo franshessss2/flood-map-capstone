@@ -41,6 +41,16 @@ export const D = {
 // recovery feedback, but the hosted policy is the enforcement boundary.
 export const REVIEWER_PASSWORD_MIN_LENGTH = 12;
 
+export const INACTIVITY_TIMINGS = Object.freeze({
+  production: Object.freeze({ idleMs: 10 * 60 * 1000, warningMs: 30 * 1000 }),
+  demo: Object.freeze({ idleMs: 20 * 1000, warningMs: 5 * 1000 })
+});
+
+export function inactivityTiming(hostname = globalThis.location?.hostname ?? "") {
+  const local = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname === "[::1]";
+  return local ? INACTIVITY_TIMINGS.demo : INACTIVITY_TIMINGS.production;
+}
+
 export const live = Boolean(CFG.SUPABASE_URL && CFG.SUPABASE_KEY);
 export const usesChallenge = live && CFG.REPORT_MODE === "edge";
 export const acceptsPhotos = usesChallenge;

@@ -18,7 +18,8 @@ test("the offline notice is announced, translated, and kept off a printout", asy
   assert.match(html, /<p id="offline-notice" class="practice-notice offline-notice" role="status" hidden>/);
   assert.ok(html.includes(copy));
 
-  // The resident is told reports are not stored here, matching the intake guard.
+  // The resident is told a new submission cannot proceed offline; a session-only draft is
+  // a separate recovery convenience and is not an offline submission queue.
   assert.match(copy, /cannot be submitted until you reconnect/);
 
   assert.match(app, /function syncOfflineNotice\(\) \{\n {2}\$\("#offline-notice"\)\.hidden = navigator\.onLine;\n\}/);
@@ -27,5 +28,5 @@ test("the offline notice is announced, translated, and kept off a printout", asy
 
   assert.notEqual(translate(copy, "fil"), copy);
   assert.match(base, /\.offline-notice \{ margin: 0 0 14px; \}/);
-  assert.match(base, /#toast, \.footer-grid, \.offline-notice \{ display: none !important; \}/);
+  assert.match(base, /#toast, #inactivity-warning, \.footer-grid, \.offline-notice \{ display: none !important; \}/);
 });
