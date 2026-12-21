@@ -25,7 +25,7 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(api, /resetPasswordForEmail\(email, \{ redirectTo: CFG\.PASSWORD_RESET_REDIRECT_URL \}\)/);
   assert.match(api, /detectSessionInUrl: isPasswordRecoveryUrl\(\)/);
   assert.match(api, /query\.delete\(name\)/);
-  assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\)\)/);
+  assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\) \+ location\.hash\)/);
   assert.match(api, /async updatePassword\(password\)[\s\S]*?password\.length < REVIEWER_PASSWORD_MIN_LENGTH[\s\S]*?sdk\.auth\.updateUser\(\{ password \}\)/);
   assert.match(admin, /If this email is eligible for reviewer sign-in, reset instructions are on the way\./);
   assert.doesNotMatch(admin, /Password reset could not be started/);

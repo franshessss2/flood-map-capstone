@@ -26,7 +26,7 @@ function clearPasswordRecoveryUrl() {
     query.delete(name);
   }
   const remaining = query.toString();
-  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : ""));
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
 }
 
 function requireLive() {
