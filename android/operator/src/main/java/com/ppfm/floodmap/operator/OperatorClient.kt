@@ -119,8 +119,7 @@ internal class OperatorClient {
     private fun signInError(status: Int): OperatorClientException = when (status) {
         HttpURLConnection.HTTP_BAD_REQUEST, HttpURLConnection.HTTP_UNAUTHORIZED ->
             OperatorClientException("Sign-in failed. Check the operator email and password.")
-        HttpURLConnection.HTTP_TOO_MANY_REQUESTS ->
-            OperatorClientException("Too many sign-in attempts. Wait a moment and try again.")
+        429 -> OperatorClientException("Too many sign-in attempts. Wait a moment and try again.")
         else -> OperatorClientException("Sign-in is temporarily unavailable. Try again later.")
     }
 
