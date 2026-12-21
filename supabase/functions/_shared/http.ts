@@ -30,6 +30,14 @@ export function requireEnv(name: string) {
   return value;
 }
 
+export function serverKey() {
+  const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>;
+  const key = keys.default || Deno.env.get("SUPABASE_SECRET_KEY") ||
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!key) throw new Error("Missing Supabase server key");
+  return key;
+}
+
 export async function readJson(request: Request, limit: number): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw new HttpError(415, "unsupported_media_type", "Send the request as JSON.");
@@ -85,10 +93,7 @@ export function handleError(error: unknown, headers?: Headers) {
 
 export async function supabase(path: string, options: RequestInit = {}) {
   const url = requireEnv("SUPABASE_URL").replace(/\/$/, "");
-  const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}") as Record<string, string>;
-  const key = keys.default || Deno.env.get("SUPABASE_SECRET_KEY") ||
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!key) throw new Error("Missing Supabase server key");
+  const key = serverKey();
   const headers = new Headers(options.headers);
   headers.set("apikey", key);
   if (!key.startsWith("sb_secret_")) headers.set("authorization", `Bearer ${key}`);

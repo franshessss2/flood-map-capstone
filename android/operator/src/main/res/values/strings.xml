@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">PPFM</string>
+    <string name="app_subtitle">Private master controller</string>
+    <string name="login_title">Sign in to control the live site</string>
+    <string name="login_help">Use an existing allowlisted PPFM operator account. This app never stores your password or deployment credentials.</string>
+    <string name="email_hint">Operator email</string>
+    <string name="password_hint">Password</string>
+    <string name="sign_in">Sign in</string>
+    <string name="controller_title">Global live mode</string>
+    <string name="controller_help">Each control sends a protected server-side deployment request. The app does not open a website or contain deployment tokens.</string>
+    <string name="maintenance_button">Publish maintenance globally</string>
+    <string name="maintenance_description">Pause the public site with the approved maintenance release.</string>
+    <string name="deployed_button">Publish deployed globally</string>
+    <string name="deployed_description">Publish the approved flood-map application release.</string>
+    <string name="sign_out">Sign out</string>
+    <string name="ready_status">Signed in. Choose a live mode to request its protected deployment.</string>
+    <string name="working_status">Sending protected deployment request…</string>
+    <string name="maintenance_success">Maintenance deployment requested. The server-side release workflow is running.</string>
+    <string name="deployed_success">Deployed release requested. The server-side release workflow is running.</string>
+    <string name="expired_status">Your operator session expired. Sign in again.</string>
+</resources>

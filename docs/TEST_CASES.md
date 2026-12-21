@@ -11,6 +11,7 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | SRC-03 | Run `npm run build` | The recreated `publish/` tree contains the configured public Supabase client, CSP-safe orientation page, self-hosted PPFM icons, live-data bootstrap, and no retired queue module. |
 | SRC-04 | Run `npx playwright install chromium && npm run test:e2e` | The browser suite covers the plain-language orientation page, direct/reloadable routes, public-map behavior, localization, accessibility checks, and reviewer password recovery. |
 | SRC-05 | Run `cd android && ./gradlew :app:assembleDebug` | The default Android wrapper packages successfully with its adaptive PPFM launcher artwork and hosted maintenance-page entry; `-PPPFM_MODE=deployed` selects the application-map entry without introducing a native report/review store. |
+| SRC-05a | Run `cd android && ./gradlew :operator:assembleDebug` | The separate private controller APK packages with `com.ppfm.floodmap.operator`; it has no browser launcher, deployment token, or automatic live-mode request. |
 | SRC-06 | Run `cd desktop && npm run prepare:runtime && npm run verify:runtime` | The Windows package is a hardened remote wrapper with the shared PPFM icon that begins at the hosted maintenance page and has no packaged local report runtime. |
 
 ## Browser behavior
