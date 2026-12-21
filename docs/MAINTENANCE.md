@@ -11,6 +11,19 @@
 
 The page is published and available for a hosting-level maintenance switch, but this source change does **not** activate that switch. Do not implement the gate in browser JavaScript: by then the application bundle may already have initialized.
 
+## Select the release mode at build time
+
+The repository defaults to the maintenance-first release. The static publisher keeps the source files unchanged and creates the selected startup behavior in `publish/`:
+
+```sh
+npm run build:maintenance
+npm run build:deployed
+```
+
+`build:deployed` removes the bare-entry maintenance redirect from the generated web bundle and changes the generated PWA `start_url` to `index.html#map`. It does not activate hosted routing, change Supabase, or create a URL bypass. The same mode can be selected explicitly with `PPFM_MODE=maintenance` or `PPFM_MODE=deployed` when invoking the publisher.
+
+Native wrappers use the same default-safe mode selection. Desktop builds accept `npm run dist:win:maintenance` or `npm run dist:win:deployed`; Android builds default to maintenance and accept `-PPPFM_MODE=deployed` (or the `PPFM_MODE` environment variable). Verify the selected artifact in private staging before release.
+
 ## Authorized activation checklist
 
 1. Create or select a private staging deployment and confirm the page renders without JavaScript or service connectivity.

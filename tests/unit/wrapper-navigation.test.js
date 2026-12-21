@@ -19,6 +19,7 @@ function desktopNavigationHelpers(sourceCode) {
     require(name) {
       if (name === "electron") return { shell: { openExternal: url => opened.push(url) } };
       if (name === "node:path") return { join: (...parts) => parts.join("/") };
+      if (name === "./app/runtime-mode.cjs") return { PPFM_MODE: "maintenance" };
       throw new Error("Unexpected module: " + name);
     }
   };

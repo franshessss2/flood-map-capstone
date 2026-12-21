@@ -159,9 +159,10 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
-test("native wrappers and installed PWA begin at the hosted maintenance page and keep same-origin navigation", async () => {
-  const [desktop, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
+test("native wrappers and installed PWA support both maintenance and deployed startup modes", async () => {
+  const [desktop, desktopPrepare, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
+    source("desktop/scripts/prepare-runtime.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),
     source("android/app/build.gradle.kts"),
     source("android/app/src/main/AndroidManifest.xml"),
@@ -171,11 +172,18 @@ test("native wrappers and installed PWA begin at the hosted maintenance page and
   ]);
 
   assert.match(desktop, /const APP_ORIGIN = "https:\/\/flood-map-capstone\.pages\.dev";/);
-  assert.match(desktop, /const APP_URL = `\$\{APP_ORIGIN\}\/maintenance\.html`;/);
+  assert.match(desktop, /require\("\.\/app\/runtime-mode\.cjs"\)/);
+  assert.match(desktop, /const APP_PATH = PPFM_MODE === "deployed" \? "\/index\.html#map" : "\/maintenance\.html";/);
+  assert.match(desktopPrepare, /--mode=/);
+  assert.match(desktopPrepare, /maintenance|deployed/);
+  assert.match(desktopPrepare, /runtime-mode\.cjs/);
   assert.match(desktop, /parsed\?\.origin === APP_ORIGIN/);
   assert.match(desktop, /will-redirect[\s\S]*?event\.preventDefault\(\);/);
   assert.doesNotMatch(desktop, /will-redirect[\s\S]{0,260}openExternalIfSafe/);
-  assert.match(android, /private const val APP_URL = "\$APP_ORIGIN\/maintenance\.html"/);
+  assert.match(android, /private val APP_PATH = if \(BuildConfig\.PPFM_MODE == "deployed"\) "\/index\.html#map" else "\/maintenance\.html"/);
+  assert.match(android, /private val APP_URL = "\$APP_ORIGIN\$APP_PATH"/);
+  assert.match(androidBuild, /buildConfigField\("String", "PPFM_MODE", "\\"\$ppfmMode\\""\)/);
+  assert.match(androidBuild, /PPFM_MODE must be either maintenance or deployed/);
   assert.match(android, /candidate\.scheme == "https"/);
   assert.match(android, /candidate\.port == approved\.port/);
   assert.match(android, /request\.hasGesture\(\)/);

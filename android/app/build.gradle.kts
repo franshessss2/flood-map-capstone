@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val ppfmMode = providers.gradleProperty("PPFM_MODE")
+    .orElse(providers.environmentVariable("PPFM_MODE"))
+    .orElse("maintenance")
+    .get()
+require(ppfmMode == "maintenance" || ppfmMode == "deployed") {
+    "PPFM_MODE must be either maintenance or deployed; received: $ppfmMode"
+}
+
 android {
     namespace = "com.ppfm.floodmap"
     compileSdk = 35
@@ -13,6 +21,7 @@ android {
         targetSdk = 35
         versionCode = 7
         versionName = "1.1.3"
+        buildConfigField("String", "PPFM_MODE", "\"$ppfmMode\"")
     }
 
     compileOptions {

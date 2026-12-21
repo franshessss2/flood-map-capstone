@@ -6,9 +6,13 @@
   "main": "main.cjs",
   "scripts": {
     "prepare:runtime": "node scripts/prepare-runtime.cjs",
+    "prepare:runtime:maintenance": "node scripts/prepare-runtime.cjs --mode=maintenance",
+    "prepare:runtime:deployed": "node scripts/prepare-runtime.cjs --mode=deployed",
     "verify:runtime": "node scripts/verify-runtime.cjs",
     "start": "npm run prepare:runtime && electron .",
-    "dist:win": "npm run prepare:runtime && electron-builder --win portable --x64"
+    "dist:win": "npm run prepare:runtime && electron-builder --win portable --x64",
+    "dist:win:maintenance": "npm run prepare:runtime:maintenance && electron-builder --win portable --x64",
+    "dist:win:deployed": "npm run prepare:runtime:deployed && electron-builder --win portable --x64"
   },
   "devDependencies": {
     "electron": "45.7.0",
@@ -22,7 +26,8 @@
     "productName": "Puerto Princesa Flood Map",
     "asar": true,
     "files": [
-      "main.cjs"
+      "main.cjs",
+      "app/runtime-mode.cjs"
     ],
     "directories": {
       "output": "dist"

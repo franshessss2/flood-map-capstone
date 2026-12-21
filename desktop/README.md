@@ -1,12 +1,14 @@
 # Puerto Princesa Flood Map for Windows
 
-This directory packages a 64-bit Windows wrapper for the shared **Puerto Princesa Flood Map** HTTPS service. It begins at the hosted maintenance page; direct application and orientation routes remain available on the same origin:
+This directory packages a 64-bit Windows wrapper for the shared **Puerto Princesa Flood Map** HTTPS service. Builds default to the hosted maintenance page; direct application and orientation routes remain available on the same origin:
 
 `https://flood-map-capstone.pages.dev/maintenance.html`
 
+The startup mode is selected at build time only. Use `npm run dist:win:maintenance` for the default maintenance artifact or `npm run dist:win:deployed` for an artifact that begins at `https://flood-map-capstone.pages.dev/index.html#map`. No runtime URL bypass is added.
+
 ## Scope
 
-- The executable opens the hosted maintenance page first. Direct application and orientation routes remain available on the same live PPFM origin when enabled by the host. Verified map records, advisories, resident reports, and reviewer activity come from the shared hosted service; it does not embed sample reports, a local review queue, or a device-local report database.
+- The executable opens the selected hosted startup page first. The default is the maintenance page; deployed-mode artifacts begin at the application map. Direct application and orientation routes remain available on the same live PPFM origin when enabled by the host. Verified map records, advisories, resident reports, and reviewer activity come from the shared hosted service; it does not embed sample reports, a local review queue, or a device-local report database.
 - The Windows launcher uses the supplied PPFM pin artwork, matching the hosted header, PWA, and Android wrapper.
 - The wrapper permits only the deployed PPFM origin for top-level navigation. External HTTPS, telephone, and email links open through Windows instead of inside the app.
 - Node integration is disabled, the renderer is sandboxed and isolated, embedded webviews are blocked, and only an on-page request from the approved origin can request geolocation.
