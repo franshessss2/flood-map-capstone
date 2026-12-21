@@ -36,6 +36,10 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(admin, /function focusReviewResult\(trigger\) \{[\s\S]*?if \(!adminIsVisible\(\)\) return;[\s\S]*?trigger instanceof HTMLElement && trigger\.isConnected[\s\S]*?const heading = \$\("#dt h3"\);[\s\S]*?heading\.focus\(\);/);
   assert.match(admin, /focusReviewResult\(request\.trigger\)/);
   assert.match(admin, /review\(ids, "rejected", reason\)\.finally\(\(\) => focusReviewResult\(trigger\)\)/);
+  assert.match(admin, /const MAX_EXPORT_ROWS = 10_000/);
+  assert.match(admin, /batch\.count > MAX_EXPORT_ROWS/);
+  assert.match(admin, /publication_updated_at/);
+  assert.match(admin, /publication_updated_by/);
 });
 
 test("admin route changes and session changes invalidate private UI work", async () => {

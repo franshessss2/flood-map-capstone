@@ -17,6 +17,8 @@ create table if not exists public.reports (
   reviewed_by uuid references auth.users(id),
   reviewed_at timestamptz
 );
+alter table public.reports add column if not exists publication_updated_by uuid references auth.users(id);
+alter table public.reports add column if not exists publication_updated_at timestamptz;
 
 create table if not exists public.admins (
   user_id uuid primary key references auth.users(id) on delete cascade
@@ -306,6 +308,8 @@ begin
     order by id for update;
   update public.reports
     set status = new_status, reviewed_by = auth.uid(), reviewed_at = clock_timestamp(),
+        publication_updated_by = case when new_status = 'verified' then auth.uid() else null end,
+        publication_updated_at = case when new_status = 'verified' then clock_timestamp() else null end,
         reject_reason = case when new_status = 'rejected' then btrim(reason) else null end,
         location_visibility = case when new_status = 'verified' then new_location_visibility else location_visibility end,
         public_lat = case when new_status = 'verified' and new_location_visibility = 'approximate'
@@ -379,6 +383,8 @@ begin
     order by id for update;
   update public.reports
     set location_visibility = new_location_visibility,
+        publication_updated_by = auth.uid(),
+        publication_updated_at = clock_timestamp(),
         public_lat = case when new_location_visibility = 'approximate'
           then flood_private.approximate_coordinate(lat) else null end,
         public_lng = case when new_location_visibility = 'approximate'
@@ -427,7 +433,8 @@ begin
       select r.id, r.barangay, r.lat, r.lng, r.depth, r.note, r.photo_path,
         r.public_lat, r.public_lng, r.location_visibility, r.public_photo_path, r.photo_visibility,
         r.public_note, r.note_visibility, r.public_reported_at,
-        r.status, r.created_at, r.reviewed_by, r.reviewed_at, r.reject_reason
+        r.status, r.created_at, r.reviewed_by, r.reviewed_at, r.publication_updated_by,
+        r.publication_updated_at, r.reject_reason
       from public.reports r
       where (filter_status is null or r.status = filter_status)
         and (filter_barangay is null or r.barangay ilike '%' || filter_barangay || '%')

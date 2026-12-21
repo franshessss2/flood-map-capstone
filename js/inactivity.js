@@ -2,14 +2,12 @@ import { inactivityTiming } from "./config.js";
 
 const PUBLIC_ROUTES = new Set(["map", "report", "stats", "advisories", "privacy", "accessibility"]);
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
-
-function isPublic(route) {
-  return PUBLIC_ROUTES.has(route);
-}
+const defaultTrackedRoute = route => PUBLIC_ROUTES.has(route);
 
 export function createInactivityGuard({
   getRoute = () => "map",
   getReportStep = () => 1,
+  isTrackedRoute = defaultTrackedRoute,
   onTimeout = () => {},
   documentRef = globalThis.document,
   windowRef = globalThis.window
@@ -23,7 +21,7 @@ export function createInactivityGuard({
   let warningEnds;
   let lastActivity;
   let started = false;
-  let wasPublic = false;
+  let wasTracked = false;
   let warning = false;
 
   function clearTimers() {
@@ -60,11 +58,11 @@ export function createInactivityGuard({
     clearTimers();
     hideWarning();
     const route = getRoute();
-    if (!isPublic(route)) {
-      wasPublic = false;
+    if (!isTrackedRoute(route)) {
+      wasTracked = false;
       return;
     }
-    wasPublic = false;
+    wasTracked = false;
     onTimeout({ route, reportStep: route === "report" ? getReportStep() : null });
   }
 
@@ -74,7 +72,7 @@ export function createInactivityGuard({
   }
 
   function beginWarning() {
-    if (!started || !isPublic(getRoute())) return;
+    if (!started || !isTrackedRoute(getRoute())) return;
     clearTimeout(idleTimer);
     idleTimer = undefined;
     warning = true;
@@ -90,21 +88,21 @@ export function createInactivityGuard({
   }
 
   function recordActivity() {
-    if (!started || !isPublic(getRoute())) return;
+    if (!started || !isTrackedRoute(getRoute())) return;
     lastActivity = Date.now();
     scheduleIdle();
   }
 
   function sync() {
-    const publicRoute = isPublic(getRoute());
-    if (!publicRoute) {
-      wasPublic = false;
+    const tracked = isTrackedRoute(getRoute());
+    if (!tracked) {
+      wasTracked = false;
       clearTimers();
       hideWarning();
       return;
     }
-    if (!wasPublic || !Number.isFinite(lastActivity)) {
-      wasPublic = true;
+    if (!wasTracked || !Number.isFinite(lastActivity)) {
+      wasTracked = true;
       lastActivity = Date.now();
       scheduleIdle();
       return;
@@ -138,7 +136,7 @@ export function createInactivityGuard({
     clearTimers();
     hideWarning();
     started = false;
-    wasPublic = false;
+    wasTracked = false;
   }
 
   return Object.freeze({

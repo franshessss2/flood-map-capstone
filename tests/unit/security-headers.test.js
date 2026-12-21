@@ -23,6 +23,7 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
 
   assert.match(headers, /frame-ancestors 'none'/);
   assert.match(headers, /Referrer-Policy: origin/);
+  assert.match(headers, /Strict-Transport-Security: max-age=31536000; includeSubDomains/);
   assert.match(html, /<meta name="referrer" content="origin">/);
   assert.match(headers, /Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(\)/);
 });

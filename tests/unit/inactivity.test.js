@@ -5,7 +5,7 @@ import test from "node:test";
 const root = new URL("../../", import.meta.url);
 const source = path => readFile(new URL(path, root), "utf8");
 
-test("public inactivity warning has an explicit stay action and excludes admin routes", async () => {
+test("inactivity warning has an explicit stay action and tracks authenticated admin routes", async () => {
   const [html, guard, app] = await Promise.all([
     source("index.html"),
     source("js/inactivity.js"),
@@ -16,9 +16,11 @@ test("public inactivity warning has an explicit stay action and excludes admin r
   assert.match(html, /id="inactivity-countdown"/);
   assert.match(html, /id="stay-on-page"/);
   assert.match(guard, /const PUBLIC_ROUTES = new Set\(\["map", "report", "stats", "advisories", "privacy", "accessibility"\]\)/);
-  assert.match(guard, /if \(!publicRoute\) \{[\s\S]*?clearTimers\(\);[\s\S]*?hideWarning\(\);/);
+  assert.match(guard, /isTrackedRoute = defaultTrackedRoute/);
+  assert.match(guard, /if \(!tracked\) \{[\s\S]*?clearTimers\(\);[\s\S]*?hideWarning\(\);/);
   assert.match(guard, /onTimeout\(\{ route, reportStep: route === "report" \? getReportStep\(\) : null \}\)/);
-  assert.match(app, /if \(currentRoute === "admin" \|\| route === "admin"\) return;/);
+  assert.match(app, /isTrackedRoute: route => route !== "admin" \|\| isAdminSessionActive\(\)/);
+  assert.match(app, /if \(details\.route === "admin"\) \{[\s\S]*?expireAdminSession\(\)/);
   assert.match(app, /location\.replace\("\.\/intro\.html"\)/);
   assert.doesNotMatch(app, /rememberPublicRoute\("admin"/);
 });

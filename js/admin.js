@@ -7,6 +7,7 @@ import { barangayNames } from "./map.js";
 import { rain } from "./stats.js";
 
 const PAGE = 25;
+const MAX_EXPORT_ROWS = 10_000;
 const statusNames = ["pending", "verified", "rejected"];
 let authed = false;
 let passwordRecovery = false;
@@ -188,7 +189,10 @@ async function showDetails(row, focus = false) {
   } else {
     const audit = node("dl", null, "audit");
     for (const [label, value] of [["Status", row.status], ["Reviewed", fmt(row.reviewed_at)],
-      ["Reviewer", row.reviewed_by ?? "Unavailable for this record"], ["Reject reason", row.reject_reason],
+      ["Reviewer", row.reviewed_by ?? "Unavailable for this record"],
+      ["Public release", fmt(row.publication_updated_at)],
+      ["Release reviewer", row.publication_updated_by ?? "Unavailable for this record"],
+      ["Reject reason", row.reject_reason],
       ["Public location", row.location_visibility === "approximate" ? "Approximate map location" : "Withheld"],
       ["Public photo", row.photo_visibility === "public" ? "Published" : "Withheld"],
       ["Public note", row.note_visibility === "original" ? "Published original" : row.note_visibility === "redacted" ? "Published redaction" : "Withheld"]]) {
@@ -434,6 +438,9 @@ async function downloadCsv() {
     for (let offset = 0; ; ) {
       const batch = await API.listAdmin(query, offset, 250);
       if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
+      if (batch.count > MAX_EXPORT_ROWS) {
+        throw new Error("Narrow the filters before exporting more than " + MAX_EXPORT_ROWS.toLocaleString() + " reports.");
+      }
       for (const row of batch.rows) lines.push(fields.map(key => csvCell(row[key])).join(","));
       offset += batch.rows.length;
       if (!batch.rows.length || offset >= batch.count) break;
@@ -494,11 +501,55 @@ export function leaveAdmin() {
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
 }
 
+function notifyAdminSession() {
+  if (typeof globalThis.CustomEvent !== "function" || typeof globalThis.dispatchEvent !== "function") return;
+  globalThis.dispatchEvent(new CustomEvent("ppfm:admin-session"));
+}
+
+export function isAdminSessionActive() {
+  return authed || passwordRecovery;
+}
+
+async function signOutAdmin(message = "") {
+  authed = false;
+  passwordRecovery = false;
+  sessionVersion++;
+  busy = false;
+  clearTimeout(notificationTimer);
+  void disconnect?.();
+  disconnect = null;
+  selected = null;
+  page = 0;
+  unread = 0;
+  checked.clear();
+  rows = [];
+  $("#reset-password").value = "";
+  $("#reset-password-confirm").value = "";
+  leaveAdmin();
+  $("#tb").replaceChildren();
+  $("#dt").replaceChildren();
+  $("#filter-form").reset();
+  $("#realtime-status").textContent = "";
+  resetAdvisoryEditor();
+  updateBadge();
+  await showAdmin();
+  $("#lpw").focus();
+  await API.logout().catch(error => { if (!message) toast(error.message); });
+  notifyAdminSession();
+  if (message) toast(message);
+}
+
+export async function expireAdminSession() {
+  if (!isAdminSessionActive()) return;
+  await signOutAdmin("You were signed out after inactivity.");
+}
+
 async function leavePasswordRecovery(message = "") {
   passwordRecovery = false;
   $("#reset-password").value = "";
   $("#reset-password-confirm").value = "";
   await API.logout().catch(() => {});
+  notifyAdminSession();
   await showAdmin();
   $("#lem").focus();
   if (message) toast(message);
@@ -598,6 +649,7 @@ export function initAdmin() {
       await API.login($("#lem").value.trim(), $("#lpw").value);
       loginSession = ++sessionVersion;
       authed = true;
+      notifyAdminSession();
       await Promise.all([showAdmin(), API.subscribe(
         event => { if (currentSession(loginSession)) onNew(event); },
         status => {
@@ -617,29 +669,7 @@ export function initAdmin() {
     }
   };
 
-  $("#lo").onclick = async () => {
-    authed = false;
-    sessionVersion++;
-    busy = false;
-    clearTimeout(notificationTimer);
-    void disconnect?.();
-    disconnect = null;
-    selected = null;
-    page = 0;
-    unread = 0;
-    checked.clear();
-    rows = [];
-    leaveAdmin();
-    $("#tb").replaceChildren();
-    $("#dt").replaceChildren();
-    $("#filter-form").reset();
-    $("#realtime-status").textContent = "";
-    resetAdvisoryEditor();
-    updateBadge();
-    await showAdmin();
-    $("#lpw").focus();
-    await API.logout().catch(error => toast(error.message));
-  };
+  $("#lo").onclick = () => void signOutAdmin();
 
   $("#filter-form").onsubmit = event => {
     event.preventDefault();
