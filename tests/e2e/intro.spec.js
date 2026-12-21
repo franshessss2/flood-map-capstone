@@ -181,10 +181,10 @@ test("the orientation page links directly to the public map and report form", as
   await page.waitForURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
 
-  await page.goto("/intro.html");
   // Opening the map records a valid public resume route in this tab. Clear that
-  // intentional state so this second assertion exercises the normal direct link.
+  // intentional state before loading the intro so its head script sees a normal visit.
   await page.evaluate(() => sessionStorage.removeItem("ppfm_public_resume_v1"));
+  await page.goto("/intro.html");
   await page.locator("#intro").getByRole("link", { name: "Report a flood" }).click();
   await page.waitForURL(/\/index\.html#report$/);
   await expect(page.locator("#v-report")).toBeVisible();
