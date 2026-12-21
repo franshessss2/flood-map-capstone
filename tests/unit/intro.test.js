@@ -40,23 +40,33 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   const [tour, orientation] = await Promise.all([source("js/intro-tour.js"), source("css/orientation.css")]);
   assert.match(intro, /<script type="module" src="\.\/js\/intro-tour\.js"><\/script>/);
   assert.match(intro, /id="tour-position"/);
-  assert.match(intro, /id="tour-pause"[^>]*aria-pressed="false"/);
   assert.equal((intro.match(/class="tour-slide/g) ?? []).length, 5);
   assert.equal((intro.match(/data-step-name="/g) ?? []).length, 5);
   assert.equal((intro.match(/class="tour-progress-step"/g) ?? []).length, 5);
+  assert.equal((intro.match(/class="tour-art" aria-hidden="true"/g) ?? []).length, 5);
   assert.match(intro, /<section class="tour-slide is-active" id="slide-1"/);
-  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report" hidden>/);
+  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report" aria-hidden="true" inert>/);
+  // No playback controls: the walkthrough advances on its own, the step segments jump.
+  assert.doesNotMatch(intro, /tour-controls|id="tour-back"|id="tour-pause"|id="tour-next"/);
+  assert.doesNotMatch(tour, /tour-back|tour-pause|tour-next|setPaused/);
 
   assert.match(tour, /const AUTOPLAY_MS = 6500;/);
   assert.match(tour, /prefers-reduced-motion: reduce/);
   assert.match(tour, /if \(paused \|\| keyboardFocus \|\| reduceMotion\?\.matches \|\| document\.hidden\) return;/);
   assert.match(tour, /intro\.classList\.add\("is-tour"\)/);
+  assert.match(tour, /intro\.classList\.add\("is-ready"\)/);
   assert.match(tour, /step\.setAttribute\("aria-current", "step"\)/);
+  assert.match(tour, /slide\.setAttribute\("inert", ""\)/);
 
-  // Markup alone must not hide a slide, and motion must stop when the resident asks.
-  assert.match(orientation, /\.tour-chrome,\n\.tour-controls \{ display: none; \}/);
-  assert.match(orientation, /\.is-tour \.tour-slide\.is-active \{\n {2}animation: tour-in/);
-  assert.match(orientation, /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.is-tour \.tour-slide\.is-active \{ animation: none; \}/);
+  // Markup alone must not hide a slide, motion must be gradual, and it must stop dead when
+  // the visitor asks for less of it.
+  assert.match(orientation, /\.tour-chrome \{ display: none; \}/);
+  assert.match(orientation, /\.is-tour \.tour-stage \{ display: grid; \}/);
+  assert.match(orientation, /\.is-tour\.is-ready \.tour-slide \{\n {2}transition: opacity 520ms/);
+  assert.match(orientation, /\.is-tour \.tour-slide\.is-active \{\n {2}opacity: 1;/);
+  assert.match(orientation, /@keyframes tour-rise/);
+  assert.match(orientation, /@keyframes art-ripple/);
+  assert.match(orientation, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*\.tour-art \* \{ animation: none; transition: none; \}/);
 
   await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
   await assert.rejects(source("js/intro.js"), { code: "ENOENT" });

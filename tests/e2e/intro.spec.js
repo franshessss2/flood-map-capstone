@@ -23,15 +23,20 @@ test("the public entry opens a timed orientation walkthrough without prototype o
   await expect(page.locator(".tour-progress-step")).toHaveCount(5);
   await expect(page.locator(".tour-progress-step").first()).toHaveAttribute("aria-current", "step");
   await expect(page.getByText("Immediate danger?")).toBeVisible();
+  await expect(page.locator(".tour-art svg")).toHaveCount(5);
+  await expect(page.locator("#slide-2")).toHaveAttribute("aria-hidden", "true");
 
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasHorizontalOverflow).toBe(false);
 });
 
-test("the walkthrough advances on its own and can be paused", async ({ page }) => {
+test("the walkthrough advances on its own, fades between steps, and holds still on request", async ({ page }) => {
   await page.clock.install();
   await page.goto("/intro.html");
   await expect(page.locator("#slide-1")).toBeVisible();
+
+  // The three playback buttons are gone on purpose.
+  await expect(page.locator("#tour-back, #tour-pause, #tour-next")).toHaveCount(0);
 
   await page.clock.fastForward(6600);
   await expect(page.locator("#slide-2")).toBeVisible();
@@ -43,19 +48,34 @@ test("the walkthrough advances on its own and can be paused", async ({ page }) =
   await expect(page.locator("#slide-3")).toBeVisible();
   await expect(page).toHaveTitle(/03 \/ 05/);
 
-  // A pause has to outrank the timer, and resuming has to restore it.
-  await page.locator("#tour-pause").click();
-  await expect(page.locator("#tour-pause")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#tour-pause")).toHaveText("Play");
+  // The change is a transition, not a snap: the stage fades slides over half a second and
+  // the copy rises into place.
+  const motion = await page.evaluate(() => {
+    const stage = document.querySelector("#intro");
+    const slide = document.querySelector("#slide-3");
+    const copy = document.querySelector("#slide-3 .tour-copy > *");
+    return {
+      ready: stage.classList.contains("is-ready"),
+      slideTransition: getComputedStyle(slide).transitionDuration,
+      copyAnimation: getComputedStyle(copy).animationDuration
+    };
+  });
+  expect(motion.ready).toBe(true);
+  expect(motion.slideTransition).toContain("0.52s");
+  expect(motion.copyAnimation).toContain("0.52s");
+
+  // With no pause button, the space bar is how a keyboard visitor holds it still.
+  await page.locator("#tour-progress").focus();
+  await page.keyboard.press(" ");
+  await expect(page.locator("#tour-position")).toHaveText("03 / 05 · What happens next · paused");
   await page.clock.fastForward(30_000);
   await expect(page.locator("#slide-3")).toBeVisible();
 
-  await page.locator("#tour-pause").click();
-  await expect(page.locator("#tour-pause")).toHaveAttribute("aria-pressed", "false");
+  await page.keyboard.press(" ");
   await page.clock.fastForward(6600);
   await expect(page.locator("#slide-4")).toBeVisible();
 
-  // Keyboard and the step buttons both move it, and the last step wraps without leaving.
+  // Arrow keys and the step segments still navigate, and the last step wraps without leaving.
   await page.locator("#intro").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#slide-5")).toBeVisible();
@@ -66,7 +86,7 @@ test("the walkthrough advances on its own and can be paused", async ({ page }) =
   await expect(page).toHaveURL(/\/intro\.html$/);
 });
 
-test("a resident who asks for less motion gets no autoplay but keeps the steps", async ({ page }) => {
+test("a resident who asks for less motion gets no autoplay and no graphics animation", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
   await page.goto("/intro.html");
@@ -74,10 +94,15 @@ test("a resident who asks for less motion gets no autoplay but keeps the steps",
   await page.clock.fastForward(60_000);
   await expect(page.locator("#slide-1")).toBeVisible();
 
-  await page.locator("#tour-next").click();
+  const motion = await page.evaluate(() => ({
+    slideTransition: getComputedStyle(document.querySelector("#slide-2")).transitionDuration,
+    artAnimation: getComputedStyle(document.querySelector(".art-ring")).animationName
+  }));
+  expect(motion.slideTransition).toBe("0s");
+  expect(motion.artAnimation).toBe("none");
+
+  await page.locator(".tour-progress-step").nth(1).click();
   await expect(page.locator("#slide-2")).toBeVisible();
-  await page.locator("#tour-back").click();
-  await expect(page.locator("#slide-1")).toBeVisible();
 });
 
 test("the orientation page links directly to the public map and report form", async ({ page }) => {

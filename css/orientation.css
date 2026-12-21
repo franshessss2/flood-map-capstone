@@ -215,8 +215,7 @@ p { max-width: 68ch; margin: 0; }
 
 /* Timed walkthrough. The script adds .is-tour; without it every slide stays in the flow
    and reads as ordinary page sections. */
-.tour-chrome,
-.tour-controls { display: none; }
+.tour-chrome { display: none; }
 
 .is-tour .tour-chrome {
   display: flex;
@@ -255,46 +254,168 @@ p { max-width: 68ch; margin: 0; }
   text-transform: uppercase;
 }
 
-.is-tour .tour-slide[hidden] { display: none; }
-
-.is-tour .tour-slide.is-active {
-  animation: tour-in 380ms cubic-bezier(.2, .7, .3, 1) both;
+/* One stage cell holds all five slides, so an outgoing slide can finish its fade while the
+   next one arrives instead of being torn out of the layout. */
+.is-tour .tour-stage { display: grid; }
+.is-tour .tour-slide {
+  grid-area: 1 / 1;
+  align-self: start;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 18px, 0);
+  pointer-events: none;
 }
 
-@keyframes tour-in {
-  from { transform: translate3d(0, 14px, 0); }
+.is-tour.is-ready .tour-slide {
+  transition: opacity 520ms var(--ease, cubic-bezier(.2, .7, .3, 1)),
+    transform 520ms var(--ease, cubic-bezier(.2, .7, .3, 1)),
+    visibility 0s linear 520ms;
+}
+
+.is-tour .tour-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition-delay: 0s, 0s, 0s;
+}
+
+.is-tour .tour-slide { display: grid; gap: 18px; }
+
+@media (min-width: 720px) {
+  .is-tour .tour-slide { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 28px; }
+}
+
+/* Copy arrives a beat after its slide, and each block follows the one above it. The
+   animations only run once the stage is ready, so the first paint is stable. */
+.is-tour.is-ready .tour-slide.is-active .tour-copy > * {
+  animation: tour-rise 520ms cubic-bezier(.2, .7, .3, 1) both;
+}
+
+.is-tour.is-ready .tour-slide.is-active .tour-copy > :nth-child(2) { animation-delay: 70ms; }
+.is-tour.is-ready .tour-slide.is-active .tour-copy > :nth-child(3) { animation-delay: 140ms; }
+.is-tour.is-ready .tour-slide.is-active .tour-copy > :nth-child(4) { animation-delay: 210ms; }
+
+@keyframes tour-rise {
+  from { transform: translate3d(0, 10px, 0); }
   to { transform: none; }
 }
 
-.is-tour .tour-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding-top: 4px;
+/* Motion graphics: line art that keeps moving on the active slide only. */
+.tour-art {
+  display: grid;
+  place-items: center;
+  order: -1;
+  width: min(100%, 190px);
+  margin-inline: auto;
 }
 
-.tour-control {
-  min-height: 44px;
-  min-width: 84px;
-  padding: 9px 18px;
-  border: 1px solid var(--forest);
-  border-radius: 6px;
-  background: #fffdf7;
-  color: var(--forest);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
+.tour-art svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--forest);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
 }
 
-.tour-control:hover { background: var(--sage); }
-.tour-control-primary { background: var(--forest); color: #fff; }
-.tour-control-primary:hover { background: var(--forest-dark); }
+.tour-art .art-board,
+.tour-art .art-track,
+.tour-art .art-grid { stroke: var(--line); }
+
+.tour-art .art-pin { fill: var(--forest); stroke: none; }
+.tour-art .art-pin-dot { fill: #fffdf7; stroke: none; }
+
+.tour-art .art-ring {
+  stroke: var(--focus);
+  transform-origin: 60px 42px;
+  animation: art-ripple 2.6s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+.tour-art .art-ring-late { animation-delay: 1.3s; }
+
+@keyframes art-ripple {
+  0% { opacity: .65; transform: scale(.55); }
+  70% { opacity: 0; transform: scale(1.9); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+.tour-art .art-tick {
+  stroke: var(--forest);
+  stroke-dasharray: 24;
+  animation: art-draw 3.2s ease-in-out infinite;
+}
+.tour-art .art-tick-2 { animation-delay: .45s; }
+.tour-art .art-line { stroke: var(--line); animation: art-sweep 3.2s ease-in-out infinite; }
+.tour-art .art-line-2 { animation-delay: .45s; }
+
+@keyframes art-draw {
+  0% { stroke-dashoffset: 24; }
+  35%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes art-sweep {
+  0% { opacity: .25; }
+  35%, 100% { opacity: 1; }
+}
+
+.tour-art .art-node { fill: #fffdf7; stroke: var(--forest); }
+.tour-art .art-packet {
+  fill: var(--focus);
+  stroke: none;
+  animation: art-travel 3.4s cubic-bezier(.4, 0, .3, 1) infinite;
+}
+
+@keyframes art-travel {
+  0% { transform: translateX(0); opacity: 0; }
+  15% { opacity: 1; }
+  50% { transform: translateX(36px); }
+  85% { opacity: 1; }
+  100% { transform: translateX(72px); opacity: 0; }
+}
+
+.tour-art .art-zone {
+  fill: color-mix(in srgb, var(--focus) 18%, transparent);
+  stroke: var(--focus);
+  transform-origin: center;
+  animation: art-pulse 3s ease-in-out infinite;
+}
+.tour-art .art-zone-late { animation-delay: 1.1s; }
+
+@keyframes art-pulse {
+  0%, 100% { opacity: .45; transform: scale(.9); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+.tour-art .art-route {
+  stroke: var(--forest);
+  stroke-dasharray: 6 8;
+  animation: art-march 1.6s linear infinite;
+}
+.tour-art .art-end { fill: var(--forest); stroke: none; }
+.tour-art .art-arrow { animation: art-hop 1.6s ease-in-out infinite; }
+
+@keyframes art-march {
+  to { stroke-dashoffset: -28; }
+}
+
+@keyframes art-hop {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(4px, -4px); }
+}
+
+/* Only the slide on screen animates. */
+.is-tour .tour-slide:not(.is-active) .tour-art *,
+.is-tour .tour-slide:not(.is-active) .tour-copy > * { animation-play-state: paused; }
 
 @media (max-width: 560px) {
-  .is-tour .tour-controls { display: grid; grid-template-columns: repeat(3, 1fr); }
-  .tour-control { min-width: 0; padding-inline: 10px; }
+  .tour-art { width: min(100%, 150px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .is-tour .tour-slide.is-active { animation: none; }
+  .is-tour .tour-slide,
+  .is-tour.is-ready .tour-slide.is-active .tour-copy > *,
+  .tour-art * { animation: none; transition: none; }
+  .is-tour .tour-slide { transform: none; }
 }

@@ -5,7 +5,6 @@ const intro = document.getElementById("intro");
 const slides = Array.from(intro?.querySelectorAll(".tour-slide") ?? []);
 const steps = Array.from(intro?.querySelectorAll(".tour-progress-step") ?? []);
 const position = document.getElementById("tour-position");
-const pauseButton = document.getElementById("tour-pause");
 const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 // Short chapter names keep the counter readable on a phone; the heading is the fallback.
 const names = slides.map(slide => slide.dataset.stepName ?? slide.querySelector("h1, h2")?.textContent?.trim() ?? "");
@@ -34,7 +33,14 @@ function show(index) {
   slides.forEach((slide, index_) => {
     const active = index_ === current;
     slide.classList.toggle("is-active", active);
-    slide.hidden = !active;
+    // The inactive slides stay in the stage so the outgoing one can finish its fade.
+    if (active) {
+      slide.removeAttribute("aria-hidden");
+      slide.removeAttribute("inert");
+    } else {
+      slide.setAttribute("aria-hidden", "true");
+      slide.setAttribute("inert", "");
+    }
   });
   steps.forEach((step, index_) => {
     if (index_ === current) step.setAttribute("aria-current", "step");
@@ -45,24 +51,14 @@ function show(index) {
   schedule();
 }
 
-function setPaused(next) {
-  paused = next;
-  pauseButton?.setAttribute("aria-pressed", String(paused));
-  if (pauseButton) pauseButton.textContent = paused ? "Play" : "Pause";
-  schedule();
-}
-
 function init() {
   if (!intro || slides.length < 2) return;
   intro.classList.add("is-tour");
 
-  document.getElementById("tour-next")?.addEventListener("click", () => show(current + 1));
-  document.getElementById("tour-back")?.addEventListener("click", () => show(current - 1));
-  pauseButton?.addEventListener("click", () => setPaused(!paused));
   steps.forEach(step => step.addEventListener("click", () => show(Number(step.dataset.go))));
 
   // Only keyboard focus holds it still. A mouse resting on the page must not stop the
-  // timer, and neither should the focus a click leaves on a control.
+  // timer, and neither should the focus a click leaves on a step button.
   intro.addEventListener("focusin", event => {
     keyboardFocus = Boolean(event.target.closest?.(":focus-visible"));
     schedule();
@@ -74,7 +70,6 @@ function init() {
   });
 
   intro.addEventListener("keydown", event => {
-    if (event.target.closest("a, button")) return;
     if (["ArrowRight", "PageDown"].includes(event.key)) {
       event.preventDefault();
       show(current + 1);
@@ -87,6 +82,12 @@ function init() {
     } else if (event.key === "End") {
       event.preventDefault();
       show(slides.length - 1);
+    } else if (event.key === " " && !event.target.closest("a, button")) {
+      // No visible pause control on purpose, so the space bar is the way to hold it still.
+      event.preventDefault();
+      paused = !paused;
+      if (position) position.textContent = label(current) + (paused ? " · paused" : "");
+      schedule();
     }
   });
 
@@ -108,6 +109,9 @@ function init() {
   reduceMotion?.addEventListener?.("change", schedule);
 
   show(0);
+  // Transitions join only after the first paint, so the first slide is not animated in
+  // from a transparent state and the initial render is stable for contrast checks.
+  globalThis.requestAnimationFrame(() => intro.classList.add("is-ready"));
 }
 
 init();
