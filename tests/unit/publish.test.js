@@ -29,3 +29,28 @@ test("publishes only allowlisted assets and replaces stale output", async () => 
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("build mode switches web startup behavior without changing source files", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ppfm-publish-mode-"));
+  const entry = 'if (!location.hash && !location.search) location.replace("./maintenance.html");\n';
+  try {
+    for (const name of ["index.html", "intro.html", "maintenance.html", "_headers", "sw.js"]) {
+      await writeFile(join(root, name), name);
+    }
+    await writeFile(join(root, "manifest.webmanifest"), JSON.stringify({ start_url: "./maintenance.html", name: "PPFM" }));
+    for (const name of ["css", "js", "data", "icons", "vendor"]) await mkdir(join(root, name));
+    await writeFile(join(root, "js", "entry.js"), entry);
+
+    const deployed = await publish(root, { mode: "deployed" });
+    assert.doesNotMatch(await readFile(join(deployed, "js", "entry.js"), "utf8"), /maintenance\.html/);
+    assert.equal(JSON.parse(await readFile(join(deployed, "manifest.webmanifest"), "utf8")).start_url, "./index.html#map");
+    assert.equal(await readFile(join(root, "js", "entry.js"), "utf8"), entry);
+
+    const maintenance = await publish(root, { mode: "maintenance" });
+    assert.equal(await readFile(join(maintenance, "js", "entry.js"), "utf8"), entry);
+    assert.equal(JSON.parse(await readFile(join(maintenance, "manifest.webmanifest"), "utf8")).start_url, "./maintenance.html");
+    await assert.rejects(() => publish(root, { mode: "preview" }), /PPFM_MODE must be either maintenance or deployed/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

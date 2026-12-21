@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "node scripts/serve.mjs --port 3000",
     "build": "node scripts/publish.mjs",
+    "build:maintenance": "node scripts/publish.mjs --mode=maintenance",
+    "build:deployed": "node scripts/publish.mjs --mode=deployed",
     "start": "node scripts/serve.mjs",
     "lint": "eslint . --max-warnings=0",
     "test": "node --test tests/unit/*.test.js",

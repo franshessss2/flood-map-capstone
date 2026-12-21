@@ -1,8 +1,10 @@
 const { app, BrowserWindow, session, shell } = require("electron");
 const { join } = require("node:path");
+const { PPFM_MODE } = require("./app/runtime-mode.cjs");
 
 const APP_ORIGIN = "https://flood-map-capstone.pages.dev";
-const APP_URL = `${APP_ORIGIN}/maintenance.html`;
+const APP_PATH = PPFM_MODE === "deployed" ? "/index.html#map" : "/maintenance.html";
+const APP_URL = `${APP_ORIGIN}${APP_PATH}`;
 const GEOLOCATION_PERMISSIONS = new Set(["geolocation"]);
 const SAFE_EXTERNAL_PROTOCOLS = new Set(["https:", "mailto:", "tel:"]);
 
