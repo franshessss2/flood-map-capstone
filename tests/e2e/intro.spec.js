@@ -1,9 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-test("the public entry opens a timed orientation walkthrough without prototype or decorative UI", async ({ page }) => {
+test("the maintenance-first entry and direct orientation route remain safe and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await expect(page).toHaveURL(/\/maintenance\.html$/);
+  await expect(page.getByRole("heading", { name: "PPFM is under maintenance." })).toBeVisible();
 
+  await page.goto("/intro.html");
   await expect(page).toHaveURL(/\/intro\.html$/);
   const main = page.locator("#intro");
   await expect(main).toBeVisible();
