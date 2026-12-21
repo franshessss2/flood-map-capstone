@@ -17,7 +17,8 @@ test("the public entry opens a timed orientation walkthrough without prototype o
   // One step at a time, with the rest of the copy still in the document behind it.
   await expect(page.locator("#slide-1")).toBeVisible();
   await expect(page.locator("#slide-2")).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Before you report" })).toHaveCount(1);
+  await expect(page.locator("#slide-2 h2")).toHaveCount(1);
+  await expect(page.locator("#slide-2 h2")).toBeHidden();
   await expect(page.locator("#tour-position")).toHaveText("01 / 05 · Share what you see");
   await expect(page.locator(".tour-progress-step")).toHaveCount(5);
   await expect(page.locator(".tour-progress-step").first()).toHaveAttribute("aria-current", "step");

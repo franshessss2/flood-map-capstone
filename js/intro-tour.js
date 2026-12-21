@@ -12,7 +12,6 @@ const names = slides.map(slide => slide.querySelector("h1, h2")?.textContent?.tr
 let current = 0;
 let timer = null;
 let paused = false;
-let hovering = false;
 let keyboardFocus = false;
 let pointerStart = null;
 
@@ -25,7 +24,7 @@ function schedule() {
   globalThis.clearTimeout(timer);
   timer = null;
   // Any of these means the resident is reading: do not move the page under them.
-  if (paused || hovering || keyboardFocus || reduceMotion?.matches || document.hidden) return;
+  if (paused || keyboardFocus || reduceMotion?.matches || document.hidden) return;
   timer = globalThis.setTimeout(() => show(current + 1), AUTOPLAY_MS);
 }
 
@@ -61,21 +60,8 @@ function init() {
   pauseButton?.addEventListener("click", () => setPaused(!paused));
   steps.forEach(step => step.addEventListener("click", () => show(Number(step.dataset.go))));
 
-  // Hover only holds the walkthrough still where a pointer can hover; on a touch screen
-  // the emulated hover would never end.
-  if (globalThis.matchMedia?.("(hover: hover)").matches) {
-    intro.addEventListener("pointerenter", () => {
-      hovering = true;
-      schedule();
-    });
-    intro.addEventListener("pointerleave", () => {
-      hovering = false;
-      schedule();
-    });
-  }
-
-  // Only keyboard focus holds it still; a click that leaves focus on a control should not
-  // stop the walkthrough.
+  // Only keyboard focus holds it still. A mouse resting on the page must not stop the
+  // timer, and neither should the focus a click leaves on a control.
   intro.addEventListener("focusin", event => {
     keyboardFocus = Boolean(event.target.closest?.(":focus-visible"));
     schedule();
