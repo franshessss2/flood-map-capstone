@@ -20,7 +20,10 @@
           <small>Puerto Princesa Flood Map</small>
         </span>
       </div>
-      <p class="maintenance-status">Temporarily unavailable</p>
+      <p class="maintenance-status" role="status">
+        <span class="status-indicator" aria-hidden="true"></span>
+        <span>Temporarily unavailable</span>
+      </p>
     </header>
 
     <main id="maintenance-main" class="maintenance-main" tabindex="-1">
@@ -33,11 +36,15 @@
 
           <div class="maintenance-notice" role="status" aria-live="polite">
             <span class="notice-dot" aria-hidden="true"></span>
-            <span>The service will return after the maintenance work is complete.</span>
+            <span class="notice-copy">
+              <strong>Service status</strong>
+              <span>The service will return after the maintenance work is complete.</span>
+            </span>
           </div>
         </div>
 
         <div class="maintenance-art" aria-hidden="true">
+          <span class="art-label">Service paused</span>
           <svg viewBox="0 0 240 200" focusable="false">
             <path class="art-sun" d="M120 22v18M120 160v18M40 100H22M218 100h-18M63 43 50 30M177 157l13 13M63 157l-13 13M177 43l13-13"></path>
             <circle class="art-sun-ring" cx="120" cy="100" r="44"></circle>
@@ -46,6 +53,7 @@
             <circle class="art-check" cx="120" cy="100" r="10"></circle>
             <path class="art-check-mark" d="m115 100 4 4 8-9"></path>
           </svg>
+          <span class="art-caption">Updates in progress</span>
         </div>
       </section>
 
