@@ -84,8 +84,11 @@ function init() {
       show(slides.length - 1);
     } else if (event.key === " " && !event.target.closest("a, button")) {
       // No visible pause control on purpose, so the space bar is the way to hold it still.
+      // An explicit press outranks the hold that keyboard focus otherwise applies, so
+      // pressing it twice really does set the walkthrough moving again.
       event.preventDefault();
       paused = !paused;
+      keyboardFocus = false;
       if (position) position.textContent = label(current) + (paused ? " · paused" : "");
       schedule();
     }
