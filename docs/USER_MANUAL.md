@@ -9,7 +9,9 @@ PPFM is a shared HTTPS service for community flood context in Puerto Princesa Ci
 - From the public map, select **How it works** in the header to return to the orientation page. The control stays available in the compact header.
 - A supported browser may offer its standard install option after loading the hosted site. The installed PWA, Android app, and Windows app all open the same orientation page and shared service; they do not contain a separate map or report database.
 
-The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service. PPFM does not keep report drafts or review decisions on your device.
+The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service. While you work, PPFM keeps only unfinished report fields in session-only storage for the current browser tab so a refresh can restore the location, barangay, depth, notes, and current step. Use **Clear unfinished report** to remove it; submission and **Report another** also start clean. Photo files are never saved in the tab and must be selected again after a refresh. Review decisions and an offline submission queue are not kept on your device.
+
+If a public page is inactive for 10 minutes in production, PPFM shows a 30-second **Still there?** countdown. Select **Stay on this page** to continue. The localhost/127.0.0.1 demo uses 20 seconds of inactivity and a 5-second warning so the flow can be tested quickly. A timeout returns only public routes to the orientation page; click anywhere on that page, including its links or walkthrough controls, to reopen the last public route and report step. Admin and reviewer sessions are never resumed through the handoff.
 
 ## Public map
 
@@ -27,7 +29,7 @@ The map, verified reports, advisories, resident submissions, and reviewer decisi
 4. Add a short note or safe photo only when useful. Avoid faces, vehicle plates, names, phone numbers, house numbers, addresses, and other personal information.
 5. Review the details, complete the security check, and submit. A successful submission receives a reference ID and remains pending until a reviewer verifies or rejects it.
 
-Reporting is intentionally unavailable when the protected production intake is not deployed or cannot be verified. The form fails closed instead of saving a device-local draft.
+Reporting is intentionally unavailable when the protected production intake is not deployed or cannot be verified. The form fails closed instead of creating an offline submission queue; an unfinished form can still be recovered in the current tab after a refresh.
 
 ## Reviewer workflow
 

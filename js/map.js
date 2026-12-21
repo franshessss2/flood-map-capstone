@@ -34,6 +34,9 @@ let barangayBoundaryLayer;
 let boundaryLayerLoad;
 let boundariesVisible = false;
 let legendVisible = true;
+// The phone toolbar carries its own legend control, so the inline legend starts hidden
+// there. Above that breakpoint the resident's own choice stands.
+let legendChosenByResident = false;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -176,8 +179,10 @@ function centerOnUserLocation() {
 
 function syncMapLegendForViewport() {
   // The compact phone toolbar includes a dedicated legend control. Do not leave the
-  // full legend open beside it after a resize or rotation into that layout.
-  setLegendVisible(!compactMapControls.matches);
+  // full legend open beside it after a resize or rotation into that layout, and do not
+  // reopen a legend the resident closed once the viewport grows back out of it.
+  if (compactMapControls.matches) setLegendVisible(false);
+  else if (!legendChosenByResident) setLegendVisible(true);
 }
 
 export function initMapControls() {
@@ -185,7 +190,10 @@ export function initMapControls() {
   // A manual pan or zoom is a newer map choice than a delayed permission result.
   mainMap.on("movestart", cancelPendingMapLocation);
   $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
-  $("#legend-toggle").onclick = () => setLegendVisible(!legendVisible);
+  $("#legend-toggle").onclick = () => {
+    legendChosenByResident = true;
+    setLegendVisible(!legendVisible);
+  };
   if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);
   else compactMapControls.addListener?.(syncMapLegendForViewport);
   syncMapLegendForViewport();
@@ -380,8 +388,17 @@ function renderReportList() {
     return item;
   }));
   $("#map-list-limit").hidden = drawn.length <= shown.length;
-  $("#map-list-empty").hidden = drawn.length > 0;
-  $("#clear-map-filters").hidden = drawn.length > 0;
+  // An empty list only means the filters excluded everything when filters were chosen.
+  // With the shipped defaults the area simply has no verified reports yet, and offering to
+  // clear filters nobody set is misleading. The filter panel publishes that state to the
+  // DOM through the same class that highlights it.
+  const filtered = Boolean($("#map-filter-panel")?.classList.contains("has-active-filters"));
+  const empty = $("#map-list-empty");
+  empty.textContent = filtered
+    ? "No verified flood reports match these filters."
+    : "No verified flood reports in this map area yet.";
+  empty.hidden = drawn.length > 0;
+  $("#clear-map-filters").hidden = drawn.length > 0 || !filtered;
 }
 
 export async function drawMap({ preserveContent = false } = {}) {
@@ -423,7 +440,15 @@ export async function drawMap({ preserveContent = false } = {}) {
     const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
     const from = cutoff($("#per").value);
     drawn = history.filter(row => Date.parse(row.created_at) >= from && (!depth || row.depth === depth) && (!barangay || row.barangay.toLocaleLowerCase("en-PH") === barangay));
-    options($("#brg"), names.map(name => [name, name]), "All barangays");
+    // The option list follows the barangays the boundary data knows plus this viewport's
+    // reports. When the boundary request is unavailable, rebuilding from the viewport alone
+    // would drop a chosen barangay and silently reset the filter, so keep the selection.
+    const chosen = $("#brg").value;
+    const entries = names.map(name => [name, name]);
+    if (chosen && !names.some(name => name.toLocaleLowerCase("en-PH") === chosen.toLocaleLowerCase("en-PH"))) {
+      entries.push([chosen, chosen]);
+    }
+    options($("#brg"), entries, "All barangays");
 
     if (!preserveContent) {
       zones.clearLayers();

@@ -5,6 +5,14 @@ import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
 import { isSourceImageWithinLimit, sourceImageDimensions } from "./photo.js";
 import { L, reportMap } from "./map.js";
+import {
+  clearPublicResume,
+  clearReportDraft,
+  readPublicResume,
+  readReportDraft,
+  rememberPublicRoute,
+  saveReportDraft
+} from "./session-state.js";
 
 const form = $("#f");
 let pinMarker;
@@ -24,10 +32,86 @@ let photoSelection = 0;
 // server commits, the next user-initiated retry can resolve as the same submission.
 let reportRequestId;
 let reportVersion = 0;
+let draftHydrated = false;
+let draftVisible = false;
+let draftRestored = false;
 
 function invalidateReportRetry() {
   reportVersion++;
   reportRequestId = null;
+}
+
+function reportDraftHasFields() {
+  return Boolean($("#lat").value || $("#lng").value || $("#fb").value.trim() ||
+    $('#fd input[name="depth"]:checked') || $("#fn").value);
+}
+
+function updateDraftPanel() {
+  const panel = $("#report-draft-panel");
+  const message = $("#report-draft-message");
+  const photoMessage = $("#photo-draft-note");
+  if (!panel) return;
+  panel.hidden = !draftVisible;
+  if (message) {
+    message.textContent = draftRestored
+      ? "Your unfinished report was restored for this browser tab. Location, barangay, depth, notes, and the current step are kept only until this tab session ends."
+      : "Your unfinished report is kept only in this browser tab until you submit or clear it.";
+  }
+  if (photoMessage) photoMessage.hidden = !draftRestored;
+}
+
+function persistReportDraft() {
+  if (!draftHydrated) return;
+  if (!reportDraftHasFields()) {
+    clearReportDraft();
+    clearPublicResume();
+    draftVisible = false;
+    draftRestored = false;
+    updateDraftPanel();
+    return;
+  }
+  saveReportDraft({
+    step: activeStep,
+    lat: $("#lat").value,
+    lng: $("#lng").value,
+    barangay: $("#fb").value,
+    depth: $('#fd input[name="depth"]:checked')?.value ?? "",
+    note: $("#fn").value
+  });
+  draftVisible = true;
+  updateDraftPanel();
+  rememberPublicRoute("report", activeStep);
+}
+
+function restoreReportDraft() {
+  const draft = readReportDraft();
+  draftHydrated = true;
+  if (!draft) {
+    const resume = readPublicResume();
+    updateDraftPanel();
+    if (resume?.route === "report") setStep(resume.reportStep, false);
+    return;
+  }
+  draftVisible = true;
+  draftRestored = true;
+  $("#lat").value = draft.lat;
+  $("#lng").value = draft.lng;
+  $("#fb").value = draft.barangay;
+  $("#fn").value = draft.note;
+  const depth = Array.from(document.querySelectorAll('#fd input[name="depth"]')).find(input => input.value === draft.depth);
+  if (depth) depth.checked = true;
+  updateNoteCount();
+  updateDraftPanel();
+  if (validLocation(Number(draft.lat), Number(draft.lng))) {
+    void setPin(Number(draft.lat), Number(draft.lng));
+  }
+  setStep(draft.step, false);
+}
+
+function clearDraftAndStartFresh() {
+  resetReport();
+  setStep(1);
+  persistReportDraft();
 }
 
 function clearLocationError(clearMessage = false) {
@@ -89,6 +173,7 @@ async function setPin(lat, lng) {
   const request = ++pinChange;
   $("#lat").value = lat.toFixed(6);
   $("#lng").value = lng.toFixed(6);
+  persistReportDraft();
   if (pinMarker) pinMarker.setLatLng([lat, lng]);
   else pinMarker = L.marker([lat, lng], { alt: "Selected flood location" }).addTo(reportMap);
   reportMap.setView([lat, lng], Math.max(reportMap.getZoom(), 15), { animate: false });
@@ -111,6 +196,7 @@ async function setPin(lat, lng) {
   if (detected) clearBarangayError();
   $("#pin-status").textContent = detected ? "Boundary match: " + detected + ". You can change the barangay."
     : "Pin set. Choose the barangay manually if you know the location is within the city.";
+  persistReportDraft();
 }
 
 async function inspectPhotoSource(file) {
@@ -178,33 +264,75 @@ function intakeUnavailableMessage() {
   return "Secure reporting is temporarily unavailable. Please try again later.";
 }
 
-async function ensureWidget() {
-  if (!usesChallenge || widget != null || !navigator.onLine || widgetLoading) return;
+const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
+const seededChallengeWidget = Boolean(globalThis.turnstile);
+
+function challengeOriginApproved() {
+  return globalThis.location?.origin === publishedReportOrigin;
+}
+
+function challengeCanRunHere() {
+  // A widget seeded before this module runs is allowed for automated tests; it never
+  // grants server access because the Edge Function still verifies the token independently.
+  // The real production widget remains restricted to the approved Pages origin.
+  return challengeOriginApproved() || seededChallengeWidget;
+}
+
+function setChallengeMessage(message, showOriginLink = false) {
+  $("#challenge-msg").textContent = message;
+  const originLink = $("#challenge-origin-link");
+  if (originLink) originLink.hidden = !showOriginLink;
+}
+
+function challengeUnavailableMessage() {
+  if (!challengeOriginApproved()) {
+    return "Secure reporting is available on the published site. This preview address cannot complete the security check.";
+  }
+  return "Security check unavailable. Reconnect or reload to try again.";
+}
+
+async function ensureWidget(force = false) {
+  // A forced call is the resident asking for the check (or reconnecting), so it is not
+  // dropped just because an earlier attempt is still loading.
+  if (!usesChallenge) return;
+  if (!force && (widgetLoading || !navigator.onLine)) return;
+  if (widget != null) {
+    // A widget that failed or expired while the device was offline is reset rather than
+    // rendered a second time beside the first.
+    if (force) globalThis.turnstile?.reset?.(widget);
+    return;
+  }
+  if (!challengeCanRunHere()) {
+    setChallengeMessage(challengeUnavailableMessage(), true);
+    return;
+  }
   if (!CFG.TURNSTILE_SITE_KEY) {
-    $("#challenge-msg").textContent = intakeUnavailableMessage();
+    setChallengeMessage(intakeUnavailableMessage());
     return;
   }
   widgetLoading = true;
   try {
     await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", () => Boolean(globalThis.turnstile));
+    // A concurrent attempt may have rendered the widget while this one waited.
+    if (widget != null) return;
     widget = globalThis.turnstile.render("#turnstile", {
       sitekey: CFG.TURNSTILE_SITE_KEY,
       action: "submit_report",
       callback: token => {
         challenge = { token, expires: Date.now() + 240_000 };
-        $("#challenge-msg").textContent = "Security check complete.";
+        setChallengeMessage("Security check complete.");
       },
       "expired-callback": () => {
         challenge = null;
-        $("#challenge-msg").textContent = "The security check expired. Complete it again.";
+        setChallengeMessage("The security check expired. Complete it again.");
       },
       "error-callback": () => {
         challenge = null;
-        $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
+        setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
       }
     });
   } catch {
-    $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
+    setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
   } finally {
     widgetLoading = false;
   }
@@ -275,6 +403,11 @@ function setStep(step, focus = true) {
     const heading = $("#report-step-" + step + " h3");
     heading.focus();
   }
+  persistReportDraft();
+}
+
+export function getActiveReportStep() {
+  return activeStep;
 }
 
 function updateSummary() {
@@ -320,6 +453,11 @@ function resetReport() {
   pinMarker = null;
   clearLocationError(true);
   clearBarangayError();
+  clearReportDraft();
+  clearPublicResume();
+  draftVisible = false;
+  draftRestored = false;
+  updateDraftPanel();
 }
 
 function validateLocationStep() {
@@ -397,9 +535,21 @@ export async function showReport() {
 
 export function initReport() {
   $("#challenge-box").hidden = !usesChallenge;
+  // The challenge widget is skipped while the device has no connection, and a script that
+  // fails to load leaves the review step without one. Retry when the connection returns so
+  // the resident is never stranded on a step whose only remaining control is a security
+  // check that is not on the page. The retry is forced and delayed: it runs after the
+  // browser has settled its own online state, and pressing send forces it again below.
+  window.addEventListener("online", () => {
+    setTimeout(() => {
+      if (!$("#report-step-3").hidden) void ensureWidget(true);
+    }, 250);
+  });
   $("#photo-row").hidden = !acceptsPhotos;
   renderDepthOptions();
   updateNoteCount();
+  restoreReportDraft();
+  $("#clear-report-draft").onclick = clearDraftAndStartFresh;
   reportMap.on("click", event => void setPin(event.latlng.lat, event.latlng.lng));
   $("#map-center").onclick = () => {
     const center = reportMap.getCenter();
@@ -414,6 +564,7 @@ export function initReport() {
       const latitude = $("#lat");
       const longitude = $("#lng");
       if (latitude.value && longitude.value && validLocation(latitude.valueAsNumber, longitude.valueAsNumber)) clearLocationError(true);
+      persistReportDraft();
     };
   }
   $("#fb").oninput = () => {
@@ -421,9 +572,11 @@ export function initReport() {
     lastDetected = null;
     invalidateReportRetry();
     clearBarangayError();
+    persistReportDraft();
   };
   $("#fb").onchange = () => {
     if (canonicalBarangay($("#fb").value)) validateBarangay();
+    persistReportDraft();
   };
   $("#gps").onclick = () => {
     if (!navigator.geolocation) {
@@ -462,6 +615,7 @@ export function initReport() {
   $("#fd").addEventListener("input", event => {
     if (!event.target.checked) return;
     invalidateReportRetry();
+    persistReportDraft();
     $("#depth-error").textContent = "";
     $("#depth-error").hidden = true;
     $("#fd").removeAttribute("aria-invalid");
@@ -472,10 +626,12 @@ export function initReport() {
   $("#fn").oninput = () => {
     invalidateReportRetry();
     updateNoteCount();
+    persistReportDraft();
   };
   $("#fn").onblur = () => updateNoteCount(true);
   $("#fp").onchange = async () => {
     invalidateReportRetry();
+    persistReportDraft();
     revokePhotoPreview();
     const selection = ++photoSelection;
     const file = $("#fp").files[0];
@@ -509,10 +665,13 @@ export function initReport() {
     event.preventDefault();
     if ($("#hp").value || sending) return;
     if (!navigator.onLine) {
-      toast("Connect to submit a report. Reports are not stored on this device.");
+      toast("Connect to submit a report. Your unfinished fields stay only in this browser tab until you submit or clear them.");
       return;
     }
     if (usesChallenge && !challengeToken()) {
+      // A resident who reached this step offline has no widget to complete; ask for one now
+      // that they are trying to send.
+      if (CFG.TURNSTILE_SITE_KEY) void ensureWidget(true);
       toast(CFG.TURNSTILE_SITE_KEY ? "Complete the security check before submitting." : intakeUnavailableMessage());
       return;
     }
@@ -534,6 +693,7 @@ export function initReport() {
       await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);
+      clearPublicResume();
       resetReport();
       updateConfirmation(id);
     } catch (error) {

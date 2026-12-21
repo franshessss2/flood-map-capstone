@@ -55,6 +55,7 @@
   --z-filter: 1010;
   --z-bottom-bar: 1050;
   --z-sheet: 1100;
+  --z-session-warning: 2500;
   --z-toast: 3000;
   --z-skip: 3001;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);

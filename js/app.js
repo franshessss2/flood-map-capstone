@@ -1,10 +1,13 @@
 import { $, $$, dismissToast, node, options, toast } from "./dom.js";
 import { CFG, D } from "./config.js";
+import { createInactivityGuard } from "./inactivity.js";
 import { clearRetiredClientData } from "./live-bootstrap.js";
 import { cancelMapLocation, drawMap, initMapControls, initNames, refreshMapLayout } from "./map.js";
 import { cancelReportLocation, initReport, showReport } from "./report.js";
+import { getActiveReportStep } from "./report.js";
+import { clearPublicResume, hasReportDraft, rememberPublicRoute } from "./session-state.js";
 import { drawStats } from "./stats.js";
-import { initAdmin, showAdmin } from "./admin.js";
+import { initAdmin, leaveAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
@@ -43,6 +46,27 @@ const views = {
   accessibility: () => {}
 };
 
+let currentRoute = "map";
+let inactivityGuard;
+
+function redirectAfterPublicTimeout({ route, reportStep }) {
+  // The guard never calls this for #admin, and the second check keeps a route change
+  // racing the final countdown from ever sending an admin session to the intro page.
+  if (currentRoute === "admin" || route === "admin") return;
+  if (route === "report" && !hasReportDraft()) clearPublicResume();
+  else rememberPublicRoute(route, reportStep ?? getActiveReportStep());
+  location.replace("./intro.html");
+}
+
+function startInactivityGuard() {
+  inactivityGuard = createInactivityGuard({
+    getRoute: () => currentRoute,
+    getReportStep: getActiveReportStep,
+    onTimeout: redirectAfterPublicTimeout
+  });
+  inactivityGuard.start();
+}
+
 document.addEventListener("invalid", event => {
   if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
 }, true);
@@ -52,9 +76,29 @@ document.addEventListener("input", event => {
   }
 });
 
+// "#map" names both this view and the Leaflet canvas inside it, so the browser's own
+// fragment scroll lands on the canvas and leaves the view heading, the rainfall estimate,
+// and the map tools above the fold. Once that scroll has happened, start the view at its
+// heading instead. Both callers below only act when the heading really is off-screen.
+function alignVisitedView() {
+  const hash = location.hash.slice(1);
+  if (!Object.hasOwn(views, hash)) return;
+  const heading = $("#v-" + hash + " h2");
+  if (!heading || heading.getBoundingClientRect().top >= 0) return;
+  heading.scrollIntoView({ block: "start" });
+}
+
 function route(focus = false) {
   const hash = location.hash.slice(1);
   const current = Object.hasOwn(views, hash) ? hash : "map";
+  const previousRoute = currentRoute;
+  currentRoute = current;
+  if (previousRoute !== current && current !== "admin") inactivityGuard?.recordActivity();
+  if (current !== "admin") leaveAdmin();
+  if (current !== "admin") {
+    rememberPublicRoute(current, current === "report" ? getActiveReportStep() : null);
+  }
+  inactivityGuard?.sync();
   for (const name of Object.keys(views)) {
     const section = $("#v-" + name);
     section.hidden = name !== current;
@@ -79,6 +123,7 @@ function route(focus = false) {
   }
   scheduleAdaptiveViewport();
   Promise.resolve(views[current]()).catch(error => toast(error.message));
+  requestAnimationFrame(alignVisitedView);
 }
 
 const depths = Object.entries(D);
@@ -100,12 +145,19 @@ $("#lg").append(...legend, node("span", "Numbered circles group nearby reports")
 
 const mapFilterPanel = $("#map-filter-panel");
 const mapFilterSummary = $("#map-filter-panel > summary");
-// Keep the interaction breakpoint aligned with the public-map CSS. The sidebar becomes
-// a phone stack through 760px, so its filters need the same compact disclosure state at
-// 600–760px as they do on narrower phones.
+// The sidebar becomes a phone stack through 760px, where the filters start collapsed.
+// From 1024px the two-column layout pins them open and the CSS makes the summary inert,
+// so the disclosure only stays operable in between. Forcing the panel back open at 761px
+// while CSS still exposed a clickable toggle made a close press snap shut and reopen.
 const compactMapFilters = matchMedia("(max-width: 760px)");
+const wideMapFilters = matchMedia("(min-width: 1024px)");
+let filtersWereCompact = compactMapFilters.matches;
+// The period select ships with its default marked in the markup. Comparing against that
+// value keeps a fresh map from advertising a filter the resident never chose, while any
+// deliberate period change, including "All time", still counts.
+const defaultPeriod = $("#per").querySelector("option[selected]")?.value ?? "month";
 function updateMapFilterCount() {
-  const count = [$("#per").value !== "all", Boolean($("#brg").value), Boolean($("#dep").value)]
+  const count = [$("#per").value !== defaultPeriod, Boolean($("#brg").value), Boolean($("#dep").value)]
     .filter(Boolean).length;
   const badge = $("#map-filter-count");
   badge.hidden = count === 0;
@@ -114,15 +166,22 @@ function updateMapFilterCount() {
 }
 function syncMapFilterPanel() {
   const compact = compactMapFilters.matches;
-  mapFilterPanel.open = !compact;
-  // Wide layouts always expose these filters. Removing the summary from keyboard order
-  // keeps its native Details shortcut from hiding them while CSS disables mouse toggles.
-  mapFilterSummary.tabIndex = compact ? 0 : -1;
+  const wide = wideMapFilters.matches;
+  // Collapse on the phone layout, pin open on the two-column layout, and reopen when the
+  // viewport grows back out of the phone layout. The disclosure keeps the resident's own
+  // state in the tablet range, where CSS leaves the toggle usable.
+  if (compact) mapFilterPanel.open = false;
+  else if (wide || filtersWereCompact) mapFilterPanel.open = true;
+  filtersWereCompact = compact;
+  // CSS disables the summary only on the two-column layout. Removing it from keyboard
+  // order there keeps its native Details shortcut from hiding filters that cannot reopen.
+  mapFilterSummary.tabIndex = wide ? -1 : 0;
 }
 mapFilterPanel.addEventListener("toggle", () => {
-  if (!compactMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
+  if (wideMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
 });
 compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
+wideMapFilters.addEventListener?.("change", syncMapFilterPanel);
 syncMapFilterPanel();
 updateMapFilterCount();
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
@@ -132,7 +191,7 @@ for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {
 };
 $("#retry-map").onclick = () => void drawMap();
 $("#clear-map-filters").onclick = () => {
-  $("#per").value = "all";
+  $("#per").value = defaultPeriod;
   $("#brg").value = "";
   $("#dep").value = "";
   updateMapFilterCount();
@@ -215,7 +274,15 @@ initAdvisories();
 initMapControls();
 void initNames();
 window.addEventListener("hashchange", () => route(true));
+window.addEventListener("load", alignVisitedView);
+function syncOfflineNotice() {
+  $("#offline-notice").hidden = navigator.onLine;
+}
 window.addEventListener("online", () => {
+  syncOfflineNotice();
   if (!$("#v-map").hidden) void drawMap().catch(error => toast(error.message));
 });
+window.addEventListener("offline", syncOfflineNotice);
+syncOfflineNotice();
 route();
+startInactivityGuard();

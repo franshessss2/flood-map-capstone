@@ -70,3 +70,24 @@ test("depthLabel localizes every supported flood severity while keeping stored v
   assert.equal(depthLabel("unknown", "fil"), "Bukong-bukong");
   assert.deepEqual(rows.map(row => row.depth), ["ankle", "knee", "waist", "chest"]);
 });
+
+test("every resident and reviewer message raised in code has Filipino copy", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const root = new URL("../../", import.meta.url);
+  const files = ["js/app.js", "js/map.js", "js/report.js", "js/domain.js", "js/home.js", "js/api.js"];
+  const sources = await Promise.all(files.map(file => readFile(new URL(file, root), "utf8")));
+
+  const messages = new Set();
+  for (const source of sources) {
+    for (const match of source.matchAll(/(?:toast|setLocationError|setMapDataStatus|new Error|new RequestError)\(\s*"([^"]{12,180})"/g)) {
+      // A message that ends mid-sentence is a prefix completed at runtime; its full
+      // template lives in the dictionary instead.
+      if (!match[1].endsWith(" ")) messages.add(match[1]);
+    }
+  }
+
+  assert.ok(messages.size >= 25, "expected to find the raised messages");
+  for (const message of messages) {
+    assert.notEqual(translate(message, "fil"), message, `Missing Filipino copy for: ${message}`);
+  }
+});

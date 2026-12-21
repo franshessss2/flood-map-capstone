@@ -17,7 +17,10 @@ test("public advisory and statistics views ignore superseded asynchronous respon
   assert.match(advisories, /let publicRequest = 0;/);
   assert.match(advisories, /const version = \+\+publicRequest;/);
   assert.match(advisories, /rows = await API\.advisories\(\);/);
-  assert.match(advisories, /\} catch \(error\) \{\s+if \(version !== publicRequest\) return;/);
+  // The failure branch answers inline instead of throwing, and still ignores a superseded
+  // request so a stale error cannot replace a newer result.
+  assert.match(advisories, /\} catch \{\s+if \(version !== publicRequest\) return;/);
+  assert.match(advisories, /\$\("#advisories-error"\)\.hidden = false;/);
   assert.match(advisories, /if \(version === publicRequest\) renderActive\(\);/);
 
   assert.match(stats, /let statsRequest = 0;/);

@@ -28,6 +28,16 @@ let bulkRequest = null;
 let verificationRequest = null;
 let dialogTrigger = null;
 let photoTrigger = null;
+let sessionVersion = 0;
+let adminViewVersion = 0;
+
+function currentSession(version) {
+  return authed && version === sessionVersion;
+}
+
+function adminIsVisible() {
+  return !$("#v-admin").hidden;
+}
 
 function filters() {
   const from = dateBoundary($("#filter-from").value);
@@ -46,6 +56,7 @@ function selectionControls() {
 }
 
 function focusReviewResult(trigger) {
+  if (!adminIsVisible()) return;
   if (trigger instanceof HTMLElement && trigger.isConnected) {
     trigger.focus();
     return;
@@ -205,10 +216,11 @@ async function showDetails(row, focus = false) {
 }
 
 async function loadPage() {
+  const session = sessionVersion;
   const version = ++viewVersion;
   const query = filters();
   const result = await API.listAdmin(query, page * PAGE, PAGE);
-  if (version !== viewVersion || !authed) return;
+  if (version !== viewVersion || !currentSession(session)) return;
   count = result.count ?? 0;
   if (page > 0 && page * PAGE >= count) {
     page = Math.max(0, Math.ceil(count / PAGE) - 1);
@@ -230,26 +242,40 @@ async function loadPage() {
 }
 
 async function counts() {
+  const session = sessionVersion;
   const values = await API.adminCounts();
-  if (authed) values.forEach((value, index) => { $("#a" + (index + 1)).textContent = value ?? "—"; });
+  if (currentSession(session) && adminIsVisible()) {
+    values.forEach((value, index) => { $("#a" + (index + 1)).textContent = value ?? "—"; });
+  }
+  return values;
 }
 
-function updatePage() { return loadPage().catch(error => toast(error.message)); }
+function updatePage() {
+  const session = sessionVersion;
+  const view = adminViewVersion;
+  return loadPage().catch(error => {
+    if (currentSession(session) && view === adminViewVersion) toast(error.message);
+  });
+}
 
 async function review(ids, status, reason = null, publication = null) {
   if (!ids.length || busy) return;
+  const session = sessionVersion;
   busy = true;
   selectionControls();
   try {
     const changed = await API.review(ids, status, reason, publication);
+    if (!currentSession(session) || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ") + status + "." : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    toast(error.message);
+    if (currentSession(session) && adminIsVisible()) toast(error.message);
   } finally {
-    busy = false;
-    selectionControls();
+    if (session === sessionVersion) {
+      busy = false;
+      if (adminIsVisible()) selectionControls();
+    }
   }
 }
 
@@ -319,6 +345,7 @@ function openVerification(ids, { mode = "review", row = null, trigger = document
 
 async function submitVerification() {
   const request = verificationRequest;
+  const session = sessionVersion;
   const location = $("#verify-location").value;
   const noteSelect = $("#verify-note");
   const note = noteSelect.disabled ? "withheld" : noteSelect.value;
@@ -351,17 +378,20 @@ async function submitVerification() {
     const changed = request.mode === "publication"
       ? await API.setPublication(request.ids, publication)
       : await API.review(request.ids, "verified", null, publication);
+    if (!currentSession(session) || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ")
       + (request.mode === "publication" ? "public release updated." : "verified.")
       : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    toast(error.message);
+    if (currentSession(session) && adminIsVisible()) toast(error.message);
   } finally {
-    busy = false;
-    selectionControls();
-    focusReviewResult(request.trigger);
+    if (session === sessionVersion) {
+      busy = false;
+      if (adminIsVisible()) selectionControls();
+      focusReviewResult(request.trigger);
+    }
   }
 }
 
@@ -394,6 +424,8 @@ function confirmBulk(status, trigger) {
 
 async function downloadCsv() {
   const exportButton = $("#export-csv");
+  const session = sessionVersion;
+  const view = adminViewVersion;
   exportButton.disabled = true;
   try {
     const query = filters();
@@ -401,6 +433,7 @@ async function downloadCsv() {
     const lines = [fields.map(csvCell).join(",")];
     for (let offset = 0; ; ) {
       const batch = await API.listAdmin(query, offset, 250);
+      if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
       for (const row of batch.rows) lines.push(fields.map(key => csvCell(row[key])).join(","));
       offset += batch.rows.length;
       if (!batch.rows.length || offset >= batch.count) break;
@@ -413,7 +446,7 @@ async function downloadCsv() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch (error) {
-    toast(error.message);
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
     exportButton.disabled = false;
   }
@@ -434,14 +467,31 @@ function updateBadge() {
 
 function onNew(event) {
   if (!authed) return;
+  const session = sessionVersion;
   if (live || event.type === "new-report") unread++;
   updateBadge();
   clearTimeout(notificationTimer);
   notificationTimer = setTimeout(() => {
-    if (!authed) return;
-    void counts().catch(error => toast(error.message));
-    if (!$("#v-admin").hidden) void updatePage();
+    if (!currentSession(session)) return;
+    void counts().catch(error => {
+      if (currentSession(session) && adminIsVisible()) toast(error.message);
+    });
+    if (adminIsVisible()) void updatePage();
   }, 350);
+}
+
+export function leaveAdmin() {
+  adminViewVersion++;
+  viewVersion++;
+  detailVersion++;
+  verificationRequest = null;
+  bulkRequest = null;
+  reviewIds = [];
+  dialogTrigger = null;
+  revokePhoto();
+  if ($("#verify-dialog").open) $("#verify-dialog").close("route");
+  if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
+  if ($("#reject-dialog").open) $("#reject-dialog").close("route");
 }
 
 async function leavePasswordRecovery(message = "") {
@@ -467,8 +517,14 @@ export async function showAdmin() {
     }
     return;
   }
-  void rain().then(value => { if (authed) $("#a4").textContent = value; });
-  await Promise.all([populateBarangays(), loadPage(), counts(), showAdvisoryEditor()]);
+  const session = sessionVersion;
+  const view = adminViewVersion;
+  void rain().then(value => { if (currentSession(session) && view === adminViewVersion) $("#a4").textContent = value; });
+  try {
+    await Promise.all([populateBarangays(), loadPage(), counts(), showAdvisoryEditor()]);
+  } catch (error) {
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) throw error;
+  }
 }
 
 export function initAdmin() {
@@ -536,20 +592,25 @@ export function initAdmin() {
   $("#lf").onsubmit = async event => {
     event.preventDefault();
     const submit = event.submitter;
+    let loginSession = null;
     submit.disabled = true;
     try {
       await API.login($("#lem").value.trim(), $("#lpw").value);
+      loginSession = ++sessionVersion;
       authed = true;
-      await Promise.all([showAdmin(), API.subscribe(onNew, status => {
-        if (authed) $("#realtime-status").textContent =
-          status === "SUBSCRIBED" ? "Live notifications connected" : "Live notifications unavailable. Use Refresh reports.";
-      }).then(cleanup => {
-        if (authed) disconnect = cleanup;
+      await Promise.all([showAdmin(), API.subscribe(
+        event => { if (currentSession(loginSession)) onNew(event); },
+        status => {
+          if (currentSession(loginSession)) $("#realtime-status").textContent =
+            status === "SUBSCRIBED" ? "Live notifications connected" : "Live notifications unavailable. Use Refresh reports.";
+        }
+      ).then(cleanup => {
+        if (currentSession(loginSession)) disconnect = cleanup;
         else void cleanup();
       })]);
-      $("#filter-status").focus();
+      if (currentSession(loginSession) && adminIsVisible()) $("#filter-status").focus();
     } catch (error) {
-      toast(error.message);
+      if (loginSession === null || currentSession(loginSession)) toast(error.message);
     } finally {
       $("#lpw").value = "";
       submit.disabled = false;
@@ -558,8 +619,8 @@ export function initAdmin() {
 
   $("#lo").onclick = async () => {
     authed = false;
-    viewVersion++;
-    detailVersion++;
+    sessionVersion++;
+    busy = false;
     clearTimeout(notificationTimer);
     void disconnect?.();
     disconnect = null;
@@ -568,14 +629,11 @@ export function initAdmin() {
     unread = 0;
     checked.clear();
     rows = [];
-    revokePhoto();
+    leaveAdmin();
     $("#tb").replaceChildren();
     $("#dt").replaceChildren();
     $("#filter-form").reset();
     $("#realtime-status").textContent = "";
-    if ($("#reject-dialog").open) $("#reject-dialog").close();
-    if ($("#verify-dialog").open) $("#verify-dialog").close();
-    verificationRequest = null;
     resetAdvisoryEditor();
     updateBadge();
     await showAdmin();
@@ -648,7 +706,12 @@ export function initAdmin() {
     photoTrigger = null;
   });
   $("#export-csv").onclick = () => void downloadCsv();
-  $("#refresh-reports").onclick = () => void Promise.all([updatePage(), counts()]).catch(error => toast(error.message));
+  $("#refresh-reports").onclick = () => {
+    const session = sessionVersion;
+    void Promise.all([updatePage(), counts()]).catch(error => {
+      if (currentSession(session) && adminIsVisible()) toast(error.message);
+    });
+  };
   $("#new-reports").onclick = () => {
     unread = 0;
     page = 0;

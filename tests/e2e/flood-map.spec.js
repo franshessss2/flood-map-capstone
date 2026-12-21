@@ -36,7 +36,8 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");
   await expect(page.locator("#practice-notice")).toHaveCount(0);
   await expect(page.locator("#k1")).toHaveText("0");
-  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports match these filters.");
+  await expect(page.locator("#map-list-empty")).toHaveText("No verified flood reports in this map area yet.");
+  await expect(page.locator("#clear-map-filters")).toBeHidden();
   await expect(page.locator("#portal-status")).toContainText("Community flood reporting system");
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
@@ -72,6 +73,18 @@ test("map workspace utilities keep 44 pixel targets above the compact breakpoint
   const heights = await targets.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
   expect(heights).toHaveLength(7);
   expect(heights.every(height => height >= 44)).toBe(true);
+});
+
+test("desktop filter controls fill the side card instead of inheriting the floating-bar width cap", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const panel = await page.locator("#map-filter-panel").boundingBox();
+  const filters = await page.locator("#map-filter-panel .map-filters").boundingBox();
+  expect(panel).not.toBeNull();
+  expect(filters).not.toBeNull();
+  expect(Math.abs(filters.x - panel.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(filters.x + filters.width - (panel.x + panel.width))).toBeLessThanOrEqual(2);
 });
 
 test("a late map-location result cannot recenter a map the resident already moved", async ({ page }) => {
@@ -151,8 +164,8 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await expect(page.locator("#map-boundaries")).toHaveAccessibleName("Barangay boundaries");
   await expect(page.locator("#legend-toggle")).toHaveAccessibleName("Map legend");
   await expect(page.getByRole("link", { name: "Report a flood" })).toBeVisible();
-  await expect(page.locator("#map-filter-count")).toHaveText("1");
-  await expect(page.locator("#map-filter-count")).toBeVisible();
+  await expect(page.locator("#map-filter-count")).toBeHidden();
+  await expect(filterPanel).not.toHaveClass(/has-active-filters/);
   expect(await page.locator(".map-tools button span").evaluateAll(spans =>
     spans.every(span => getComputedStyle(span).display === "none"))).toBe(true);
   await expect(page.locator(".map-action span")).toBeHidden();
@@ -177,10 +190,15 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   await page.locator("#per").selectOption("week");
   await page.locator("#dep").selectOption("waist");
   await expect(page.locator("#map-filter-count")).toHaveText("2");
+  await expect(filterPanel).toHaveClass(/has-active-filters/);
+  await page.locator("#dep").selectOption("");
+  await expect(page.locator("#map-filter-count")).toHaveText("1");
+  // "All time" is a deliberate change from the shipped 30-day default, so it stays counted.
   await page.locator("#per").selectOption("all");
   await expect(page.locator("#map-filter-count")).toHaveText("1");
-  await page.locator("#dep").selectOption("");
+  await page.locator("#per").selectOption("month");
   await expect(page.locator("#map-filter-count")).toBeHidden();
+  await expect(filterPanel).not.toHaveClass(/has-active-filters/);
 });
 
 test("phone header keeps the three PPFM actions together through the full compact breakpoint", async ({ page }) => {
@@ -226,6 +244,256 @@ test("resizing into the compact map layout collapses filters and legend through 
   await filterPanel.locator("summary").click();
   await expect(filterPanel).toHaveAttribute("open", "");
   await expect(page.locator("#per")).toBeVisible();
+});
+
+test("the monthly chart names the month instead of printing a raw date", async ({ page }) => {
+  // The aggregate groups by day, so the chart used to show "2026-12" as its label.
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/rest/v1/rpc/public_stats", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      by_barangay: [["San Pedro", 3]],
+      by_depth: [["waist", 2]],
+      by_day: [["2026-11-03", 2], ["2026-12-01", 5]]
+    })
+  }));
+
+  await page.goto("/index.html#stats");
+  const chart = page.locator("#sm");
+  await expect(chart).toContainText("Dec 2026");
+  await expect(chart).not.toContainText("2026-12");
+  await expect(page.locator("#sm-takeaway")).toHaveText("Month with the most verified reports: Dec 2026 (5 reports).");
+
+  await page.locator("#language-toggle").click();
+  await expect(chart).toContainText("Dis 2026");
+  await expect(chart).not.toContainText("Dec 2026");
+  await expect(page.locator("#sm-takeaway")).toHaveText("Buwan na may pinakamaraming beripikadong ulat: Dis 2026 (5 ulat).");
+});
+
+test("an offline session says so instead of failing silently", async ({ page }) => {
+  await page.goto("/index.html#map");
+  const notice = page.locator("#offline-notice");
+  await expect(notice).toBeHidden();
+
+  await page.context().setOffline(true);
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveText(/cannot be submitted until you reconnect/);
+
+  await page.context().setOffline(false);
+  await expect(notice).toBeHidden();
+});
+
+test("a legend the resident closed stays closed when the viewport grows", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+
+  const legend = page.locator("#lg");
+  const toggle = page.locator("#legend-toggle");
+  await expect(legend).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+  // Close it, cross into the phone layout, and grow back out.
+  await toggle.click();
+  await expect(legend).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(legend).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches === false);
+  await expect(legend).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  // An untouched legend still comes back with the wider layout.
+  await page.reload();
+  await expect(legend).toBeVisible();
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(legend).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches === false);
+  await expect(legend).toBeVisible();
+});
+
+test("the filter toggle closes and stays closed on the tablet layout", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 844 });
+  await page.goto("/index.html#map");
+
+  const panel = page.locator("#map-filter-panel");
+  const summary = panel.locator("summary");
+  const toggleIcon = panel.locator(".map-filter-toggle-icon");
+
+  // Between the phone and two-column layouts the toggle is visible and clickable, so a
+  // close press has to stick instead of being reversed by the viewport sync.
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(toggleIcon).toBeVisible();
+  await summary.click();
+  await expect(panel).not.toHaveAttribute("open", "");
+  await page.waitForTimeout(250);
+  await expect(panel).not.toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeHidden();
+  await summary.click();
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(page.locator("#per")).toBeVisible();
+
+  // The two-column layout keeps the filters pinned open and drops the toggle affordance.
+  await summary.click();
+  await expect(panel).not.toHaveAttribute("open", "");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(toggleIcon).toBeHidden();
+  expect(await summary.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
+});
+
+test("status and error copy follows the selected language", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#language-toggle").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fil");
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(page.locator("#toast-message")).toHaveText("Inilapat ang mga filter ng mapa.");
+  await page.locator("#clear-map-filters").evaluate(button => button.click());
+  await expect(page.locator("#toast-message")).toHaveText("Inalis ang mga filter ng mapa.");
+
+  // The compact phone nav label and the accessibility explanation are static markup, and
+  // both were previously left in English by entries the page could never match.
+  await expect(page.locator(".site-nav a[href='#stats'] .nav-link-short")).toHaveText("Istatistika");
+  await expect(page.locator(".site-nav a[href='#advisories'] .nav-link-short")).toHaveText("Abiso");
+  await page.locator(".site-nav a[href='#accessibility'], footer a[href='#accessibility']").first().click();
+  await expect(page.locator("#v-accessibility")).toContainText("Biswal ang interactive na mapa.");
+  await expect(page.locator("#v-accessibility").getByRole("link", {
+    name: "Buksan ang listahan ng ulat sa pahina ng Mapa"
+  })).toBeVisible();
+
+  // A validation failure raised from script, not markup, still arrives translated.
+  await page.locator(".site-nav a[href='#report']").first().click();
+  await expect(page.locator("#v-report")).toBeVisible();
+  await page.locator("#next-location").click();
+  await expect(page.locator("#pin-status")).toHaveText("Pumili ng lokasyon sa mapa o ilagay ang latitud at longhitud.");
+});
+
+test("a fresh map visit starts at the view heading instead of the map canvas", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+
+  const box = async selector => {
+    const value = await page.locator(selector).boundingBox();
+    expect(value).toBeTruthy();
+    return value;
+  };
+
+  const heading = await box("#map-title");
+  const lead = await box("#v-map > .view-header .section-lead");
+  const card = await box("#home-rainfall");
+  const tools = await box(".map-tools");
+  const canvas = await box("#map");
+
+  // The heading, the rainfall estimate, and the tool band all start on screen.
+  expect(heading.y).toBeGreaterThanOrEqual(-1);
+  expect(heading.y).toBeLessThan(200);
+  expect(tools.y - (lead.y + lead.height)).toBeGreaterThanOrEqual(50);
+  expect(card.y).toBeGreaterThan(heading.y);
+  expect(card.y + card.height).toBeLessThanOrEqual(900);
+  expect(tools.y + tools.height).toBeLessThanOrEqual(900);
+  // The map canvas still sits below the context that explains it.
+  expect(canvas.y).toBeGreaterThan(card.y + card.height - 1);
+});
+
+test("the rainfall estimate sits at the right end of the map tool band", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+
+  const card = page.locator("#home-rainfall");
+  const toolbar = page.locator(".map-toolbar");
+  const tools = page.locator(".map-tools");
+  await expect(card).toContainText("Rainfall in the past 24 hours");
+
+  const box = async locator => {
+    const value = await locator.boundingBox();
+    expect(value).toBeTruthy();
+    return value;
+  };
+
+  const cardBox = await box(card);
+  const toolbarBox = await box(toolbar);
+  const toolsBox = await box(tools);
+
+  const workspaceBox = await box(page.locator(".map-workspace"));
+  const canvasBox = await box(page.locator(".map-canvas-column"));
+  const sideBox = await box(page.locator(".map-side-column"));
+
+  // The whole tool band owns the top row. Buttons hold the left end and the
+  // rainfall card holds the right end, above the map and side information.
+  expect(Math.abs(toolbarBox.x - workspaceBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(toolbarBox.width - workspaceBox.width)).toBeLessThanOrEqual(1);
+  expect(toolsBox.x + toolsBox.width).toBeLessThanOrEqual(cardBox.x + 1);
+  expect(Math.abs(cardBox.x + cardBox.width - (toolbarBox.x + toolbarBox.width))).toBeLessThanOrEqual(1);
+  expect(canvasBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+  expect(sideBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+
+  // Phones stack the card under the buttons rather than squeezing it beside them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => matchMedia("(max-width: 760px)").matches);
+  const phoneCard = await box(card);
+  const phoneTools = await box(tools);
+  const phoneToolbar = await box(toolbar);
+  expect(phoneCard.y).toBeGreaterThanOrEqual(phoneTools.y + phoneTools.height - 1);
+  expect(Math.abs(phoneCard.width - phoneToolbar.width)).toBeLessThanOrEqual(1);
+});
+
+test("the empty report list only blames filters when a filter was chosen", async ({ page }) => {
+  const headers = { "content-type": "application/json", "content-range": "0-0/0" };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/rpc\/prone_cells\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+  await page.locator("#map-reports summary").click();
+
+  const empty = page.locator("#map-list-empty");
+  const clear = page.locator("#clear-map-filters");
+  await expect(empty).toHaveText("No verified flood reports in this map area yet.");
+  await expect(clear).toBeHidden();
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(empty).toHaveText("No verified flood reports match these filters.");
+  await expect(clear).toBeVisible();
+
+  await clear.click();
+  await expect(empty).toHaveText("No verified flood reports in this map area yet.");
+  await expect(clear).toBeHidden();
+  await expect(page.locator("#dep")).toHaveValue("");
+});
+
+test("a fresh map hides the filter count and clearing filters returns to the shipped default", async ({ page }) => {
+  const headers = { "content-type": "application/json", "content-range": "0-0/0" };
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/reports\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+  await page.route(/https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/rpc\/prone_cells\?/, route => route.fulfill({ status: 200, headers, body: "[]" }));
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/index.html#map");
+  await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+
+  const badge = page.locator("#map-filter-count");
+  const panel = page.locator("#map-filter-panel");
+  await expect(page.locator("#per")).toHaveValue("month");
+  await expect(badge).toBeHidden();
+  await expect(panel).not.toHaveClass(/has-active-filters/);
+
+  await page.locator("#dep").selectOption("waist");
+  await expect(badge).toHaveText("1");
+  await expect(panel).toHaveClass(/has-active-filters/);
+
+  // The clear control lives inside the collapsed report list.
+  await page.locator("#map-reports summary").click();
+  await page.locator("#clear-map-filters").click();
+  await expect(page.locator("#per")).toHaveValue("month");
+  await expect(page.locator("#dep")).toHaveValue("");
+  await expect(badge).toBeHidden();
+  await expect(panel).not.toHaveClass(/has-active-filters/);
 });
 
 test("compact map results stay in document flow instead of covering the map as a fixed sheet", async ({ page }) => {
@@ -330,6 +598,9 @@ test("panning keeps the visible map summary stable while only viewport reports r
   const initialProneRequests = proneRequests;
   holdViewportRequest = true;
 
+  // The map view opens on its heading, so bring the canvas fully into view before dragging:
+  // a drag that starts near the bottom edge of the screen never reaches the map.
+  await page.locator("#map").scrollIntoViewIfNeeded();
   const box = await page.locator("#map").boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -455,7 +726,7 @@ test("a manual barangay choice survives a later pin without a boundary match", a
   await expect(page.locator("#fb")).toHaveValue("San Manuel");
 });
 
-test("map tools retain local boundary matching without storing a report on the device", async ({ page }) => {
+test("map tools retain local boundary matching with a session-only unfinished draft", async ({ page }) => {
   await page.goto("/#report");
   await expect(page.locator("#pin")).toHaveClass(/leaflet-container/);
   await page.getByRole("button", { name: "Use my location" }).click();
@@ -464,12 +735,16 @@ test("map tools retain local boundary matching without storing a report on the d
   await page.locator("#fd input[value='waist']").check();
   await page.getByRole("button", { name: "Review and send" }).click();
   await expect(page.locator("#report-step-3")).toBeVisible();
-  await expect(page.locator("#challenge-msg")).toContainText("Security check unavailable");
+  await expect(page.locator("#challenge-msg")).toContainText("published site");
+  await expect(page.locator("#challenge-origin-link")).toBeVisible();
   await page.getByRole("button", { name: "Submit report" }).click();
   await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
   await expect(page.locator("#queue-panel")).toHaveCount(0);
   const local = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("ppfm")));
   expect(local).toEqual([]);
+  const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem("ppfm_report_draft_v1")));
+  expect(draft).toMatchObject({ route: "report", step: 3, barangay: "San Manuel", depth: "waist" });
+  expect(draft).not.toHaveProperty("photo");
 });
 
 test("phone depth choices keep connected body references inside large tap targets", async ({ page }) => {
@@ -564,6 +839,60 @@ test("a rejected photo is removed from an already-open report summary", async ({
   await expect(page.locator("#summary-photo")).toBeHidden();
 });
 
+test("the advisories view says when it could not load instead of looking empty", async ({ page }) => {
+  // Fail the first read only, so the retry has somewhere to succeed.
+  let reads = 0;
+  await page.route(/lhpshpcdoxcaxpmanosr\.supabase\.co\/rest\/v1\/advisories/, route => {
+    reads++;
+    if (reads === 1) {
+      return route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "unavailable" })
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      headers: { "content-type": "application/json", "content-range": "0-0/0" },
+      body: "[]"
+    });
+  });
+
+  await page.goto("/index.html#advisories");
+
+  // An empty list and a failed request must not look the same on a safety view.
+  await expect(page.locator("#advisories-error")).toBeVisible();
+  await expect(page.locator("#notices")).not.toContainText("No active advisories.");
+
+  await page.locator("#retry-advisories").click();
+  await expect(page.locator("#advisories-error")).toBeHidden();
+  await expect(page.locator("#notices")).toContainText("No active advisories.");
+});
+
+test("the security check is attempted again once the connection returns", async ({ page }) => {
+  // The suite aborts the third-party script, so the challenge is unavailable either way.
+  // What matters here is when the page asks for it: never while offline, and again as
+  // soon as the resident is back and tries to send.
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.locator("#next-location").click();
+  await page.locator("#fd input[value='waist']").check();
+
+  await page.context().setOffline(true);
+  await page.locator("#next-review").click();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(page.locator("#challenge-msg")).toHaveText("Connect to complete the security check.");
+
+  await page.context().setOffline(false);
+  await expect(page.locator("#offline-notice")).toBeHidden();
+  await page.locator("#send-report").click();
+  await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
+  await expect(page.locator("#challenge-msg")).toHaveText("Secure reporting is available on the published site. This preview address cannot complete the security check.");
+  await expect(page.locator("#challenge-origin-link")).toBeVisible();
+});
+
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
   await page.goto("/#stats");
   await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
@@ -637,6 +966,13 @@ test("a completed review moves focus to the refreshed report details", async ({ 
   await page.getByRole("button", { name: "Log in" }).click();
   await page.getByRole("button", { name: "San Manuel", exact: true }).click();
   await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#map"; });
+  await expect(page.locator("#v-map")).toBeVisible();
+  await expect(page.locator("#verify-dialog")).toBeHidden();
+  await page.evaluate(() => { location.hash = "#admin"; });
+  await expect(page.locator("#v-admin")).toBeVisible();
+  await page.getByRole("button", { name: "San Manuel", exact: true }).click();
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
   await page.locator("#verify-location").selectOption("withheld");
   await page.locator("#verify-note").selectOption("withheld");
   await page.getByRole("button", { name: "Verify with these settings" }).click();
@@ -644,6 +980,78 @@ test("a completed review moves focus to the refreshed report details", async ({ 
   const detailsHeading = page.locator("#dt h3");
   await expect(detailsHeading).toHaveText("Brgy. San Manuel");
   await expect(detailsHeading).toBeFocused();
+});
+
+test("logging out cancels a private CSV that is still waiting on the reviewer session", async ({ page }) => {
+  await page.addInitScript(() => {
+    const report = {
+      id: "00000000-0000-4000-8000-000000000013",
+      barangay: "San Manuel",
+      lat: 9.77807129,
+      lng: 118.76037558,
+      depth: "waist",
+      note: "Private reviewer note",
+      photo_path: null,
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+      reviewed_by: null,
+      reject_reason: null,
+      location_visibility: "withheld",
+      photo_visibility: "withheld",
+      note_visibility: "withheld",
+      public_note: null,
+      status: "pending"
+    };
+    let pageCalls = 0;
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: [], count: 0, error: null })
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        signOut: async () => ({ error: null })
+      },
+      rpc: async (name) => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_counts") return { data: { pending: 1, verified: 0, rejected: 0 }, error: null };
+        if (name === "admin_report_page") {
+          pageCalls++;
+          if (pageCalls === 1) return { data: { rows: [report], count: 1 }, error: null };
+          globalThis.__exportPending = true;
+          return new Promise(resolve => {
+            globalThis.__releaseExport = () => resolve({ data: { rows: [report], count: 1 }, error: null });
+          });
+        }
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+  });
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator("#export-csv")).toBeEnabled();
+
+  await page.locator("#export-csv").click();
+  await expect.poll(() => page.evaluate(() => globalThis.__exportPending)).toBe(true);
+  const unexpectedDownload = page.waitForEvent("download", { timeout: 1000 })
+    .then(() => true)
+    .catch(() => false);
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.locator("#lf")).toBeVisible();
+  await page.evaluate(() => globalThis.__releaseExport());
+  expect(await unexpectedDownload).toBe(false);
 });
 
 test("deleting a reviewer advisory keeps the next action named and focused", async ({ page }) => {

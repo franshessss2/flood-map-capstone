@@ -30,6 +30,8 @@ const headersFile = await readFile(new URL("_headers", root), "utf8").catch(erro
   return "";
 });
 const defaultHeaders = { "X-Content-Type-Options": "nosniff" };
+// This server is the local preview. Never let a browser reuse a previous response, so an
+// edited file shows up on a normal reload instead of needing a hard refresh.
 let matchAll = false;
 for (const line of headersFile.split(/\r?\n/)) {
   if (!line.trim() || line.trimStart().startsWith("#")) continue;
@@ -47,7 +49,7 @@ async function notFound(response, method) {
     ...defaultHeaders,
     "Content-Type": "text/html; charset=utf-8",
     "Content-Length": bytes.length,
-    "Cache-Control": "no-cache"
+    "Cache-Control": "no-store"
   }).end(method === "HEAD" ? undefined : bytes);
 }
 
@@ -71,7 +73,7 @@ const server = createServer(async (request, response) => {
       ...defaultHeaders,
       "Content-Type": type,
       "Content-Length": bytes.length,
-      "Cache-Control": "no-cache"
+      "Cache-Control": "no-store"
     }).end(request.method === "HEAD" ? undefined : bytes);
   } catch (error) {
     if (!["ENOENT", "EISDIR"].includes(error.code)) console.error(error);

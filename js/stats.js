@@ -1,6 +1,7 @@
 import { API } from "./api.js";
 import { CFG, D } from "./config.js";
 import { $, node, timeoutSignal } from "./dom.js";
+import { getLocale } from "./i18n.js";
 import { barangayNames } from "./map.js";
 
 function bars(selector, values) {
@@ -34,6 +35,25 @@ function takeaway(selector, values, lead) {
 }
 
 const byCount = (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]);
+
+// The aggregate groups by calendar day; the monthly chart reads "2026-11", which is machine
+// output rather than a month name. Format it once here so the axis and the takeaway agree,
+// and follow the page language so a Filipino reader gets "Dis 2026".
+function monthLabel(month) {
+  const [year, index] = String(month).split("-").map(Number);
+  if (!Number.isInteger(year) || !Number.isInteger(index) || index < 1 || index > 12) return String(month);
+  return new Intl.DateTimeFormat(getLocale() === "fil" ? "fil-PH" : "en-PH",
+    { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, index - 1, 1)));
+}
+
+let monthRows = [];
+
+function monthValues() { return monthRows.map(([month, count]) => [monthLabel(month), count]); }
+
+function renderMonths() {
+  bars("#sm", monthValues());
+  takeaway("#sm-takeaway", monthValues(), "Month with the most verified reports: ");
+}
 let statsRequest = 0;
 
 export async function drawStats() {
@@ -69,10 +89,10 @@ export async function drawStats() {
     const depths = new Map(aggregate.by_depth);
     const depthCounts = Object.entries(D).map(([key, [label]]) => [label, depths.get(key) ?? 0, "depth-" + key]);
     bars("#sb", barangayCounts);
-    bars("#sm", monthCounts);
+    monthRows = monthCounts;
+    renderMonths();
     bars("#sd", depthCounts);
     takeaway("#sb-takeaway", barangayCounts, "Most reports in the past 30 days: ");
-    takeaway("#sm-takeaway", monthCounts, "Month with the most verified reports: ");
     takeaway("#sd-takeaway", depthCounts, "Most reported water depth: ");
     for (const selector of takeaways) $(selector).classList.remove("skeleton");
     // Metrics intentionally contain verified-report aggregates only. Do not derive a
@@ -99,6 +119,10 @@ export async function drawStats() {
     }
   }
 }
+
+document.addEventListener("ppfm:localechange", () => {
+  if (monthRows.length && !$("#v-stats").hidden) renderMonths();
+});
 
 let rainCache;
 let rainRequest;

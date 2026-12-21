@@ -27,12 +27,52 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(intro, /What happens next/);
   assert.match(intro, /href="\.\/index\.html#map">Open flood map/);
   assert.match(intro, /href="\.\/index\.html#report">Report a flood/);
+  assert.doesNotMatch(intro, /resume-panel|resume-action|Continue where you left off/);
+  assert.match(redirect, /document\.addEventListener\("click", resumeFromClick, true\)/);
+  assert.match(redirect, /event\.preventDefault\(\)/);
+  assert.match(redirect, /event\.stopImmediatePropagation\(\)/);
+  assert.match(redirect, /location\.replace\(target\)/);
   assert.match(server, /index\\.html\|intro\\.html/);
   assert.doesNotMatch(intro, /intro-assets|data-arena-|rrweb|designarena\.ai|data-element-picker/i);
   assert.doesNotMatch(intro + css, /CAPSTONE PROTOTYPE|ILLUSTRATIVE MAP|AUTO-ADVANCES|data-source-loc/);
   assert.doesNotMatch(intro, /https?:\/\//);
   assert.match(css, /min-height: 44px/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+
+  // The walkthrough is an enhancement over the same copy: the slides are in the document,
+  // the script is the only thing that hides the inactive ones, and the copy still reads in
+  // order when the script does not run.
+  const [tour, orientation] = await Promise.all([source("js/intro-tour.js"), source("css/orientation.css")]);
+  assert.match(intro, /<script type="module" src="\.\/js\/intro-tour\.js"><\/script>/);
+  assert.match(intro, /id="tour-position"/);
+  assert.equal((intro.match(/class="tour-slide/g) ?? []).length, 5);
+  assert.equal((intro.match(/data-step-name="/g) ?? []).length, 5);
+  assert.equal((intro.match(/class="tour-progress-step"/g) ?? []).length, 5);
+  assert.equal((intro.match(/class="tour-art" aria-hidden="true"/g) ?? []).length, 5);
+  assert.match(intro, /<section class="tour-slide is-active" id="slide-1"/);
+  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report" aria-hidden="true" inert>/);
+  // No playback controls: the walkthrough advances on its own, the step segments jump.
+  assert.doesNotMatch(intro, /tour-controls|id="tour-back"|id="tour-pause"|id="tour-next"/);
+  assert.doesNotMatch(tour, /tour-back|tour-pause|tour-next|setPaused/);
+
+  assert.match(tour, /const AUTOPLAY_MS = 6500;/);
+  assert.match(tour, /prefers-reduced-motion: reduce/);
+  assert.match(tour, /if \(paused \|\| keyboardFocus \|\| reduceMotion\?\.matches \|\| document\.hidden\) return;/);
+  assert.match(tour, /intro\.classList\.add\("is-tour"\)/);
+  assert.match(tour, /intro\.classList\.add\("is-ready"\)/);
+  assert.match(tour, /step\.setAttribute\("aria-current", "step"\)/);
+  assert.match(tour, /slide\.setAttribute\("inert", ""\)/);
+
+  // Markup alone must not hide a slide, motion must be gradual, and it must stop dead when
+  // the visitor asks for less of it.
+  assert.match(orientation, /\.tour-chrome \{ display: none; \}/);
+  assert.match(orientation, /\.is-tour \.tour-stage \{ display: grid; \}/);
+  assert.match(orientation, /\.is-tour\.is-ready \.tour-slide \{\n {2}transition: opacity 520ms/);
+  assert.match(orientation, /\.is-tour \.tour-slide\.is-active \{\n {2}opacity: 1;/);
+  assert.match(orientation, /@keyframes tour-rise/);
+  assert.match(orientation, /@keyframes art-ripple/);
+  assert.match(orientation, /\.is-tour\.is-ready \.tour-slide \{ transition: none; transform: none; \}/);
+  assert.match(orientation, /\.is-tour \.tour-art \* \{ animation: none; transition: none; \}/);
 
   await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
   await assert.rejects(source("js/intro.js"), { code: "ENOENT" });
@@ -45,6 +85,38 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   };
   assert.deepEqual(handoff("#map"), ["./index.html#map"]);
   assert.deepEqual(handoff("#not-a-route"), []);
+
+  const interactiveHandoff = value => {
+    const listeners = [];
+    const targets = [];
+    const documentRef = {
+      addEventListener(type, listener, options) {
+        if (type === "click") listeners.push({ listener, options });
+      },
+      removeEventListener() {}
+    };
+    const stored = value == null ? null : JSON.stringify(value);
+    runInNewContext(redirect, {
+      document: documentRef,
+      location: { hash: "", replace: target => targets.push(target) },
+      sessionStorage: { getItem: () => stored }
+    });
+    return { listeners, targets };
+  };
+  const resumed = interactiveHandoff({ version: 1, route: "report", reportStep: 3 });
+  assert.equal(resumed.listeners.length, 1);
+  assert.equal(resumed.listeners[0].options, true);
+  let prevented = false;
+  let stopped = false;
+  resumed.listeners[0].listener({
+    preventDefault: () => { prevented = true; },
+    stopImmediatePropagation: () => { stopped = true; }
+  });
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
+  assert.deepEqual(resumed.targets, ["./index.html#report"]);
+  assert.equal(interactiveHandoff({ version: 1, route: "admin", reportStep: 3 }).listeners.length, 0);
+  assert.equal(interactiveHandoff(null).listeners.length, 0);
 });
 
 test("the bare browser entry uses the orientation page while map, CDRRMO, and recovery routes remain direct", async () => {

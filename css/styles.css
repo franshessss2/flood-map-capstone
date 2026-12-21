@@ -254,8 +254,7 @@ h2[tabindex="-1"]:focus-visible {
     align-items: center;
   }
   #v-map > .view-header { grid-column: 1; margin-bottom: 12px; }
-  #v-map > #home-rainfall { grid-column: 2; justify-self: end; margin-bottom: 12px; }
-  #v-map > :not(.view-header):not(#home-rainfall) { grid-column: 1 / -1; }
+  #v-map > :not(.view-header) { grid-column: 1 / -1; }
 }
 
 .home-advisory { margin-bottom: 12px; background: color-mix(in srgb, var(--warning-surface) 45%, var(--surface-raised)); border-color: color-mix(in srgb, var(--warning) 30%, transparent); }
@@ -565,6 +564,43 @@ h2[tabindex="-1"]:focus-visible {
 #map-list button { border: 0; background: transparent; color: var(--primary); text-align: start; text-decoration: underline; font-weight: 500; }
 #map-list button:hover { background: var(--surface-soft); }
 #map-list-empty { margin-bottom: 0; }
+
+/* Session-only resident recovery */
+.inactivity-warning {
+  position: fixed;
+  z-index: var(--z-session-warning);
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  width: min(calc(100% - 32px), 560px);
+  gap: 8px;
+  padding: 18px 20px;
+  transform: translateX(-50%);
+  border: 2px solid var(--warning);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-raised);
+}
+.inactivity-warning h2 { margin: 0; color: var(--ink); font-size: var(--text-lg); }
+.inactivity-warning p { margin: 0; }
+.inactivity-warning strong { font-variant-numeric: tabular-nums; }
+.inactivity-warning button { justify-self: start; margin-top: 4px; }
+
+.report-draft-panel {
+  display: flex;
+  max-width: 760px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border-subtle));
+  background: var(--surface-tint);
+}
+.report-draft-panel h3 { margin: 0 0 4px; font-size: var(--text-md); }
+.report-draft-panel p { margin: 0; color: var(--ink-muted); font-size: var(--text-sm); }
+.report-draft-panel button { flex: none; }
+.draft-note { color: var(--warning); font-weight: 650; }
 
 /* Report workflow */
 .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1006,6 +1042,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
   .emergency-bar { flex-wrap: wrap; padding: 8px 12px; }
   .home-rainfall { flex-direction: column; align-items: flex-start; gap: 4px; }
   .rainfall-meta { max-width: none; }
+  .map-toolbar > .home-rainfall { flex: 1 1 100%; max-width: none; margin-inline-start: 0; }
   .map-filters { grid-template-columns: 1fr; padding: 12px; }
   .map-filters select { min-height: 44px; }
   .map-action { top: 12px; right: 12px; bottom: auto; left: auto; }
@@ -1033,6 +1070,8 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
   .admin-actions + .filters { top: 0; }
   .table-hint { display: block; }
   body.mobile-cta-visible { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* Status messages sit above the fixed quick-report bar instead of covering it. */
+  body.mobile-cta-visible #toast { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .mobile-report-bar { position: fixed; z-index: var(--z-bottom-bar); right: 0; bottom: 0; left: 0; display: flex; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-subtle); background: var(--surface-raised); box-shadow: var(--shadow-raised); }
   .mobile-report-bar a { width: 100%; min-height: 48px; }
   .map-report-sheet { display: block; }
@@ -1138,7 +1177,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
 @page { margin: 16mm; }
 @media print {
   body, main { max-width: none; margin: 0; padding: 0; background: white; color: black; font-family: Arial, sans-serif; }
-  .site-nav, .emergency-bar, button, #toast, .footer-grid { display: none !important; }
+  .site-nav, .emergency-bar, button, #toast, #inactivity-warning, .footer-grid, .offline-notice { display: none !important; }
   header.site-header { position: static; display: block; padding: 0 0 10px; border-bottom: 1px solid black; background: white; box-shadow: none; }
   .identity { display: block; border: 0; padding: 0; }
   .site-header h1 { color: black; }
@@ -1170,6 +1209,9 @@ body {
   text-align: start;
 }
 .practice-notice::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* Connectivity notice reuses the practice bar's warning language, but it is about the
+   current session rather than the build, so it stays off a printout. */
+.offline-notice { margin: 0 0 14px; }
 
 .view-header h2::after {
   content: "";
@@ -1647,6 +1689,8 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .map-sheet-controls button { min-height: 40px; font-size: 13px; }
   body.map-sheet-active #map-reports > summary { padding: 8px 2px; }
 
+  .report-draft-panel { align-items: stretch; flex-direction: column; margin-bottom: 14px; padding: 14px 16px; border-radius: 14px; }
+  .report-draft-panel button { width: 100%; }
   #f.report-form, #lf.admin-login, #password-recovery.admin-login { padding: 16px; border-radius: 16px; }
   .verification-guide { border-radius: 14px; }
   .verification-guide summary { min-height: 48px; padding-inline: 15px; }

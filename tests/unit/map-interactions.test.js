@@ -58,3 +58,58 @@ test("panning refreshes viewport reports without replacing visible map content o
   assert.match(map, /if \(preserveContent && hasDrawn\) \{\s+setMapDataStatus\("Reports in this map area could not be updated\. Showing the previous map data\.", true\)/);
   assert.match(map, /mainMap\.on\("moveend", \(\) => \{[\s\S]*?drawMap\(\{ preserveContent: hasDrawn \}\)/);
 });
+
+test("the filter disclosure is operable exactly where the CSS leaves the toggle clickable", async () => {
+  const [app, css] = await Promise.all([
+    readFile(new URL("js/app.js", root), "utf8"),
+    readFile(new URL("css/ppfm-public-map.css", root), "utf8")
+  ]);
+
+  assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
+  assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /if \(compact\) mapFilterPanel\.open = false;\n {2}else if \(wide \|\| filtersWereCompact\) mapFilterPanel\.open = true;/);
+  // The native Details shortcut may only be reversed where CSS already disables the toggle.
+  assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
+  assert.match(app, /mapFilterSummary\.tabIndex = wide \? -1 : 0;/);
+
+  const wideBlock = css.slice(css.indexOf("@media (min-width: 1024px)"));
+  const wideRules = wideBlock.slice(0, wideBlock.indexOf("\n}\n"));
+  assert.match(wideRules, /\.map-filter-panel > summary \{ pointer-events: none; \}/);
+  assert.match(wideRules, /\.map-filter-panel > summary \.map-filter-toggle-icon \{ display: none; \}/);
+});
+
+test("the filter count ignores the period the select ships with", async () => {
+  const app = await readFile(new URL("js/app.js", root), "utf8");
+
+  assert.match(app, /const defaultPeriod = \$\("#per"\)\.querySelector\("option\[selected\]"\)\?\.value \?\? "month";/);
+  assert.match(app, /const count = \[\$\("#per"\)\.value !== defaultPeriod, Boolean\(\$\("#brg"\)\.value\), Boolean\(\$\("#dep"\)\.value\)\]/);
+  assert.match(app, /\$\("#clear-map-filters"\)\.onclick = \(\) => \{\n {2}\$\("#per"\)\.value = defaultPeriod;/);
+});
+
+test("a visited view starts at its heading rather than the map canvas", async () => {
+  const app = await readFile(new URL("js/app.js", root), "utf8");
+
+  // "#map" is both the route name and the Leaflet canvas, so the browser's fragment
+  // scroll lands on the canvas and hides the heading, rainfall estimate, and tool band.
+  assert.match(app, /function alignVisitedView\(\) \{/);
+  assert.match(app, /if \(!heading \|\| heading\.getBoundingClientRect\(\)\.top >= 0\) return;/);
+  assert.match(app, /heading\.scrollIntoView\(\{ block: "start" \}\);/);
+  assert.match(app, /requestAnimationFrame\(alignVisitedView\);/);
+  assert.match(app, /window\.addEventListener\("load", alignVisitedView\);/);
+});
+
+test("a pan cannot drop the chosen barangay filter when the boundary list is unavailable", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /const chosen = \$\("#brg"\)\.value;/);
+  assert.match(map, /if \(chosen && !names\.some\(name => name\.toLocaleLowerCase\("en-PH"\) === chosen\.toLocaleLowerCase\("en-PH"\)\)\) \{/);
+  assert.match(map, /entries\.push\(\[chosen, chosen\]\);/);
+});
+
+test("a legend closed above the phone breakpoint is not reopened by a resize", async () => {
+  const map = await readFile(new URL("js/map.js", root), "utf8");
+
+  assert.match(map, /let legendChosenByResident = false;/);
+  assert.match(map, /if \(compactMapControls\.matches\) setLegendVisible\(false\);\n {2}else if \(!legendChosenByResident\) setLegendVisible\(true\);/);
+  assert.match(map, /\$\("#legend-toggle"\)\.onclick = \(\) => \{\n {4}legendChosenByResident = true;/);
+});

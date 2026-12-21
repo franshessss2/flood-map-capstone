@@ -27,12 +27,14 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
   assert.match(css, /\.map-tools button \{[\s\S]*?min-height: 44px;/);
   assert.match(css, /\.map-filters select \{ min-height: 44px;/);
+  assert.match(css, /\.map-filters \{[\s\S]*?position: static;[\s\S]*?width: auto;[\s\S]*?min-width: 0;[\s\S]*?max-width: none;/);
   assert.match(css, /\.map-action \{ top: auto; right: auto; left: 12px; bottom: 12px;/);
   assert.match(css, /body\.map-sheet-active \.map-report-sheet \{[\s\S]*?position: static;[\s\S]*?bottom: auto;[\s\S]*?height: auto;/);
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
-  assert.match(app, /mapFilterSummary\.tabIndex = compact \? 0 : -1;/);
-  assert.match(app, /mapFilterPanel\.addEventListener\("toggle", \(\) => \{\s*if \(!compactMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
+  assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /mapFilterSummary\.tabIndex = wide \? -1 : 0;/);
+  assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
   assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
   assert.doesNotMatch(html, /id="last-updated"/);
@@ -42,6 +44,26 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.site-nav \.nav-actions \{ display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; margin-left: auto; \}[\s\S]*?\.site-nav \.nav-actions > \* \{ width: auto; \}/);
 });
 
+
+test("the rainfall estimate belongs to the map tool band, not the heading", async () => {
+  const [html, css, base] = await Promise.all([
+    source("index.html"),
+    source("css/ppfm-public-map.css"),
+    source("css/styles.css")
+  ]);
+
+  // The card closes the tool band, ahead of the freshness line and the map itself.
+  assert.match(html, /<div class="map-tools"[\s\S]*?<\/div>\s*<section id="home-rainfall"/);
+  assert.match(html, /<section id="home-rainfall"[\s\S]*?<\/section>\s*<\/div>\s*<div class="map-canvas-column">[\s\S]*?<p id="map-data-status"/);
+  // It hugs the band's right edge and shrinks before it wraps.
+  assert.match(css, /\.map-toolbar \{ grid-column: 1 \/ -1; justify-content: flex-start; margin: 0 0 8px; \}/);
+  assert.match(css, /@media \(min-width: 761px\) \{[\s\S]*?\.map-workspace \{ padding-top: 40px; \}/);
+  assert.match(css, /\.map-toolbar > \.home-rainfall \{ flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; \}/);
+  // No header grid column parks it beside the title any more.
+  assert.doesNotMatch(base, /#v-map > #home-rainfall/);
+  // A status message must not sit on top of the fixed quick-report bar on the phone layout.
+  assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
+});
 
 function pngDimensions(bytes) {
   assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "expected a PNG asset");

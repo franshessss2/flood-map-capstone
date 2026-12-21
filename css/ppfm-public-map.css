@@ -263,8 +263,19 @@ h3 { color: var(--ppfm-forest-850); }
 .home-rainfall { border-color: #d5dfd2; background: var(--ppfm-cream-100); }
 .map-workspace { display: grid; gap: 14px; align-items: start; }
 .map-canvas-column, .map-side-column { min-width: 0; }
+@media (min-width: 761px) {
+  /* Keep the complete workspace visibly separated from the heading. The
+     padding moves the toolbar, map, and right card together. */
+  .map-workspace { padding-top: 40px; }
+}
 .map-side-column { display: grid; gap: 12px; }
-.map-toolbar { justify-content: flex-start; margin: 0 0 8px; }
+/* Let the tool band span the workspace: the rainfall card can sit beside the
+   three controls instead of wrapping into the map column and looking like it
+   belongs to the canvas. The map and side information start below this row. */
+.map-toolbar { grid-column: 1 / -1; justify-content: flex-start; margin: 0 0 8px; }
+/* The rainfall estimate sits in the tool band rather than floating beside the heading:
+   same row as the map buttons, pushed to the band's right edge and shrunk before wrapping. */
+.map-toolbar > .home-rainfall { flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; }
 .map-tools { gap: 6px; }
 .map-tools button {
   /* Keep map utilities usable with touch and switch input above the phone breakpoint too. */
@@ -299,6 +310,14 @@ h3 { color: var(--ppfm-forest-850); }
 .map-filter-toggle-icon { margin-left: auto; color: var(--ppfm-sage-600); font-size: 18px; font-weight: 400; }
 .map-filter-panel[open] .map-filter-toggle-icon { transform: rotate(45deg); }
 .map-filters {
+  /* styles.css gives the legacy floating filter bar a desktop width cap and
+     negative offset. That rule leaks into this side card unless each layout
+     property is deliberately reset. */
+  position: static;
+  z-index: auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
   grid-template-columns: 1fr;
   gap: 11px;
   margin: 0;
