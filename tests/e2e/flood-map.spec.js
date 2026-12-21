@@ -406,9 +406,9 @@ test("the rainfall estimate sits at the right end of the map tool band", async (
   const toolbarBox = await box(toolbar);
   const toolsBox = await box(tools);
 
-  const workspaceBox = await box(".map-workspace");
-  const canvasBox = await box(".map-canvas-column");
-  const sideBox = await box(".map-side-column");
+  const workspaceBox = await box(page.locator(".map-workspace"));
+  const canvasBox = await box(page.locator(".map-canvas-column"));
+  const sideBox = await box(page.locator(".map-side-column"));
 
   // The whole tool band owns the top row. Buttons hold the left end and the
   // rainfall card holds the right end, above the map and side information.
