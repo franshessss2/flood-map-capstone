@@ -65,6 +65,12 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
 });
 
+test("the empty verified-report state is centered inside the map report card", async () => {
+  const base = await source("css/styles.css");
+
+  assert.match(base, /\.map-reports #map-list-empty \{ margin: 8px 0; color: var\(--ink\); text-align: center; \}/);
+});
+
 function pngDimensions(bytes) {
   assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", "expected a PNG asset");
   return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };

@@ -2,7 +2,7 @@ const { app, BrowserWindow, session, shell } = require("electron");
 const { join } = require("node:path");
 
 const APP_ORIGIN = "https://flood-map-capstone.pages.dev";
-const APP_URL = `${APP_ORIGIN}/intro.html`;
+const APP_URL = `${APP_ORIGIN}/maintenance.html`;
 const GEOLOCATION_PERMISSIONS = new Set(["geolocation"]);
 const SAFE_EXTERNAL_PROTOCOLS = new Set(["https:", "mailto:", "tel:"]);
 

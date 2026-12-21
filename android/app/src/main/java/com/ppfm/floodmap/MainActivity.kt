@@ -38,7 +38,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
 private const val APP_ORIGIN = "https://flood-map-capstone.pages.dev"
-private const val APP_URL = "$APP_ORIGIN/intro.html"
+private const val APP_URL = "$APP_ORIGIN/maintenance.html"
 private const val LOCATION_REQUEST = 614
 private const val FILE_CHOOSER_REQUEST = 615
 
@@ -109,7 +109,7 @@ class MainActivity : Activity() {
             webView = hostedWebView
             setContentView(hostedWebView)
             applyWebViewInsets(hostedWebView)
-            // Every native launch deliberately returns to the hosted orientation page rather
+            // Every native launch deliberately returns to the hosted maintenance page rather
             // than reviving an arbitrary old WebView page or stale scroll position.
             hostedWebView.clearHistory()
             hostedWebView.loadUrl(APP_URL)
