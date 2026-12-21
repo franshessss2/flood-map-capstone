@@ -42,9 +42,10 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(intro, /id="tour-position"/);
   assert.match(intro, /id="tour-pause"[^>]*aria-pressed="false"/);
   assert.equal((intro.match(/class="tour-slide/g) ?? []).length, 5);
+  assert.equal((intro.match(/data-step-name="/g) ?? []).length, 5);
   assert.equal((intro.match(/class="tour-progress-step"/g) ?? []).length, 5);
   assert.match(intro, /<section class="tour-slide is-active" id="slide-1"/);
-  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" hidden>/);
+  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report" hidden>/);
 
   assert.match(tour, /const AUTOPLAY_MS = 6500;/);
   assert.match(tour, /prefers-reduced-motion: reduce/);
