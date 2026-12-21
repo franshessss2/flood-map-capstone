@@ -1,9 +1,6 @@
-// TEMPORARY audit probe: measures the phone layouts in real Chromium and reports the
-// numbers through a failing assertion. Deleted once the findings are turned into fixes.
+// TEMPORARY audit probe v2: deeper measurements for the phone layout review.
 import { test } from "@playwright/test";
 import { mockSharedPublicApi } from "./live-api.js";
-
-const WIDTHS = [320, 360, 390, 414];
 
 test.beforeEach(async ({ page }) => {
   await mockSharedPublicApi(page);
@@ -23,8 +20,7 @@ async function probe(page) {
     };
     const scrollable = el => {
       for (let node = el.parentElement; node; node = node.parentElement) {
-        const style = getComputedStyle(node);
-        if (/(auto|scroll)/.test(style.overflowX)) return true;
+        if (/(auto|scroll)/.test(getComputedStyle(node).overflowX)) return true;
       }
       return false;
     };
@@ -32,52 +28,88 @@ async function probe(page) {
       el.getClientRects().length > 0;
 
     const wide = [];
-    const tiny = new Set();
+    const small = [];
     const taps = [];
+    const tiny = new Set();
     for (const el of document.querySelectorAll("body *")) {
       if (!seen(el)) continue;
       const rect = el.getBoundingClientRect();
-      if (rect.right > window.innerWidth + 1 && !scrollable(el) && wide.length < 8) {
-        wide.push(name(el) + "→" + Math.round(rect.right) + " " + (el.textContent ?? "").trim().slice(0, 18));
+      if (rect.width < 2 || rect.height < 2) continue;
+      if (rect.right > window.innerWidth + 1 && !scrollable(el) && !el.className.includes?.("leaflet") && wide.length < 6) {
+        wide.push(name(el) + ">" + Math.round(rect.right));
       }
       const style = getComputedStyle(el);
-      const ownText = Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
-      const size = Number.parseFloat(style.fontSize);
-      if (ownText && size < 11) tiny.add(name(el) + "@" + size);
-      if (el.matches("a[href], button, summary, select, input, textarea, [role=\"button\"]") && taps.length < 8) {
-        if (rect.height < 24 || rect.width < 24) taps.push(name(el) + " " + Math.round(rect.width) + "x" + Math.round(rect.height));
+      if (Array.from(el.childNodes).some(n => n.nodeType === 3 && n.textContent.trim()) && Number.parseFloat(style.fontSize) < 11) {
+        tiny.add(name(el) + "@" + Number.parseFloat(style.fontSize));
+      }
+      if (el.matches("a[href], button, summary, select, input, textarea")) {
+        const target = Math.min(rect.width, rect.height);
+        if (target < 44 && target >= 24 && small.length < 6) small.push(name(el) + " " + Math.round(rect.width) + "x" + Math.round(rect.height));
+        if (target < 24 && taps.length < 6) taps.push(name(el) + " " + Math.round(rect.width) + "x" + Math.round(rect.height));
       }
     }
     return {
-      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      ov: document.documentElement.scrollWidth - window.innerWidth,
       wide,
-      tiny: [...tiny].slice(0, 10),
+      tiny: [...tiny].slice(0, 8),
+      midTaps: small,
       taps
     };
   });
 }
 
-test("phone layout audit", async ({ page }) => {
+test("phone layout audit v2", async ({ page }) => {
   const rows = [];
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 740 });
+
+  for (const [width, height] of [[320, 740], [390, 844], [740, 360], [844, 390]]) {
+    await page.setViewportSize({ width, height });
     await page.clock.install();
     await page.goto("/index.html#map");
     await page.waitForTimeout(400);
-    const map = await page.evaluate(() => ({
-      map: Math.round(document.querySelector("#map")?.getBoundingClientRect().height ?? 0),
-      header: Math.round(document.querySelector("header.site-header")?.getBoundingClientRect().height ?? 0),
-      viewport: window.innerHeight
-    }));
-    rows.push({ page: "map", width, ...(await probe(page)), ...map });
+
+    const shell = await page.evaluate(() => {
+      const h = sel => Math.round(document.querySelector(sel)?.getBoundingClientRect().height ?? 0);
+      const header = document.querySelector("header.site-header");
+      return {
+        vp: window.innerHeight,
+        header: h("header.site-header"),
+        civic: h(".site-civic-strip"),
+        identity: h(".identity"),
+        nav: h(".site-nav"),
+        sticky: getComputedStyle(header).position,
+        map: h("#map"),
+        filtersOpen: document.querySelector("#map-filter-panel")?.hasAttribute("open")
+      };
+    });
+    rows.push({ p: "map", width, height, ...shell, ...(await probe(page)) });
+
+    // Filipino copy is longer; it is where narrow layouts tend to fail.
+    await page.locator("#language-toggle").click();
+    await page.waitForTimeout(300);
+    rows.push({ p: "map-fil", width, height, ...(await page.evaluate(() => ({ header: Math.round(document.querySelector("header.site-header").getBoundingClientRect().height) }))), ...(await probe(page)) });
+    await page.locator("#language-toggle").click();
+
+    await page.goto("/index.html#report");
+    await page.waitForTimeout(300);
+    rows.push({ p: "report", width, height, ...(await probe(page)) });
 
     await page.goto("/intro.html");
     await page.waitForTimeout(300);
-    const stage = await page.evaluate(() => {
-      const stageBox = document.querySelector(".tour-stage")?.getBoundingClientRect();
-      return { stage: Math.round(stageBox?.height ?? 0), slide: Math.round(document.querySelector(".tour-slide.is-active")?.getBoundingClientRect().height ?? 0) };
+    const intro = await page.evaluate(() => {
+      const header = document.querySelector(".intro-header");
+      return { header: Math.round(header.getBoundingClientRect().height), vp: window.innerHeight };
     });
-    rows.push({ page: "intro", width, ...(await probe(page)), ...stage });
+    const slides = [];
+    for (let index = 0; index < 5; index += 1) {
+      await page.locator(".tour-progress-step").nth(index).click();
+      await page.waitForTimeout(120);
+      slides.push(await page.evaluate(() => ({
+        stage: Math.round(document.querySelector(".tour-stage").getBoundingClientRect().height),
+        slide: Math.round(document.querySelector(".tour-slide.is-active").getBoundingClientRect().height)
+      })));
+    }
+    rows.push({ p: "intro", width, height, ...intro, slides, ...(await probe(page)) });
   }
-  throw new Error("PHONE-AUDIT " + JSON.stringify(rows));
+
+  throw new Error("PHONE-AUDIT2 " + JSON.stringify(rows));
 });
