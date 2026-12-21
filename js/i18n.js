@@ -330,6 +330,8 @@ export const FILIPINO = Object.freeze({
   "This browser does not support geolocation.": "Hindi sinusuportahan ng browser na ito ang geolocation.",
   "Choose a water depth before continuing.": "Pumili ng lalim ng tubig bago magpatuloy.",
   "Secure reporting is temporarily unavailable. Please try again later.": "Pansamantalang hindi magagamit ang secure na pag-uulat. Subukang muli mamaya.",
+  "Secure reporting is available on the published site. This preview address cannot complete the security check.": "Available ang secure na pag-uulat sa naka-publish na site. Hindi makukumpleto ng preview address na ito ang pagsusuring pangseguridad.",
+  "Open the published reporting site": "Buksan ang naka-publish na site ng pag-uulat",
   "Security check complete.": "Kumpleto na ang pagsusuring pangseguridad.",
   "The security check expired. Complete it again.": "Nag-expire ang pagsusuring pangseguridad. Kumpletuhin itong muli.",
   "Security check unavailable. Reconnect or reload to try again.": "Hindi available ang pagsusuring pangseguridad. Kumonekta muli o i-reload ang pahina at subukang muli.",

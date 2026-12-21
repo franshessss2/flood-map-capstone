@@ -178,6 +178,30 @@ function intakeUnavailableMessage() {
   return "Secure reporting is temporarily unavailable. Please try again later.";
 }
 
+const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
+const seededChallengeWidget = Boolean(globalThis.turnstile);
+
+function challengeCanRunHere() {
+  // The production site key is hostname-bound. A widget seeded before this module runs
+  // is also allowed for automated tests; it never grants server access because the Edge
+  // Function still verifies the token independently. Do not treat the real third-party
+  // script loading on an unapproved preview host as authorization.
+  return globalThis.location?.origin === publishedReportOrigin || seededChallengeWidget;
+}
+
+function setChallengeMessage(message, showOriginLink = false) {
+  $("#challenge-msg").textContent = message;
+  const originLink = $("#challenge-origin-link");
+  if (originLink) originLink.hidden = !showOriginLink;
+}
+
+function challengeUnavailableMessage() {
+  if (!challengeCanRunHere()) {
+    return "Secure reporting is available on the published site. This preview address cannot complete the security check.";
+  }
+  return "Security check unavailable. Reconnect or reload to try again.";
+}
+
 async function ensureWidget(force = false) {
   // A forced call is the resident asking for the check (or reconnecting), so it is not
   // dropped just because an earlier attempt is still loading.
@@ -189,8 +213,12 @@ async function ensureWidget(force = false) {
     if (force) globalThis.turnstile?.reset?.(widget);
     return;
   }
+  if (!challengeCanRunHere()) {
+    setChallengeMessage(challengeUnavailableMessage(), true);
+    return;
+  }
   if (!CFG.TURNSTILE_SITE_KEY) {
-    $("#challenge-msg").textContent = intakeUnavailableMessage();
+    setChallengeMessage(intakeUnavailableMessage());
     return;
   }
   widgetLoading = true;
@@ -203,19 +231,19 @@ async function ensureWidget(force = false) {
       action: "submit_report",
       callback: token => {
         challenge = { token, expires: Date.now() + 240_000 };
-        $("#challenge-msg").textContent = "Security check complete.";
+        setChallengeMessage("Security check complete.");
       },
       "expired-callback": () => {
         challenge = null;
-        $("#challenge-msg").textContent = "The security check expired. Complete it again.";
+        setChallengeMessage("The security check expired. Complete it again.");
       },
       "error-callback": () => {
         challenge = null;
-        $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
+        setChallengeMessage(challengeUnavailableMessage(), !challengeCanRunHere());
       }
     });
   } catch {
-    $("#challenge-msg").textContent = "Security check unavailable. Reconnect or reload to try again.";
+    setChallengeMessage(challengeUnavailableMessage(), !challengeCanRunHere());
   } finally {
     widgetLoading = false;
   }

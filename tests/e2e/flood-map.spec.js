@@ -735,7 +735,8 @@ test("map tools retain local boundary matching without storing a report on the d
   await page.locator("#fd input[value='waist']").check();
   await page.getByRole("button", { name: "Review and send" }).click();
   await expect(page.locator("#report-step-3")).toBeVisible();
-  await expect(page.locator("#challenge-msg")).toContainText("Security check unavailable");
+  await expect(page.locator("#challenge-msg")).toContainText("published site");
+  await expect(page.locator("#challenge-origin-link")).toBeVisible();
   await page.getByRole("button", { name: "Submit report" }).click();
   await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
   await expect(page.locator("#queue-panel")).toHaveCount(0);
@@ -885,7 +886,8 @@ test("the security check is attempted again once the connection returns", async 
   await expect(page.locator("#offline-notice")).toBeHidden();
   await page.locator("#send-report").click();
   await expect(page.locator("#toast")).toContainText("Complete the security check before submitting.");
-  await expect(page.locator("#challenge-msg")).toHaveText("Security check unavailable. Reconnect or reload to try again.");
+  await expect(page.locator("#challenge-msg")).toHaveText("Secure reporting is available on the published site. This preview address cannot complete the security check.");
+  await expect(page.locator("#challenge-origin-link")).toBeVisible();
 });
 
 test("statistics show only the verified public count, not an approval rate", async ({ page }) => {
