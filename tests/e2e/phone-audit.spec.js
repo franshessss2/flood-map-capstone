@@ -12,27 +12,21 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("side column probe", async ({ page }) => {
-  const rows = [];
-  for (const [width, height] of [[1115, 860], [1024, 800], [1440, 900]]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/index.html#map");
-    await page.waitForTimeout(400);
-    const data = await page.evaluate(() => {
-      const box = sel => {
-        const el = document.querySelector(sel);
-        if (!el) return sel + "=missing";
-        const r = el.getBoundingClientRect();
-        const s = getComputedStyle(el);
-        return sel + "=[" + Math.round(r.top) + ".." + Math.round(r.bottom) + " x " + Math.round(r.width) + " m:" + s.margin + " z:" + s.zIndex + " pos:" + s.position + " max:" + s.maxWidth + "]";
-      };
-      return [
-        box(".map-workspace"), box(".map-side-column"),
-        box("#home-rainfall"), box("#map-filter-panel"), box("#map-filter-panel .map-filters"),
-        box("#per"), box("#brg"), box("#dep"),
-        box("#map-kpis"), box("#map-report-sheet"), box("#map")
-      ];
-    });
-    rows.push(width + " :: " + data.join(" | "));
-  }
-  throw new Error("PROBE3 " + rows.join(" || "));
+  await page.setViewportSize({ width: 1115, height: 860 });
+  await page.goto("/index.html#map");
+  await page.waitForTimeout(400);
+  const data = await page.evaluate(() => {
+    const box = sel => {
+      const el = document.querySelector(sel);
+      if (!el) return sel + "=missing";
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return sel + "=[" + Math.round(r.left) + "," + Math.round(r.top) + ".." + Math.round(r.right) + "," + Math.round(r.bottom) + " w" + Math.round(r.width) + " m:" + s.margin + " pos:" + s.position + "]";
+    };
+    return [
+      box(".map-workspace"), box(".map-canvas-column"), box(".map-toolbar"), box(".map-tools"),
+      box("#home-rainfall"), box(".map-side-column"), box("#map-filter-panel"), box("#map")
+    ];
+  });
+  throw new Error("PROBE4 " + data.join(" | "));
 });
