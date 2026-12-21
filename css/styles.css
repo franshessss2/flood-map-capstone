@@ -1018,7 +1018,7 @@ html.motion-paused .map-action::before { animation-play-state: paused; }
 .error-state { background: color-mix(in srgb, var(--danger-surface) 55%, var(--surface-raised)); border-color: color-mix(in srgb, var(--danger) 30%, transparent); color: var(--danger); }
 .error-state p { margin-top: 0; }
 .error-state button { color: var(--ink); }
-.map-reports #map-list-empty { margin: 8px 0; color: var(--ink); }
+.map-reports #map-list-empty { margin: 8px 0; color: var(--ink); text-align: center; }
 .map-reports #clear-map-filters { margin-top: 4px; }
 
 .view-enter { animation: view-enter 150ms var(--ease-out); }

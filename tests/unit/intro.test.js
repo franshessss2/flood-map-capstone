@@ -119,7 +119,7 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.equal(interactiveHandoff(null).listeners.length, 0);
 });
 
-test("the bare browser entry uses the orientation page while map, CDRRMO, and recovery routes remain direct", async () => {
+test("the bare browser entry uses the maintenance gate while map, CDRRMO, and recovery routes remain direct", async () => {
   const [entry, index, app] = await Promise.all([
     source("js/entry.js"),
     source("index.html"),
@@ -128,7 +128,7 @@ test("the bare browser entry uses the orientation page while map, CDRRMO, and re
 
   assert.match(index, /<script src="\.\/js\/entry\.js"><\/script>/);
   assert.match(index, /How it works/);
-  assert.match(entry, /if \(!location\.hash && !location\.search\) location\.replace\("\.\/intro\.html"\);/);
+  assert.match(entry, /if \(!location\.hash && !location\.search\) location\.replace\("\.\/maintenance\.html"\);/);
   assert.match(entry, /Hash routes \(including\n\/\/ the map, CDRRMO, and password-recovery routes\)/);
   assert.match(app, /const current = Object\.hasOwn\(views, hash\) \? hash : "map";/);
   assert.match(app, /admin: showAdmin/);
@@ -138,7 +138,7 @@ test("the bare browser entry uses the orientation page while map, CDRRMO, and re
     runInNewContext(entry, { location: { hash, search, replace: target => targets.push(target) } });
     return targets;
   };
-  assert.deepEqual(redirects(), ["./intro.html"]);
+  assert.deepEqual(redirects(), ["./maintenance.html"]);
   assert.deepEqual(redirects("#map"), []);
   assert.deepEqual(redirects("#admin"), []);
   assert.deepEqual(redirects("#access_token=one&type=recovery"), []);
@@ -159,7 +159,7 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
-test("native wrappers and installed PWA begin at the hosted orientation page and allow its same-origin map handoff", async () => {
+test("native wrappers and installed PWA begin at the hosted maintenance page and keep same-origin navigation", async () => {
   const [desktop, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt"),
@@ -171,11 +171,11 @@ test("native wrappers and installed PWA begin at the hosted orientation page and
   ]);
 
   assert.match(desktop, /const APP_ORIGIN = "https:\/\/flood-map-capstone\.pages\.dev";/);
-  assert.match(desktop, /const APP_URL = `\$\{APP_ORIGIN\}\/intro\.html`;/);
+  assert.match(desktop, /const APP_URL = `\$\{APP_ORIGIN\}\/maintenance\.html`;/);
   assert.match(desktop, /parsed\?\.origin === APP_ORIGIN/);
   assert.match(desktop, /will-redirect[\s\S]*?event\.preventDefault\(\);/);
   assert.doesNotMatch(desktop, /will-redirect[\s\S]{0,260}openExternalIfSafe/);
-  assert.match(android, /private const val APP_URL = "\$APP_ORIGIN\/intro\.html"/);
+  assert.match(android, /private const val APP_URL = "\$APP_ORIGIN\/maintenance\.html"/);
   assert.match(android, /candidate\.scheme == "https"/);
   assert.match(android, /candidate\.port == approved\.port/);
   assert.match(android, /request\.hasGesture\(\)/);
@@ -213,6 +213,6 @@ test("native wrappers and installed PWA begin at the hosted orientation page and
   assert.equal(JSON.parse(desktopPackage).version, "1.1.0");
 
   const installedStart = new URL(JSON.parse(manifest).start_url, "https://flood-map-capstone.pages.dev/");
-  assert.equal(installedStart.pathname, "/intro.html");
+  assert.equal(installedStart.pathname, "/maintenance.html");
   assert.equal(installedStart.hash, "");
 });
