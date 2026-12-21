@@ -7,7 +7,7 @@ import { cancelReportLocation, initReport, showReport } from "./report.js";
 import { getActiveReportStep } from "./report.js";
 import { clearPublicResume, hasReportDraft, rememberPublicRoute } from "./session-state.js";
 import { drawStats } from "./stats.js";
-import { initAdmin, leaveAdmin, showAdmin } from "./admin.js";
+import { expireAdminSession, initAdmin, isAdminSessionActive, leaveAdmin, showAdmin } from "./admin.js";
 import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
@@ -50,22 +50,30 @@ let currentRoute = "map";
 let inactivityGuard;
 
 function redirectAfterPublicTimeout({ route, reportStep }) {
-  // The guard never calls this for #admin, and the second check keeps a route change
-  // racing the final countdown from ever sending an admin session to the intro page.
-  if (currentRoute === "admin" || route === "admin") return;
   if (route === "report" && !hasReportDraft()) clearPublicResume();
   else rememberPublicRoute(route, reportStep ?? getActiveReportStep());
   location.replace("./intro.html");
+}
+
+function handleInactivityTimeout(details) {
+  if (details.route === "admin") {
+    void expireAdminSession();
+    return;
+  }
+  redirectAfterPublicTimeout(details);
 }
 
 function startInactivityGuard() {
   inactivityGuard = createInactivityGuard({
     getRoute: () => currentRoute,
     getReportStep: getActiveReportStep,
-    onTimeout: redirectAfterPublicTimeout
+    isTrackedRoute: route => route !== "admin" || isAdminSessionActive(),
+    onTimeout: handleInactivityTimeout
   });
   inactivityGuard.start();
 }
+
+window.addEventListener("ppfm:admin-session", () => inactivityGuard?.sync());
 
 document.addEventListener("invalid", event => {
   if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
@@ -93,7 +101,7 @@ function route(focus = false) {
   const current = Object.hasOwn(views, hash) ? hash : "map";
   const previousRoute = currentRoute;
   currentRoute = current;
-  if (previousRoute !== current && current !== "admin") inactivityGuard?.recordActivity();
+  if (previousRoute !== current) inactivityGuard?.recordActivity();
   if (current !== "admin") leaveAdmin();
   if (current !== "admin") {
     rememberPublicRoute(current, current === "report" ? getActiveReportStep() : null);

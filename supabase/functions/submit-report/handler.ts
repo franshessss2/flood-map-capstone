@@ -132,11 +132,8 @@ export function createSubmitReportHandler({
         return respond({ code: "method_not_allowed", error: "Use POST to submit a report." }, 405, headers);
       }
 
-      const { ip, wait } = await reserveAttempt(request);
-      if (wait > 0) {
-        throw new HttpError(429, "rate_limited", "Too many attempts. Try again in a few minutes.", wait);
-      }
-
+      // Parse the bounded request before reserving an attempt. Malformed JSON, invalid
+      // fields, and over-limit bodies must not consume a resident's shared-IP budget.
       const body = await readJson(request, bodyLimit);
       const report = parseReport(body);
       const requestHash = await digest(JSON.stringify(report));
@@ -147,6 +144,11 @@ export function createSubmitReportHandler({
       }
       if (previous === "conflict") {
         throw new HttpError(409, "id_conflict", "This report ID was already used.");
+      }
+
+      const { ip, wait } = await reserveAttempt(request);
+      if (wait > 0) {
+        throw new HttpError(429, "rate_limited", "Too many attempts. Try again in a few minutes.", wait);
       }
 
       await verifyTurnstile(isRecord(body) ? body.turnstile_token : null, ip, new URL(origin).hostname);

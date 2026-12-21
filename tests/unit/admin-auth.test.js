@@ -25,17 +25,24 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(api, /resetPasswordForEmail\(email, \{ redirectTo: CFG\.PASSWORD_RESET_REDIRECT_URL \}\)/);
   assert.match(api, /detectSessionInUrl: isPasswordRecoveryUrl\(\)/);
   assert.match(api, /query\.delete\(name\)/);
-  assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\)\)/);
+  assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\) \+ location\.hash\)/);
   assert.match(api, /async updatePassword\(password\)[\s\S]*?password\.length < REVIEWER_PASSWORD_MIN_LENGTH[\s\S]*?sdk\.auth\.updateUser\(\{ password \}\)/);
   assert.match(admin, /If this email is eligible for reviewer sign-in, reset instructions are on the way\./);
   assert.doesNotMatch(admin, /Password reset could not be started/);
   assert.match(admin, /if \(password\.length < REVIEWER_PASSWORD_MIN_LENGTH\)/);
   assert.match(admin, /Use at least " \+ REVIEWER_PASSWORD_MIN_LENGTH \+ " characters for your new password\./);
   assert.match(admin, /if \(password !== confirmation\)/);
+  assert.match(admin, /passwordRecovery = true;\s*notifyAdminSession\(\);/);
+  assert.match(admin, /passwordRecovery = false;\s*focusSignIn = true;\s*notifyAdminSession\(\);/);
+  assert.match(admin, /return authed \|\| passwordRecovery;/);
   assert.match(admin, /await leavePasswordRecovery\("Password updated\. Sign in with your new password\."\)/);
   assert.match(admin, /function focusReviewResult\(trigger\) \{[\s\S]*?if \(!adminIsVisible\(\)\) return;[\s\S]*?trigger instanceof HTMLElement && trigger\.isConnected[\s\S]*?const heading = \$\("#dt h3"\);[\s\S]*?heading\.focus\(\);/);
   assert.match(admin, /focusReviewResult\(request\.trigger\)/);
   assert.match(admin, /review\(ids, "rejected", reason\)\.finally\(\(\) => focusReviewResult\(trigger\)\)/);
+  assert.match(admin, /const MAX_EXPORT_ROWS = 10_000/);
+  assert.match(admin, /batch\.count > MAX_EXPORT_ROWS/);
+  assert.match(admin, /publication_updated_at/);
+  assert.match(admin, /publication_updated_by/);
 });
 
 test("admin route changes and session changes invalidate private UI work", async () => {

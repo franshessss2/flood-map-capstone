@@ -28,6 +28,10 @@ test("public map fields require a reviewed release and omit raw notes and exact 
   assert.match(schema, /public_note text/);
   assert.match(schema, /note_visibility text not null default 'withheld'/);
   assert.match(schema, /public_reported_at timestamptz/);
+  assert.match(schema, /publication_updated_by uuid references auth\.users\(id\)/);
+  assert.match(schema, /publication_updated_at timestamptz/);
+  assert.match(schema, /publication_updated_by = auth\.uid\(\)/);
+  assert.match(schema, /publication_updated_at = clock_timestamp\(\)/);
   assert.match(schema, /create or replace function flood_private\.public_report_day/);
   assert.match(schema, /location_visibility = 'approximate'[\s\S]*?public_reported_at = flood_private\.public_report_day\(created_at\)/);
   assert.match(schema, /note_visibility = 'original' and note is not null and public_note = note/);
@@ -77,6 +81,8 @@ test("public map fields require a reviewed release and omit raw notes and exact 
   assert.match(html, /id="verify-note-redaction"/);
   assert.match(html, /Public map entries show the reporting date, not the precise submission time/);
   assert.match(admin, /updatePublicationControlState/);
+  assert.match(admin, /publication_updated_at/);
+  assert.match(admin, /publication_updated_by/);
   assert.match(admin, /note === "redacted"/);
   assert.match(admin, /API\.setPublication\(request\.ids, publication\)/);
   assert.match(map, /fmtDay\(row\.created_at\)/);

@@ -87,7 +87,7 @@ test("a valid public resume makes any intro click reopen the saved report step w
   await expect(page.locator("#report-step-3")).toBeVisible();
 });
 
-test("the demo inactivity guard does not run on the admin route", async ({ page }) => {
+test("the demo inactivity guard does not run on the unauthenticated admin route", async ({ page }) => {
   await page.clock.install();
   await page.goto("/index.html#admin");
   await page.clock.fastForward(30_000);

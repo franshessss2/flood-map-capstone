@@ -35,6 +35,13 @@ test("rejects invalid report fields and swapped or outside-city coordinates", ()
   assert.throws(() => validateReport({ ...report, note: "x".repeat(501) }), /notes/i);
 });
 
+test("keeps SQL-looking report text intact for parameterized submission", () => {
+  const text = "' OR 1=1 --";
+  const normalized = validateReport({ ...report, barangay: text, note: text });
+  assert.equal(normalized.barangay, text);
+  assert.equal(normalized.note, text);
+});
+
 test("aggregates only recent verified reports in the same flood-prone cell", () => {
   const row = (lat, daysAgo = 7, status = "verified") => ({
     lat, lng: 118.74, created_at: new Date(now - day * daysAgo).toISOString(), status

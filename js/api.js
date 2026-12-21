@@ -26,7 +26,7 @@ function clearPasswordRecoveryUrl() {
     query.delete(name);
   }
   const remaining = query.toString();
-  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : ""));
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
 }
 
 function requireLive() {
@@ -133,8 +133,20 @@ async function publicRows(table, params, freshnessKey) {
   }
 }
 
+const SDK_GENERIC_ERROR = "The shared service could not complete that request. Try again.";
+
+function sdkError(error) {
+  const status = Number(error?.status) || 0;
+  const denied = status === 401 || status === 403 || error?.code === "42501";
+  return new RequestError(
+    denied ? "The shared service denied that request." : SDK_GENERIC_ERROR,
+    status,
+    typeof error?.code === "string" ? error.code : "sdk_error"
+  );
+}
+
 function result({ data, error, count }) {
-  if (error) throw new Error(error.message);
+  if (error) throw sdkError(error);
   return { data, count };
 }
 
@@ -230,7 +242,8 @@ export const API = {
     session = false;
     if (!live) return;
     const sdk = await adminSdk();
-    await sdk.auth.signOut({ scope: "local" });
+    const response = await sdk.auth.signOut({ scope: "local" });
+    if (response?.error) throw sdkError(response.error);
   },
 
   async metrics() {

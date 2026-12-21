@@ -45,3 +45,38 @@ test("malformed error bodies still resolve to a stable public failure", async t 
     return true;
   });
 });
+
+test("reviewer SDK failures hide raw database details", async () => {
+  const previous = globalThis.supabase;
+  globalThis.supabase = {
+    createClient: () => ({
+      auth: {
+        signInWithPassword: async () => ({
+          data: null,
+          error: { code: "42501", status: 403, message: "permission denied for function admin_report_page" }
+        }),
+        signOut: async () => ({
+          error: { code: "42501", status: 403, message: "permission denied for function auth.sign_out" }
+        })
+      }
+    })
+  };
+  try {
+    await assert.rejects(API.login("reviewer@example.test", "not-a-real-password"), error => {
+      assert.ok(error instanceof RequestError);
+      assert.equal(error.code, "42501");
+      assert.equal(error.message, "The shared service denied that request.");
+      assert.doesNotMatch(error.message, /permission denied|admin_report_page/i);
+      return true;
+    });
+    await assert.rejects(API.logout(), error => {
+      assert.ok(error instanceof RequestError);
+      assert.equal(error.message, "The shared service denied that request.");
+      assert.doesNotMatch(error.message, /permission denied|auth\.sign_out/i);
+      return true;
+    });
+  } finally {
+    if (previous === undefined) delete globalThis.supabase;
+    else globalThis.supabase = previous;
+  }
+});

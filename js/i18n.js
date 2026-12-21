@@ -117,7 +117,7 @@ export const FILIPINO = Object.freeze({
   "Clear unfinished report": "I-clear ang hindi pa tapos na ulat",
   "Any photo must be selected again after a refresh; photo files are never stored in this browser tab.": "Dapat piliin muli ang anumang larawan pagkatapos mag-refresh; hindi kailanman iniimbak ang mga file ng larawan sa tab na ito.",
   "Still there?": "Nariyan ka pa ba?",
-  "You have been inactive. Continue working or you will return to the introduction in": "Wala kang ginagawa. Magpatuloy o babalik ka sa panimulang pahina pagkalipas ng",
+  "You have been inactive. Continue working or this session will end in": "Wala kang ginagawa. Magpatuloy o matatapos ang session pagkalipas ng",
   "seconds.": "segundo.",
   "Stay on this page": "Manatili sa pahinang ito",
   "Your unfinished report is kept only for this browser tab until you submit or clear it.": "Ang hindi pa tapos na ulat ay pinananatili lamang para sa tab ng browser na ito hanggang ipadala o i-clear mo ito.",
