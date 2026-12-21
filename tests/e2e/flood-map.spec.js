@@ -75,6 +75,18 @@ test("map workspace utilities keep 44 pixel targets above the compact breakpoint
   expect(heights.every(height => height >= 44)).toBe(true);
 });
 
+test("desktop filter controls fill the side card instead of inheriting the floating-bar width cap", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto("/index.html#map");
+
+  const panel = await page.locator("#map-filter-panel").boundingBox();
+  const filters = await page.locator("#map-filter-panel .map-filters").boundingBox();
+  expect(panel).not.toBeNull();
+  expect(filters).not.toBeNull();
+  expect(Math.abs(filters.x - panel.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(filters.x + filters.width - (panel.x + panel.width))).toBeLessThanOrEqual(2);
+});
+
 test("a late map-location result cannot recenter a map the resident already moved", async ({ page }) => {
   await page.goto("/index.html#map");
   await page.evaluate(() => {

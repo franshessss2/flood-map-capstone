@@ -27,6 +27,7 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
   assert.match(css, /\.map-tools button \{[\s\S]*?min-height: 44px;/);
   assert.match(css, /\.map-filters select \{ min-height: 44px;/);
+  assert.match(css, /\.map-filters \{[\s\S]*?position: static;[\s\S]*?width: auto;[\s\S]*?min-width: 0;[\s\S]*?max-width: none;/);
   assert.match(css, /\.map-action \{ top: auto; right: auto; left: 12px; bottom: 12px;/);
   assert.match(css, /body\.map-sheet-active \.map-report-sheet \{[\s\S]*?position: static;[\s\S]*?bottom: auto;[\s\S]*?height: auto;/);
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);

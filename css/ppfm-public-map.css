@@ -305,6 +305,14 @@ h3 { color: var(--ppfm-forest-850); }
 .map-filter-toggle-icon { margin-left: auto; color: var(--ppfm-sage-600); font-size: 18px; font-weight: 400; }
 .map-filter-panel[open] .map-filter-toggle-icon { transform: rotate(45deg); }
 .map-filters {
+  /* styles.css gives the legacy floating filter bar a desktop width cap and
+     negative offset. That rule leaks into this side card unless each layout
+     property is deliberately reset. */
+  position: static;
+  z-index: auto;
+  width: auto;
+  min-width: 0;
+  max-width: none;
   grid-template-columns: 1fr;
   gap: 11px;
   margin: 0;
