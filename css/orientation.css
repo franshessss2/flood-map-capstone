@@ -281,6 +281,7 @@ p { max-width: 68ch; margin: 0; }
 }
 
 .is-tour .tour-slide { display: grid; gap: 18px; }
+.is-tour .tour-copy { min-width: 0; }
 
 @media (min-width: 720px) {
   .is-tour .tour-slide { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; gap: 28px; }
@@ -302,11 +303,12 @@ p { max-width: 68ch; margin: 0; }
 }
 
 /* Motion graphics: line art that keeps moving on the active slide only. */
+/* The graphic sits in the narrow second column; the copy keeps the wide one. */
 .tour-art {
   display: grid;
   place-items: center;
-  order: -1;
   width: min(100%, 190px);
+  max-width: 100%;
   margin-inline: auto;
 }
 

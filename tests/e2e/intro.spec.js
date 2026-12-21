@@ -105,6 +105,49 @@ test("a resident who asks for less motion gets no autoplay and no graphics anima
   await expect(page.locator("#slide-2")).toBeVisible();
 });
 
+test("the walkthrough keeps the copy wide and the graphic beside it, at any width", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/intro.html");
+  await expect(page.locator("#slide-1")).toBeVisible();
+
+  const wide = await page.evaluate(() => {
+    const copy = document.querySelector("#slide-1 .tour-copy").getBoundingClientRect();
+    const art = document.querySelector("#slide-1 .tour-art").getBoundingClientRect();
+    return {
+      copyWidth: copy.width,
+      artWidth: art.width,
+      artLeft: art.left,
+      copyRight: copy.right,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      headingClipped: (() => {
+        const heading = document.querySelector("#slide-1-title");
+        return heading.scrollWidth > heading.clientWidth + 1;
+      })()
+    };
+  });
+  // The graphic must not steal the wide column: the copy gets the room, the art sits right.
+  expect(wide.copyWidth).toBeGreaterThan(wide.artWidth * 2);
+  expect(wide.artLeft).toBeGreaterThanOrEqual(wide.copyRight - 1);
+  expect(wide.overflow).toBe(0);
+  expect(wide.headingClipped).toBe(false);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const narrow = await page.evaluate(() => {
+    const copy = document.querySelector("#slide-1 .tour-copy").getBoundingClientRect();
+    const art = document.querySelector("#slide-1 .tour-art").getBoundingClientRect();
+    return {
+      copyWidth: copy.width,
+      artTop: art.top,
+      copyBottom: copy.bottom,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    };
+  });
+  // On a phone the graphic drops below the copy instead of shrinking it.
+  expect(narrow.copyWidth).toBeGreaterThan(300);
+  expect(narrow.artTop).toBeGreaterThanOrEqual(narrow.copyBottom - 1);
+  expect(narrow.overflow).toBe(0);
+});
+
 test("the orientation page links directly to the public map and report form", async ({ page }) => {
   await page.goto("/intro.html");
 
