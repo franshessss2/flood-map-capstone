@@ -594,6 +594,7 @@ export function initAdmin() {
       return;
     }
     passwordRecovery = true;
+    notifyAdminSession();
     if (location.hash !== "#admin") location.hash = "admin";
     else void showAdmin();
   }).catch(() => { if (recoveryAttempted) showInvalidRecovery(); });
