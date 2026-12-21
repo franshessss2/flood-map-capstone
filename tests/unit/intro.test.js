@@ -27,6 +27,11 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(intro, /What happens next/);
   assert.match(intro, /href="\.\/index\.html#map">Open flood map/);
   assert.match(intro, /href="\.\/index\.html#report">Report a flood/);
+  assert.doesNotMatch(intro, /resume-panel|resume-action|Continue where you left off/);
+  assert.match(redirect, /document\.addEventListener\("click", resumeFromClick, true\)/);
+  assert.match(redirect, /event\.preventDefault\(\)/);
+  assert.match(redirect, /event\.stopImmediatePropagation\(\)/);
+  assert.match(redirect, /location\.replace\(target\)/);
   assert.match(server, /index\\.html\|intro\\.html/);
   assert.doesNotMatch(intro, /intro-assets|data-arena-|rrweb|designarena\.ai|data-element-picker/i);
   assert.doesNotMatch(intro + css, /CAPSTONE PROTOTYPE|ILLUSTRATIVE MAP|AUTO-ADVANCES|data-source-loc/);
@@ -80,6 +85,38 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   };
   assert.deepEqual(handoff("#map"), ["./index.html#map"]);
   assert.deepEqual(handoff("#not-a-route"), []);
+
+  const interactiveHandoff = value => {
+    const listeners = [];
+    const targets = [];
+    const documentRef = {
+      addEventListener(type, listener, options) {
+        if (type === "click") listeners.push({ listener, options });
+      },
+      removeEventListener() {}
+    };
+    const stored = value == null ? null : JSON.stringify(value);
+    runInNewContext(redirect, {
+      document: documentRef,
+      location: { hash: "", replace: target => targets.push(target) },
+      sessionStorage: { getItem: () => stored }
+    });
+    return { listeners, targets };
+  };
+  const resumed = interactiveHandoff({ version: 1, route: "report", reportStep: 3 });
+  assert.equal(resumed.listeners.length, 1);
+  assert.equal(resumed.listeners[0].options, true);
+  let prevented = false;
+  let stopped = false;
+  resumed.listeners[0].listener({
+    preventDefault: () => { prevented = true; },
+    stopImmediatePropagation: () => { stopped = true; }
+  });
+  assert.equal(prevented, true);
+  assert.equal(stopped, true);
+  assert.deepEqual(resumed.targets, ["./index.html#report"]);
+  assert.equal(interactiveHandoff({ version: 1, route: "admin", reportStep: 3 }).listeners.length, 0);
+  assert.equal(interactiveHandoff(null).listeners.length, 0);
 });
 
 test("the bare browser entry uses the orientation page while map, CDRRMO, and recovery routes remain direct", async () => {

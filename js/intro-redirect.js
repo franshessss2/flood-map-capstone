@@ -1,5 +1,6 @@
-// Keep old/shared walkthrough map links pointed at the live public workspace, and expose
-// a session-only handoff when a resident was returned here after inactivity.
+// Keep old/shared walkthrough map links pointed at the live public workspace. When a
+// public session was returned here after inactivity, the next click anywhere on this
+// page resumes that public route; there is intentionally no extra resume button.
 const PUBLIC_ROUTES = new Set(["map", "report", "stats", "advisories", "privacy", "accessibility"]);
 const RESUME_KEY = "ppfm_public_resume_v1";
 
@@ -21,22 +22,19 @@ function readResume() {
 }
 
 function setupResume() {
-  const panel = document.querySelector("#resume-panel");
-  const action = document.querySelector("#resume-action");
-  const message = document.querySelector("#resume-message");
   const resume = readResume();
-  if (!panel || !action || !message || !resume) return;
-  action.href = "./index.html#" + resume.route;
-  if (resume.route === "report") {
-    message.textContent = "Your unfinished report can reopen at step " + resume.reportStep + " of 3. Any photo must be selected again.";
-  } else {
-    message.textContent = "Your last public page was " + resume.route + ". Continue without reopening an admin page.";
-  }
-  panel.hidden = false;
+  if (!resume) return;
+  const target = "./index.html#" + resume.route;
+  const resumeFromClick = event => {
+    // Once a valid public handoff exists, every click on this page means “resume” —
+    // including a click on a walkthrough control or an ordinary navigation link.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    document.removeEventListener("click", resumeFromClick, true);
+    location.replace(target);
+  };
+  document.addEventListener("click", resumeFromClick, true);
 }
 
 if (location.hash === "#map") location.replace("./index.html#map");
-if (globalThis.document) {
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupResume, { once: true });
-  else setupResume();
-}
+else if (globalThis.document) setupResume();

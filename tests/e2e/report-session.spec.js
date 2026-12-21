@@ -67,7 +67,24 @@ test("the localhost demo warns after 20 seconds, can stay, then returns to the i
   await expect(page.locator("#inactivity-warning")).toBeVisible();
   await page.clock.fastForward(5_500);
   await expect(page).toHaveURL(/\/intro\.html$/);
-  await expect(page.getByRole("link", { name: "Continue where you left off" })).toBeVisible();
+  await expect(page.locator("#resume-panel")).toHaveCount(0);
+  await page.locator(".emergency-note").click();
+  await expect(page).toHaveURL(/\/index\.html#map$/);
+});
+
+test("a valid public resume makes any intro click reopen the saved report step without a visible CTA", async ({ page }) => {
+  await page.goto("/intro.html");
+  await page.evaluate(() => sessionStorage.setItem("ppfm_public_resume_v1", JSON.stringify({
+    version: 1,
+    route: "report",
+    reportStep: 3
+  })));
+  await page.reload();
+
+  await expect(page.locator("#resume-panel")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open flood map" }).click();
+  await expect(page).toHaveURL(/\/index\.html#report$/);
+  await expect(page.locator("#report-step-3")).toBeVisible();
 });
 
 test("the demo inactivity guard does not run on the admin route", async ({ page }) => {

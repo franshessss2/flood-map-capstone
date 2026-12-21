@@ -11,7 +11,7 @@ PPFM is a shared HTTPS service for community flood context in Puerto Princesa Ci
 
 The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service. While you work, PPFM keeps only unfinished report fields in session-only storage for the current browser tab so a refresh can restore the location, barangay, depth, notes, and current step. Use **Clear unfinished report** to remove it; submission and **Report another** also start clean. Photo files are never saved in the tab and must be selected again after a refresh. Review decisions and an offline submission queue are not kept on your device.
 
-If a public page is inactive for 10 minutes in production, PPFM shows a 30-second **Still there?** countdown. Select **Stay on this page** to continue. The localhost/127.0.0.1 demo uses 20 seconds of inactivity and a 5-second warning so the flow can be tested quickly. A timeout returns only public routes to the orientation page, where **Continue where you left off** reopens the last public route and report step. Admin and reviewer sessions are never resumed through that action.
+If a public page is inactive for 10 minutes in production, PPFM shows a 30-second **Still there?** countdown. Select **Stay on this page** to continue. The localhost/127.0.0.1 demo uses 20 seconds of inactivity and a 5-second warning so the flow can be tested quickly. A timeout returns only public routes to the orientation page; click anywhere on that page, including its links or walkthrough controls, to reopen the last public route and report step. Admin and reviewer sessions are never resumed through the handoff.
 
 ## Public map
 
