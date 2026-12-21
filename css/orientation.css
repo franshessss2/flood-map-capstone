@@ -212,3 +212,89 @@ p { max-width: 68ch; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto; }
 }
+
+/* Timed walkthrough. The script adds .is-tour; without it every slide stays in the flow
+   and reads as ordinary page sections. */
+.tour-chrome,
+.tour-controls { display: none; }
+
+.is-tour .tour-chrome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.is-tour .tour-progress {
+  display: flex;
+  flex: 1 1 220px;
+  gap: 6px;
+}
+
+.tour-progress-step {
+  min-height: 24px;
+  flex: 1 1 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: var(--sage);
+  cursor: pointer;
+}
+
+.tour-progress-step[aria-current="step"] { background: var(--forest); }
+.tour-progress-step:hover { background: var(--line); }
+.tour-progress-step[aria-current="step"]:hover { background: var(--forest-dark); }
+
+.tour-position {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.is-tour .tour-slide[hidden] { display: none; }
+
+.is-tour .tour-slide.is-active {
+  animation: tour-in 380ms cubic-bezier(.2, .7, .3, 1) both;
+}
+
+@keyframes tour-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+.is-tour .tour-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.tour-control {
+  min-height: 44px;
+  min-width: 84px;
+  padding: 9px 18px;
+  border: 1px solid var(--forest);
+  border-radius: 6px;
+  background: #fffdf7;
+  color: var(--forest);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tour-control:hover { background: var(--sage); }
+.tour-control-primary { background: var(--forest); color: #fff; }
+.tour-control-primary:hover { background: var(--forest-dark); }
+
+@media (max-width: 560px) {
+  .is-tour .tour-controls { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .tour-control { min-width: 0; padding-inline: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-tour .tour-slide.is-active { animation: none; }
+}

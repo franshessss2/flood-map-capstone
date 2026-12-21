@@ -34,6 +34,29 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(css, /min-height: 44px/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 
+  // The walkthrough is an enhancement over the same copy: the slides are in the document,
+  // the script is the only thing that hides the inactive ones, and the copy still reads in
+  // order when the script does not run.
+  const [tour, orientation] = await Promise.all([source("js/intro-tour.js"), source("css/orientation.css")]);
+  assert.match(intro, /<script type="module" src="\.\/js\/intro-tour\.js"><\/script>/);
+  assert.match(intro, /id="tour-position"/);
+  assert.match(intro, /id="tour-pause"[^>]*aria-pressed="false"/);
+  assert.equal((intro.match(/class="tour-slide/g) ?? []).length, 5);
+  assert.equal((intro.match(/class="tour-progress-step"/g) ?? []).length, 5);
+  assert.match(intro, /<section class="tour-slide is-active" id="slide-1"/);
+  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" hidden>/);
+
+  assert.match(tour, /const AUTOPLAY_MS = 6500;/);
+  assert.match(tour, /prefers-reduced-motion: reduce/);
+  assert.match(tour, /if \(paused \|\| hovering \|\| keyboardFocus \|\| reduceMotion\?\.matches \|\| document\.hidden\) return;/);
+  assert.match(tour, /intro\.classList\.add\("is-tour"\)/);
+  assert.match(tour, /step\.setAttribute\("aria-current", "step"\)/);
+
+  // Markup alone must not hide a slide, and motion must stop when the resident asks.
+  assert.match(orientation, /\.tour-chrome,\n\.tour-controls \{ display: none; \}/);
+  assert.match(orientation, /\.is-tour \.tour-slide\.is-active \{\n {2}animation: tour-in/);
+  assert.match(orientation, /@media \(prefers-reduced-motion: reduce\) \{\n {2}\.is-tour \.tour-slide\.is-active \{ animation: none; \}/);
+
   await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
   await assert.rejects(source("js/intro.js"), { code: "ENOENT" });
   await assert.rejects(source("css/intro.css"), { code: "ENOENT" });
