@@ -22,6 +22,8 @@
 html { background: var(--cream); }
 
 body {
+  display: flex;
+  flex-direction: column;
   min-width: 320px;
   min-height: 100svh;
   margin: 0;
@@ -79,12 +81,16 @@ a { color: inherit; }
 .secondary-action:hover { background: var(--sage); }
 .primary-action:hover { background: var(--forest-dark); }
 
+/* The main column takes the slack so the footer always ends the page, rather than
+   floating above a strip of empty cream when the content is shorter than the screen. */
 .intro-main {
   display: grid;
+  flex: 1 0 auto;
   width: min(100% - 40px, 880px);
   margin: 0 auto;
   padding: clamp(40px, 8vw, 84px) 0 56px;
   gap: 28px;
+  align-content: start;
 }
 
 .intro-hero {
@@ -259,7 +265,7 @@ p { max-width: 68ch; margin: 0; }
 .is-tour .tour-stage { display: grid; }
 .is-tour .tour-slide {
   grid-area: 1 / 1;
-  align-self: start;
+  align-self: center;
   opacity: 0;
   visibility: hidden;
   transform: translate3d(0, 18px, 0);

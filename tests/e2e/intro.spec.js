@@ -148,6 +148,32 @@ test("the walkthrough keeps the copy wide and the graphic beside it, at any widt
   expect(narrow.overflow).toBe(0);
 });
 
+test("the footer ends the page instead of floating above empty cream", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto("/intro.html");
+
+  const tall = await page.evaluate(() => {
+    const footer = document.querySelector(".intro-footer").getBoundingClientRect();
+    return {
+      footerBottom: Math.round(footer.bottom),
+      viewport: window.innerHeight,
+      pageHeight: document.documentElement.scrollHeight
+    };
+  });
+  // With room to spare, the footer is the last thing on the page: no strip of cream under it.
+  expect(Math.abs(tall.footerBottom - tall.viewport)).toBeLessThanOrEqual(1);
+  expect(tall.pageHeight).toBeLessThanOrEqual(tall.viewport + 1);
+
+  await page.setViewportSize({ width: 390, height: 720 });
+  const small = await page.evaluate(() => {
+    const footer = document.querySelector(".intro-footer").getBoundingClientRect();
+    return { overflows: footer.bottom > window.innerHeight, pageHeight: document.documentElement.scrollHeight };
+  });
+  // When the walkthrough is taller than the screen the footer follows it down as usual.
+  expect(small.overflows).toBe(true);
+});
+
 test("the orientation page links directly to the public map and report form", async ({ page }) => {
   await page.goto("/intro.html");
 
