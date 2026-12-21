@@ -48,13 +48,13 @@ async function probe(page) {
         if (target < 24 && taps.length < 6) taps.push(name(el) + " " + Math.round(rect.width) + "x" + Math.round(rect.height));
       }
     }
-    return {
-      ov: document.documentElement.scrollWidth - window.innerWidth,
-      wide,
-      tiny: [...tiny].slice(0, 8),
-      midTaps: small,
-      taps
-    };
+    return [
+      "ov=" + (document.documentElement.scrollWidth - window.innerWidth),
+      "wide=" + (wide.slice(0, 2).join(",") || "-"),
+      "tiny=" + ([...tiny].slice(0, 4).join(",") || "-"),
+      "mid=" + small.length + ":" + (small.slice(0, 2).join(",") || "-"),
+      "small=" + taps.length
+    ].join(" ");
   });
 }
 
@@ -81,17 +81,17 @@ test("phone layout audit v2", async ({ page }) => {
         filtersOpen: document.querySelector("#map-filter-panel")?.hasAttribute("open")
       };
     });
-    rows.push({ p: "map", width, height, ...shell, ...(await probe(page)) });
+    rows.push("map " + width + "x" + height + " " + Object.entries(shell).map(([k, v]) => k + "=" + v).join(" ") + " " + (await probe(page)));
 
     // Filipino copy is longer; it is where narrow layouts tend to fail.
     await page.locator("#language-toggle").click();
     await page.waitForTimeout(300);
-    rows.push({ p: "map-fil", width, height, ...(await page.evaluate(() => ({ header: Math.round(document.querySelector("header.site-header").getBoundingClientRect().height) }))), ...(await probe(page)) });
+    rows.push("map-fil " + width + " " + (await page.evaluate(() => "header=" + Math.round(document.querySelector("header.site-header").getBoundingClientRect().height))) + " " + (await probe(page)));
     await page.locator("#language-toggle").click();
 
     await page.goto("/index.html#report");
     await page.waitForTimeout(300);
-    rows.push({ p: "report", width, height, ...(await probe(page)) });
+    rows.push("report " + width + "x" + height + " " + (await probe(page)));
 
     await page.goto("/intro.html");
     await page.waitForTimeout(300);
@@ -108,7 +108,7 @@ test("phone layout audit v2", async ({ page }) => {
         slide: Math.round(document.querySelector(".tour-slide.is-active").getBoundingClientRect().height)
       })));
     }
-    rows.push({ p: "intro", width, height, ...intro, slides, ...(await probe(page)) });
+    rows.push("intro " + width + "x" + height + " header=" + intro.header + " slides=" + slides.map(s_ => s_.stage + "/" + s_.slide).join(",") + " " + (await probe(page)));
   }
 
   throw new Error("PHONE-AUDIT2 " + JSON.stringify(rows));
