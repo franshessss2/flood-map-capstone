@@ -37,4 +37,6 @@ function setupResume() {
 }
 
 if (location.hash === "#map") location.replace("./index.html#map");
+// This runs from the head without waiting for the walkthrough module, so a fast first tap
+// still resumes the saved public state.
 else if (globalThis.document) setupResume();
