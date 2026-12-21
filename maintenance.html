@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1c413b">
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'none'; connect-src 'none'; frame-src 'none'; manifest-src 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; manifest-src 'none'">
     <link rel="stylesheet" href="./css/tokens.css">
     <link rel="stylesheet" href="./css/maintenance.css">
     <title>PPFM is under maintenance · Puerto Princesa Flood Map</title>
@@ -14,7 +14,9 @@
   <body>
     <header class="maintenance-header">
       <div class="maintenance-brand" aria-label="Puerto Princesa Flood Map">
-        <span class="maintenance-mark" aria-hidden="true">PPFM</span>
+        <span class="maintenance-mark" aria-hidden="true">
+          <img src="./icons/icon-192.png" width="46" height="46" alt="">
+        </span>
         <span class="maintenance-brand-copy">
           <strong>PPFM</strong>
           <small>Puerto Princesa Flood Map</small>
@@ -32,12 +34,11 @@
           <p class="eyebrow">Puerto Princesa, Palawan</p>
           <h1 id="maintenance-title">PPFM is under maintenance.</h1>
           <p class="lead">We are making updates to the flood reporting service and its safety controls.</p>
-          <p>Map viewing and resident reporting are paused for now. Please check back later; no action is needed on this page.</p>
+          <p class="supporting-copy">Map viewing and resident reporting are paused for now. Please check back later; no action is needed on this page.</p>
 
-          <div class="maintenance-notice" role="status" aria-live="polite">
-            <span class="notice-dot" aria-hidden="true"></span>
+          <div class="maintenance-notice" role="status" aria-labelledby="service-status-title">
             <span class="notice-copy">
-              <strong>Service status</strong>
+              <strong id="service-status-title">Service status</strong>
               <span>The service will return after the maintenance work is complete.</span>
             </span>
           </div>
@@ -45,21 +46,24 @@
 
         <div class="maintenance-art" aria-hidden="true">
           <span class="art-label">Service paused</span>
-          <svg viewBox="0 0 240 200" focusable="false">
-            <path class="art-sun" d="M120 22v18M120 160v18M40 100H22M218 100h-18M63 43 50 30M177 157l13 13M63 157l-13 13M177 43l13-13"></path>
-            <circle class="art-sun-ring" cx="120" cy="100" r="44"></circle>
-            <path class="art-water" d="M22 145c18-13 35-13 53 0s35 13 53 0 35-13 53 0 35 13 53 0v33H22Z"></path>
-            <path class="art-line" d="M73 100h94M73 119h64"></path>
-            <circle class="art-check" cx="120" cy="100" r="10"></circle>
-            <path class="art-check-mark" d="m115 100 4 4 8-9"></path>
+          <svg class="art-scene" viewBox="0 0 120 96" focusable="false">
+            <path class="art-board" d="M15 18h90v60H15z"></path>
+            <path class="art-grid" d="M15 48h90M60 18v60"></path>
+            <path class="art-ridge" d="m25 64 16-25 12 16 15-24 27 33"></path>
+            <path class="art-water" d="M18 67c12-7 22-7 34 0s22 7 34 0 23-7 34 0v11H18Z"></path>
+            <circle class="art-pause-ring" cx="60" cy="35" r="19"></circle>
+            <circle class="art-pause-face" cx="60" cy="35" r="15"></circle>
+            <path class="art-pause-bars" d="M56 29v12m8-12v12"></path>
           </svg>
           <span class="art-caption">Updates in progress</span>
         </div>
       </section>
 
       <aside class="emergency-note" aria-labelledby="emergency-title">
-        <h2 id="emergency-title">Immediate danger?</h2>
-        <p>Call 911 and follow official PAGASA and local-government guidance. PPFM is not emergency dispatch or an official warning service.</p>
+        <div class="emergency-copy">
+          <h2 id="emergency-title">Immediate danger?</h2>
+          <p><strong>Call 911</strong> and follow official PAGASA and local-government guidance. PPFM is not emergency dispatch or an official warning service.</p>
+        </div>
       </aside>
     </main>
 
