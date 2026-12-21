@@ -264,9 +264,9 @@ h3 { color: var(--ppfm-forest-850); }
 .map-workspace { display: grid; gap: 14px; align-items: start; }
 .map-canvas-column, .map-side-column { min-width: 0; }
 @media (min-width: 761px) {
-  /* Give the heading and the map controls one calm breath between them. The
-     padding moves the complete workspace together, including the right card. */
-  .map-workspace { padding-top: 16px; }
+  /* Keep the complete workspace visibly separated from the heading. The
+     padding moves the toolbar, map, and right card together. */
+  .map-workspace { padding-top: 40px; }
 }
 .map-side-column { display: grid; gap: 12px; }
 /* Let the tool band span the workspace: the rainfall card can sit beside the

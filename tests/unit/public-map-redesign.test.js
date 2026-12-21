@@ -57,7 +57,7 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.match(html, /<section id="home-rainfall"[\s\S]*?<\/section>\s*<\/div>\s*<div class="map-canvas-column">[\s\S]*?<p id="map-data-status"/);
   // It hugs the band's right edge and shrinks before it wraps.
   assert.match(css, /\.map-toolbar \{ grid-column: 1 \/ -1; justify-content: flex-start; margin: 0 0 8px; \}/);
-  assert.match(css, /@media \(min-width: 761px\) \{[\s\S]*?\.map-workspace \{ padding-top: 16px; \}/);
+  assert.match(css, /@media \(min-width: 761px\) \{[\s\S]*?\.map-workspace \{ padding-top: 40px; \}/);
   assert.match(css, /\.map-toolbar > \.home-rainfall \{ flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; \}/);
   // No header grid column parks it beside the title any more.
   assert.doesNotMatch(base, /#v-map > #home-rainfall/);
