@@ -385,6 +385,7 @@ test("a fresh map visit starts at the view heading instead of the map canvas", a
   };
 
   const heading = await box("#map-title");
+  const lead = await box("#v-map > .view-header .section-lead");
   const card = await box("#home-rainfall");
   const tools = await box(".map-tools");
   const canvas = await box("#map");
@@ -392,6 +393,7 @@ test("a fresh map visit starts at the view heading instead of the map canvas", a
   // The heading, the rainfall estimate, and the tool band all start on screen.
   expect(heading.y).toBeGreaterThanOrEqual(-1);
   expect(heading.y).toBeLessThan(200);
+  expect(tools.y - (lead.y + lead.height)).toBeGreaterThanOrEqual(28);
   expect(card.y).toBeGreaterThan(heading.y);
   expect(card.y + card.height).toBeLessThanOrEqual(900);
   expect(tools.y + tools.height).toBeLessThanOrEqual(900);
