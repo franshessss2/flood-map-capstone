@@ -264,7 +264,10 @@ h3 { color: var(--ppfm-forest-850); }
 .map-workspace { display: grid; gap: 14px; align-items: start; }
 .map-canvas-column, .map-side-column { min-width: 0; }
 .map-side-column { display: grid; gap: 12px; }
-.map-toolbar { justify-content: flex-start; margin: 0 0 8px; }
+/* Let the tool band span the workspace: the rainfall card can sit beside the
+   three controls instead of wrapping into the map column and looking like it
+   belongs to the canvas. The map and side information start below this row. */
+.map-toolbar { grid-column: 1 / -1; justify-content: flex-start; margin: 0 0 8px; }
 /* The rainfall estimate sits in the tool band rather than floating beside the heading:
    same row as the map buttons, pushed to the band's right edge and shrunk before wrapping. */
 .map-toolbar > .home-rainfall { flex: 1 1 20rem; min-width: 0; margin: 0; margin-inline-start: auto; }

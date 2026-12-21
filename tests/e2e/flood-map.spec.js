@@ -406,12 +406,18 @@ test("the rainfall estimate sits at the right end of the map tool band", async (
   const toolbarBox = await box(toolbar);
   const toolsBox = await box(tools);
 
-  // The card is inside the button band rather than floating beside the heading.
-  expect(cardBox.y).toBeGreaterThanOrEqual(toolbarBox.y - 1);
-  expect(cardBox.y).toBeLessThan(toolsBox.y + toolsBox.height);
-  // Buttons hold the left end, the card holds the right end.
+  const workspaceBox = await box(".map-workspace");
+  const canvasBox = await box(".map-canvas-column");
+  const sideBox = await box(".map-side-column");
+
+  // The whole tool band owns the top row. Buttons hold the left end and the
+  // rainfall card holds the right end, above the map and side information.
+  expect(Math.abs(toolbarBox.x - workspaceBox.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(toolbarBox.width - workspaceBox.width)).toBeLessThanOrEqual(1);
   expect(toolsBox.x + toolsBox.width).toBeLessThanOrEqual(cardBox.x + 1);
   expect(Math.abs(cardBox.x + cardBox.width - (toolbarBox.x + toolbarBox.width))).toBeLessThanOrEqual(1);
+  expect(canvasBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
+  expect(sideBox.y).toBeGreaterThanOrEqual(toolbarBox.y + toolbarBox.height - 1);
 
   // Phones stack the card under the buttons rather than squeezing it beside them.
   await page.setViewportSize({ width: 390, height: 844 });
