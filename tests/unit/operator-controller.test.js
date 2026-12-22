@@ -4,6 +4,7 @@ import test from "node:test";
 
 const root = new URL("../../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
+const readBinary = path => readFile(new URL(path, root));
 
 test("the private controller is a separate Android package without launcher navigation", async () => {
   const [gradle, client, activity, settings] = await Promise.all([
@@ -18,6 +19,23 @@ test("the private controller is a separate Android package without launcher navi
   assert.match(client, /operator-control/);
   assert.doesNotMatch(client + activity, /ACTION_VIEW|startActivity|WebView\s*\(|pages\.dev/);
   assert.doesNotMatch(client + activity, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_/);
+});
+
+test("the controller wires both live-mode controls and uses the public PPFM artwork", async () => {
+  const [activity, manifest, icon, publicIcon] = await Promise.all([
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt"),
+    read("android/operator/src/main/AndroidManifest.xml"),
+    readBinary("android/operator/src/main/res/drawable-nodpi/ic_launcher.png"),
+    readBinary("icons/icon-192.png")
+  ]);
+
+  assert.match(activity, /maintenanceButton\.setOnClickListener\s*\{\s*requestMode\(LiveMode\.MAINTENANCE\)\s*\}/);
+  assert.match(activity, /deployedButton\.setOnClickListener\s*\{\s*requestMode\(LiveMode\.DEPLOYED\)\s*\}/);
+  assert.match(activity, /R\.drawable\.ic_launcher/);
+  assert.match(manifest, /android:icon="@drawable\/ic_launcher"/);
+  assert.match(manifest, /android:roundIcon="@drawable\/ic_launcher"/);
+  assert.deepEqual(icon, publicIcon);
+  assert.doesNotMatch(activity + manifest, /ic_ppfm_pin/);
 });
 
 test("the controller sends only the two server-defined modes and no deployment URL", async () => {

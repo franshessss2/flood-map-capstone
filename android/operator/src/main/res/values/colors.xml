@@ -1,14 +1,15 @@
 <resources>
-    <color name="ppfm_ink">#12352D</color>
-    <color name="ppfm_muted">#4B665D</color>
-    <color name="ppfm_background">#F4F8F5</color>
-    <color name="ppfm_surface">#FFFFFF</color>
-    <color name="ppfm_border">#D3E1DA</color>
-    <color name="ppfm_primary">#17695B</color>
-    <color name="ppfm_primary_dark">#0F5146</color>
-    <color name="ppfm_maintenance">#A95D21</color>
-    <color name="ppfm_deployed">#17695B</color>
-    <color name="ppfm_error_background">#FFF0EC</color>
-    <color name="ppfm_error">#8C2F22</color>
-    <color name="ppfm_success_background">#E7F5EC</color>
+    <!-- Keep the private controller on the same approved civic palette as the live PPFM site. -->
+    <color name="ppfm_ink">#1B4039</color>
+    <color name="ppfm_muted">#476158</color>
+    <color name="ppfm_background">#F4F2E9</color>
+    <color name="ppfm_surface">#FFFEFA</color>
+    <color name="ppfm_border">#C7D2C8</color>
+    <color name="ppfm_primary">#1C413B</color>
+    <color name="ppfm_primary_dark">#102F2B</color>
+    <color name="ppfm_maintenance">#8A5A08</color>
+    <color name="ppfm_deployed">#1C413B</color>
+    <color name="ppfm_error_background">#F5E0E3</color>
+    <color name="ppfm_error">#9F4933</color>
+    <color name="ppfm_success_background">#E1EEE5</color>
 </resources>
