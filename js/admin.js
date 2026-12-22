@@ -20,6 +20,7 @@ const checked = new Set();
 let viewVersion = 0;
 let detailVersion = 0;
 let unread = 0;
+let signOutInFlight = false;
 let disconnect;
 let notificationTimer;
 let photoUrl;
@@ -494,6 +495,9 @@ export function leaveAdmin() {
   adminViewVersion++;
   viewVersion++;
   detailVersion++;
+  // A review request that belongs to the old route must not leave the newly opened
+  // reviewer panel permanently locked while its stale promise is still pending.
+  busy = false;
   verificationRequest = null;
   bulkRequest = null;
   reviewIds = [];
@@ -518,6 +522,8 @@ export function isAdminSessionActive() {
 }
 
 async function signOutAdmin(message = "") {
+  if (signOutInFlight) return;
+  signOutInFlight = true;
   authed = false;
   passwordRecovery = false;
   sessionVersion++;
@@ -539,10 +545,19 @@ async function signOutAdmin(message = "") {
   $("#realtime-status").textContent = "";
   resetAdvisoryEditor();
   updateBadge();
+  // Hide both the old reviewer panel and the sign-in form until the SDK has
+  // completed sign-out, so a fast second login cannot race the old logout.
+  await showAdmin();
+  try {
+    await API.logout();
+  } catch (error) {
+    if (!message) toast(error.message);
+  } finally {
+    signOutInFlight = false;
+  }
+  notifyAdminSession();
   await showAdmin();
   $("#lpw").focus();
-  await API.logout().catch(error => { if (!message) toast(error.message); });
-  notifyAdminSession();
   if (message) toast(message);
 }
 
@@ -563,11 +578,12 @@ async function leavePasswordRecovery(message = "") {
 }
 
 export async function showAdmin() {
-  $("#lf").hidden = authed || passwordRecovery;
-  $("#password-recovery").hidden = !passwordRecovery;
-  $("#ad").hidden = !authed;
-  $("#le").hidden = !live;
+  $("#lf").hidden = authed || passwordRecovery || signOutInFlight;
+  $("#password-recovery").hidden = !passwordRecovery || signOutInFlight;
+  $("#ad").hidden = !authed || signOutInFlight;
+  $("#le").hidden = !live || signOutInFlight;
   if (!authed) {
+    if (signOutInFlight) return;
     if (passwordRecovery) $("#reset-password").focus();
     else if (focusSignIn) {
       focusSignIn = false;
@@ -653,6 +669,7 @@ export function initAdmin() {
 
   $("#lf").onsubmit = async event => {
     event.preventDefault();
+    if (signOutInFlight) return;
     // Keyboard submission on older Android WebViews can leave SubmitEvent.submitter null.
     const submit = event.submitter ?? $("#lf button[type=\"submit\"]");
     let loginSession = null;

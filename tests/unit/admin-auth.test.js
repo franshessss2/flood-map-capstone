@@ -53,7 +53,11 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
 test("admin route changes and session changes invalidate private UI work", async () => {
   const [admin, app] = await Promise.all([source("js/admin.js"), source("js/app.js")]);
 
-  assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?verificationRequest = null;[\s\S]*?bulkRequest = null;[\s\S]*?revokePhoto\(\);[\s\S]*?#bulk-confirm-dialog/);
+  assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?busy = false;\s*verificationRequest = null;[\s\S]*?bulkRequest = null;[\s\S]*?revokePhoto\(\);[\s\S]*?#bulk-confirm-dialog/);
+  assert.match(admin, /let signOutInFlight = false;/);
+  assert.match(admin, /async function signOutAdmin\(message = ""\) \{\s*if \(signOutInFlight\) return;\s*signOutInFlight = true;[\s\S]*?await showAdmin\(\);\s*try \{\s*await API\.logout\(\);[\s\S]*?finally \{\s*signOutInFlight = false;\s*\}[\s\S]*?await showAdmin\(\);/);
+  assert.match(admin, /\$\("#lf"\)\.hidden = authed \|\| passwordRecovery \|\| signOutInFlight;/);
+  assert.match(admin, /\$\("#lf"\)\.onsubmit = async event => \{\s*event\.preventDefault\(\);\s*if \(signOutInFlight\) return;/);
   assert.match(admin, /const session = sessionVersion;[\s\S]*?if \(!currentSession\(session\) \|\| view !== adminViewVersion \|\| !adminIsVisible\(\)\) return;/);
   assert.match(admin, /async function counts\(\) \{\s*const session = sessionVersion;\s*const view = adminViewVersion;[\s\S]*?if \(currentSession\(session\) && view === adminViewVersion && adminIsVisible\(\)/);
   assert.match(admin, /const view = adminViewVersion;[\s\S]*?if \(!currentSession\(session\) \|\| view !== adminViewVersion \|\| !adminIsVisible\(\)\) return;/);
