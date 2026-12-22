@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">PPFM</string>
-    <string name="app_subtitle">Private master controller</string>
+    <string name="app_subtitle">Private live-site control</string>
     <string name="login_title">Sign in to control the live site</string>
     <string name="login_help">Use an existing allowlisted PPFM operator account. This app never stores your password or deployment credentials.</string>
     <string name="email_hint">Operator email</string>

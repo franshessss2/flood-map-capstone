@@ -50,7 +50,8 @@ test("maintenance page is standalone, no-script, and safe to publish", async () 
   assert.match(css, /:focus-visible/);
   assert.match(publish, /"maintenance\.html"/);
   assert.match(serve, /index\\.html\|intro\\.html\|maintenance\\.html/);
-  assert.match(guide, /hosting-level maintenance switch/);
+  assert.match(guide, /runtime-mode\.json/);
+  assert.match(guide, /Cloudflare Pages redirects/);
   assert.match(guide, /no-store/);
   assert.match(guide, /Do not place a secret maintenance bypass/);
 });

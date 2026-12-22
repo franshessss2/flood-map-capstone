@@ -42,6 +42,22 @@ test("the public map starts from the shared service, not fictional browser recor
   await expect(page.locator("#map .flood-pin")).toHaveCount(0);
 });
 
+test("an already-open map tab leaves when the published mode changes to maintenance", async ({ page }) => {
+  let mode = "deployed";
+  await page.route("**/runtime-mode.json*", route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({ mode })
+  }));
+
+  await page.goto("/index.html#map");
+  await expect(page.locator("#v-map")).toBeVisible();
+
+  mode = "maintenance";
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page).toHaveURL(/\/maintenance\.html$/);
+  await expect(page.locator("#maintenance-title")).toHaveText("PPFM is under maintenance.");
+});
+
 test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
   await page.goto("/intro.html#map");
 
