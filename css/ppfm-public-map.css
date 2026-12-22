@@ -535,6 +535,8 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
   .home-rainfall, .rainfall-metric, .rainfall-head, .rainfall-meta { min-width: 0; }
   .rainfall-meta small { overflow-wrap: anywhere; }
   .site-nav .public-links a, .site-nav .nav-actions > * { min-height: 44px; }
+  button, summary, input, select, textarea { min-height: 44px; }
+  .site-nav .nav-actions { align-items: stretch; }
   .map-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -555,6 +557,7 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
     left: auto;
   }
   .footer-links a { min-height: 44px; align-items: center; }
+  .map-sheet-controls button { min-height: 44px; }
   .leaflet-popup-content-wrapper { max-width: calc(100vw - 46px); }
   .leaflet-popup-content {
     max-width: calc(100vw - 78px);

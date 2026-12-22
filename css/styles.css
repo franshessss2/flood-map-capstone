@@ -1710,6 +1710,7 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .report-draft-panel, .bar, .filters { min-width: 0; }
   .page-heading > div, .report-draft-panel > div, .admin-login-actions > *,
   .bar > *, .filters > label, .filters > button { min-width: 0; }
+  button, summary, input, select, textarea { min-height: 44px; }
   .page-heading h2, .section-lead, .notice h3, .notice p, .notice-body,
   .report-step h3, .report-step p, .report-step small, .admin-login-help,
   .queue-summary, .chart-takeaway, .prose p, .prose li { overflow-wrap: anywhere; }
