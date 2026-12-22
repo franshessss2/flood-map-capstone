@@ -43,7 +43,7 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(admin, /await leavePasswordRecovery\("Password updated\. Sign in with your new password\."\)/);
   assert.match(admin, /function focusReviewResult\(trigger\) \{[\s\S]*?if \(!adminIsVisible\(\)\) return;[\s\S]*?trigger instanceof HTMLElement && trigger\.isConnected[\s\S]*?const heading = \$\("#dt h3"\);[\s\S]*?heading\.focus\(\);/);
   assert.match(admin, /focusReviewResult\(request\.trigger\)/);
-  assert.match(admin, /review\(ids, "rejected", reason\)\.finally\(\(\) => focusReviewResult\(trigger\)\)/);
+  assert.match(admin, /finallyPromise\(review\(ids, "rejected", reason\), \(\) => focusReviewResult\(trigger\)\)/);
   assert.match(admin, /const MAX_EXPORT_ROWS = 10_000/);
   assert.match(admin, /batch\.count > MAX_EXPORT_ROWS/);
   assert.match(admin, /publication_updated_at/);

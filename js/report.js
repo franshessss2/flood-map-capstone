@@ -48,7 +48,10 @@ function createRequestId() {
   cryptoApi.getRandomValues(bytes);
   bytes[6] = bytes[6] & 0x0f | 0x40;
   bytes[8] = bytes[8] & 0x3f | 0x80;
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  const hex = Array.from(bytes, byte => {
+    const value = byte.toString(16);
+    return (byte < 16 ? "0" : "") + value;
+  }).join("");
   return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" +
     hex.slice(16, 20) + "-" + hex.slice(20);
 }
@@ -216,13 +219,47 @@ async function setPin(lat, lng) {
   persistReportDraft();
 }
 
+function readFileBytes(file) {
+  if (typeof file?.arrayBuffer === "function") {
+    return file.arrayBuffer().then(buffer => new Uint8Array(buffer));
+  }
+  // Blob.arrayBuffer() arrived after the oldest Android WebView versions supported by
+  // the wrapper. FileReader is the older equivalent and keeps the image-bomb preflight
+  // ahead of any browser decode or preview.
+  if (typeof globalThis.FileReader !== "function") {
+    return Promise.reject(new Error("The selected image could not be opened."));
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new globalThis.FileReader();
+    const finish = () => {
+      reader.onload = null;
+      reader.onerror = null;
+      reader.onabort = null;
+    };
+    reader.onload = () => {
+      const result = reader.result;
+      finish();
+      if (!result || typeof result.byteLength !== "number") {
+        reject(new Error("The selected image could not be opened."));
+        return;
+      }
+      resolve(new Uint8Array(result));
+    };
+    reader.onerror = reader.onabort = () => {
+      finish();
+      reject(new Error("The selected image could not be opened."));
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
 async function inspectPhotoSource(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12_000_000) {
     throw new Error("Choose a JPEG, PNG, or WebP photo up to 12 MB.");
   }
   // A small compressed file can still expand to an enormous pixel buffer. Inspect its
   // header before assigning it to an image element or asking the browser to decode it.
-  const sourceDimensions = sourceImageDimensions(new Uint8Array(await file.arrayBuffer()));
+  const sourceDimensions = sourceImageDimensions(await readFileBytes(file));
   if (!sourceDimensions) throw new Error("The selected image could not be opened.");
   if (!isSourceImageWithinLimit(sourceDimensions)) {
     throw new Error("Choose a photo no larger than 16 megapixels.");
@@ -359,6 +396,12 @@ function challengeToken() {
   return challenge && challenge.expires > Date.now() ? challenge.token : null;
 }
 
+function syncDepthChoiceState() {
+  $("#fd").querySelectorAll(".depth-choice").forEach(label => {
+    label.classList.toggle("is-selected", Boolean(label.querySelector("input:checked")));
+  });
+}
+
 function renderDepthOptions() {
   const fieldset = $("#fd");
   const legend = node("legend", "Water depth");
@@ -401,6 +444,7 @@ function renderDepthOptions() {
     label.append(input, illustration, node("span", name));
     return label;
   }));
+  syncDepthChoiceState();
 }
 
 function setStep(step, focus = true) {
@@ -410,6 +454,7 @@ function setStep(step, focus = true) {
     const indicator = $('#report-steps li[data-step="' + number + '"]');
     if (number === step) indicator.setAttribute("aria-current", "step");
     else indicator.removeAttribute("aria-current");
+    indicator.classList.toggle("is-complete", number < step);
   }
   if (step === 1) reportMap.invalidateSize();
   if (step === 3) {
@@ -630,6 +675,7 @@ export function initReport() {
     setStep(3);
   };
   $("#fd").addEventListener("input", event => {
+    syncDepthChoiceState();
     if (!event.target.checked) return;
     invalidateReportRetry();
     persistReportDraft();

@@ -1,7 +1,7 @@
 import { API } from "./api.js";
 import { resetAdvisoryEditor, showAdvisoryEditor } from "./advisories.js";
 import { live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
-import { $, button, dd, fmt, node, options, toast } from "./dom.js";
+import { $, button, dd, finallyPromise, fmt, node, options, toast } from "./dom.js";
 import { csvCell, dateBoundary } from "./domain.js";
 import { barangayNames } from "./map.js";
 import { rain } from "./stats.js";
@@ -708,7 +708,7 @@ export function initAdmin() {
     bulkRequest = null;
     $("#bulk-confirm-dialog").close("confirm");
     if (request.status === "rejected") rejectWithReason(request.ids, request.trigger);
-    else void review(request.ids, request.status).finally(() => focusReviewResult(request.trigger));
+    else void finallyPromise(review(request.ids, request.status), () => focusReviewResult(request.trigger));
   };
   $("#bulk-confirm-dialog").addEventListener("close", () => {
     if ($("#bulk-confirm-dialog").returnValue !== "confirm") bulkRequest?.trigger?.focus();
@@ -732,7 +732,7 @@ export function initAdmin() {
     const ids = [...reviewIds];
     const trigger = dialogTrigger;
     $("#reject-dialog").close("confirm");
-    void review(ids, "rejected", reason).finally(() => focusReviewResult(trigger));
+    void finallyPromise(review(ids, "rejected", reason), () => focusReviewResult(trigger));
   };
   $("#photo-close").onclick = () => $("#photo-dialog").close();
   $("#photo-dialog").addEventListener("close", () => {

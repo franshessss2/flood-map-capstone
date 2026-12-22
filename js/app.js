@@ -212,7 +212,7 @@ $("#print-stats").onclick = () => {
   const now = new Date();
   $("#print-date").dateTime = now.toISOString();
   $("#print-date").textContent = "Printed " + new Intl.DateTimeFormat("en-PH", {
-    dateStyle: "long", timeZone: "Asia/Manila"
+    year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Manila"
   }).format(now);
   window.print();
 };
@@ -221,11 +221,28 @@ document.addEventListener("visibilitychange", () => {
   document.documentElement.classList.toggle("motion-paused", document.hidden);
 });
 document.documentElement.classList.toggle("motion-paused", document.hidden);
-const mapSheetObserver = new IntersectionObserver(([entry]) => {
-  const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
+function syncMapSheetActivity() {
+  const shell = $(".map-shell");
+  if (!shell) return;
+  const rect = shell.getBoundingClientRect();
+  const viewport = Math.max(1, window.innerHeight);
+  const visible = Math.max(0, Math.min(rect.bottom, viewport) - Math.max(rect.top, 0));
+  const active = visible / Math.max(1, rect.height) >= .5 && !$("#v-map").hidden;
   document.body.classList.toggle("map-sheet-active", active);
-}, { threshold: [0, .5] });
-mapSheetObserver.observe($(".map-shell"));
+}
+if (typeof IntersectionObserver === "function") {
+  const mapSheetObserver = new IntersectionObserver(([entry]) => {
+    const active = entry.isIntersecting && entry.intersectionRatio >= .5 && !$("#v-map").hidden;
+    document.body.classList.toggle("map-sheet-active", active);
+  }, { threshold: [0, .5] });
+  mapSheetObserver.observe($(".map-shell"));
+} else {
+  // IntersectionObserver is absent from some older WebViews. Keep the fixed phone
+  // report sheet usable with a small scroll/resize fallback instead of failing app boot.
+  window.addEventListener("scroll", syncMapSheetActivity, { passive: true });
+  window.addEventListener("resize", syncMapSheetActivity, { passive: true });
+  syncMapSheetActivity();
+}
 function setMapSheetSnap(snap) {
   const sheet = $("#map-report-sheet");
   const details = $("#map-reports");

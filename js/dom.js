@@ -28,6 +28,15 @@ export function timeoutSignal(milliseconds) {
   return controller.signal;
 }
 
+// Promise finalization is absent from some unupdated Android System WebView releases.
+// Preserve the usual value/error semantics without requiring a prototype polyfill.
+export function finallyPromise(promise, callback) {
+  return promise.then(
+    value => Promise.resolve(callback()).then(() => value),
+    error => Promise.resolve(callback()).then(() => { throw error; })
+  );
+}
+
 export function node(tag, text, className) {
   const item = document.createElement(tag);
   if (text != null) item.textContent = text;
@@ -75,11 +84,14 @@ export function dismissToast() {
   toastPreviousFocus = null;
 }
 
+// Use component options instead of dateStyle/timeStyle, which are absent from older
+// Android WebViews even when Intl.DateTimeFormat itself is available.
 const manila = new Intl.DateTimeFormat("en-PH", {
-  timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short"
+  timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric",
+  hour: "numeric", minute: "2-digit"
 });
 const manilaDay = new Intl.DateTimeFormat("en-PH", {
-  timeZone: "Asia/Manila", dateStyle: "medium"
+  timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric"
 });
 export function fmt(value) {
   const date = new Date(value);

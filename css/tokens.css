@@ -66,8 +66,17 @@
   --dur-view: 150ms;
   --dur-map: 280ms;
   --dur-data: 420ms;
-  --sheet-half-height: 48dvh;
-  --sheet-full-height: 82dvh;
+  /* The vh values keep the sheet usable in older WebViews; modern browsers below
+     replace them with dynamic viewport units, and app.js later supplies measured pixels. */
+  --sheet-half-height: 48vh;
+  --sheet-full-height: 82vh;
+}
+
+@supports (height: 1dvh) {
+  :root {
+    --sheet-half-height: 48dvh;
+    --sheet-full-height: 82dvh;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

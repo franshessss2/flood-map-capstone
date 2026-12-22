@@ -1,6 +1,6 @@
 import { CFG, D, live } from "./config.js";
 import { API } from "./api.js";
-import { $, button, dd, fmt, fmtDay, hasOwn, node, options, toast } from "./dom.js";
+import { $, button, dd, finallyPromise, fmt, fmtDay, hasOwn, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
@@ -93,7 +93,8 @@ async function loadBoundaryLayer() {
     }).then(layer => {
       if (layer) barangayBoundaryLayer = layer;
       return layer;
-    }).finally(() => { boundaryLayerLoad = null; });
+    });
+    boundaryLayerLoad = finallyPromise(boundaryLayerLoad, () => { boundaryLayerLoad = null; });
   }
   return boundaryLayerLoad;
 }

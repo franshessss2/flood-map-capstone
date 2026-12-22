@@ -78,6 +78,21 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.match(base, /@media \(max-width: 365px\) \{[\s\S]*?\.field-pair \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
 
+test("critical phone enhancements keep a baseline WebView fallback", async () => {
+  const [base, publicMap, tokens] = await Promise.all([
+    source("css/styles.css"),
+    source("css/ppfm-public-map.css"),
+    source("css/tokens.css")
+  ]);
+
+  assert.match(base, /\.report-steps li\.is-complete/);
+  assert.match(base, /\.depth-choice\.is-selected/);
+  assert.match(publicMap, /\.identity\.has-site-seal \.brand-mark/);
+  assert.match(publicMap, /\.depth-choice\.is-selected/);
+  assert.match(tokens, /--sheet-half-height: 48vh;/);
+  assert.match(tokens, /@supports \(height: 1dvh\)/);
+});
+
 test("the empty verified-report state is centered inside the map report card", async () => {
   const base = await source("css/styles.css");
 

@@ -11,7 +11,7 @@ test("a report retry retains one in-memory UUID until the resident changes the r
   assert.match(source, /let reportVersion = 0;/);
   assert.match(source, /function invalidateReportRetry\(\) \{\s*reportVersion\+\+;\s*reportRequestId = null;/);
   assert.match(source, /const version = reportVersion;[\s\S]*?const photo = acceptsPhotos \? await shrink[\s\S]*?if \(version !== reportVersion\)/);
-  assert.match(source, /function createRequestId\(\) \{[\s\S]*?cryptoApi\?\.randomUUID[\s\S]*?cryptoApi\?\.getRandomValues[\s\S]*?bytes\[6\] = bytes\[6\] & 0x0f \| 0x40[\s\S]*?return hex\.slice\(0, 8\)/);
+  assert.match(source, /function createRequestId\(\) \{[\s\S]*?cryptoApi\?\.randomUUID[\s\S]*?cryptoApi\?\.getRandomValues[\s\S]*?bytes\[6\] = bytes\[6\] & 0x0f \| 0x40[\s\S]*?byte < 16 \? "0" : ""[\s\S]*?return hex\.slice\(0, 8\)/);
   assert.match(source, /const id = reportRequestId \?\?= createRequestId\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*clearBarangayError\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*updateNoteCount\(\);/);
