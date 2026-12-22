@@ -100,7 +100,10 @@ export async function showAdvisoryEditor() {
     if (Date.parse(row.expires_at) <= Date.now()) item.append(node("span", "Expired", "tag rejected"));
     const actions = node("div", null, "bar");
     const edit = button("Edit", () => {
+      // Choosing another card supersedes any pending save for the previous editor.
+      request++;
       editing = row.id;
+      $("#advisory-save").disabled = false;
       $("#at").value = row.title;
       $("#ab").value = row.body;
       $("#as").value = row.severity;
