@@ -46,6 +46,7 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
   assert.match(css, /\.site-nav \.public-links a\[aria-current="page"\][\s\S]*?box-shadow: none;/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.site-nav \.nav-actions \{ display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; margin-left: auto; \}[\s\S]*?\.site-nav \.nav-actions > \* \{ width: auto; \}/);
+  assert.match(css, /\.site-nav \.nav-actions \.intro-link,[\s\S]*?\.site-nav \.nav-actions a\.p,[\s\S]*?\.site-nav \.nav-actions \.language-toggle \{ min-height: 44px; \}/);
   // The final phone pass owns the cascade after the older redesign blocks: controls stack
   // rather than shrinking into a second visual column, and the map action clears the
   // attribution strip.

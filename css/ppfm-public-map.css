@@ -537,6 +537,11 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
   .home-rainfall, .rainfall-metric, .rainfall-head, .rainfall-meta { min-width: 0; }
   .rainfall-meta small { overflow-wrap: anywhere; }
   .site-nav .public-links a, .site-nav .nav-actions > * { min-height: 44px; }
+  /* The compact max-480 rules above are more specific for the intro and report links;
+     restate the touch target here so those controls cannot fall back to 40px. */
+  .site-nav .nav-actions .intro-link,
+  .site-nav .nav-actions a.p,
+  .site-nav .nav-actions .language-toggle { min-height: 44px; }
   button, summary, input, select, textarea { min-height: 44px; }
   .site-nav .nav-actions { align-items: stretch; }
   .map-toolbar {
