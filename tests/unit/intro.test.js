@@ -139,7 +139,9 @@ test("the public entry and orientation pages follow the deployed mode marker", a
   assert.match(entry, /location\?\.replace\?\.\("\.\/maintenance\.html"\)/);
   assert.match(entry, /visibilitychange/);
   assert.match(entry, /pagehide/);
-  assert.doesNotMatch(entry, /location\.hash/);
+  assert.match(entry, /isBareApplicationDocument/);
+  assert.match(entry, /current\?\.hash/);
+  assert.match(entry, /current\?\.search/);
 
   const targets = [];
   let mode = "deployed";

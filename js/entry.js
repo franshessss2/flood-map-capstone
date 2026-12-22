@@ -15,6 +15,12 @@ function redirectToMaintenance() {
   globalThis.location?.replace?.("./maintenance.html");
 }
 
+function isBareApplicationDocument() {
+  const current = globalThis.location;
+  const pathname = String(current?.pathname ?? "");
+  return (pathname === "/" || pathname.endsWith("/index.html")) && !current?.hash && !current?.search;
+}
+
 async function checkPublishedMode() {
   if (modeCheckInFlight || modeRedirected || isMaintenanceDocument()) return;
   const request = globalThis.fetch;
@@ -27,7 +33,12 @@ async function checkPublishedMode() {
       credentials: "same-origin",
       headers: { Accept: "application/json" }
     });
-    if (!response?.ok) return;
+    if (!response?.ok) {
+      // The source-only local preview has no generated marker yet. Preserve its
+      // maintenance-first bare entry without interfering with hash or auth routes.
+      if (response?.status === 404 && isBareApplicationDocument()) redirectToMaintenance();
+      return;
+    }
     const payload = await response.json();
     if (payload?.mode === "maintenance") redirectToMaintenance();
   } catch {
