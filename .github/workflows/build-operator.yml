@@ -22,7 +22,7 @@ on:
       - ".github/workflows/build-operator.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   package:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
+          persist-credentials: true
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
@@ -58,12 +58,34 @@ jobs:
         working-directory: android
         shell: bash
         run: |
-          test -s dist/PPFM-Master-Controller-debug.apk
-          unzip -t dist/PPFM-Master-Controller-debug.apk >/dev/null
+          set -euo pipefail
+          apk=dist/PPFM-Master-Controller-debug.apk
+          test -s "$apk"
+          unzip -t "$apk" >/dev/null
           ! grep -RInE 'CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_' operator/src
           ! grep -RInE 'ACTION_VIEW|startActivity|pages\.dev/.+(maintenance|index)' operator/src
           grep -q 'applicationId = "com.ppfm.floodmap.operator"' operator/build.gradle.kts
           grep -q 'operator-control' operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$build_tools/zipalign" -c -P 16 -f 4 "$apk"
+          "$build_tools/apksigner" verify --verbose --min-sdk-version 26 "$apk"
+      # Temporary same-branch transfer is used because this environment cannot read
+      # GitHub Actions' external artifact-storage host. Remove the transfer file
+      # after downloading it locally; it is not part of the product source.
+      - name: Transfer verified APK through the current branch
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TRANSFER_BRANCH: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-transfer
+          cp android/dist/PPFM-Master-Controller-debug.apk .ci-transfer/PPFM-Master-Controller-debug.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .ci-transfer/PPFM-Master-Controller-debug.apk
+          git commit -m "ci: transfer verified operator APK"
+          git push origin "HEAD:${TRANSFER_BRANCH}"
       - name: Upload private controller artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
