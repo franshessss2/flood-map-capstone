@@ -39,6 +39,7 @@ The frontend reads from the shared Supabase project. It does not create fictiona
 | Complete the hosted rollout prerequisites and publish the static build | [Production rollout checklist](docs/PRODUCTION_ROLLOUT.md) |
 | Deploy the shared database, storage, authentication, and Edge Functions | [Supabase deployment guide](supabase/README.md) |
 | Build the Android hosted-service wrapper | [Android guide](android/README.md) |
+| Build the private phone-only master controller | [Operator control contract](docs/OPERATOR_CONTROL.md) |
 | Build the Windows hosted-service wrapper | [Windows guide](desktop/README.md) |
 
 ## Architecture

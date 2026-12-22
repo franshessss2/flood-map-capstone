@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PuertoPrincesaFloodMap"
-include(":app")
+include(":app", ":operator")

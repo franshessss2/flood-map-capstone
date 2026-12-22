@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+
+test("the private controller is a separate Android package without launcher navigation", async () => {
+  const [gradle, client, activity, settings] = await Promise.all([
+    read("android/operator/build.gradle.kts"),
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt"),
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt"),
+    read("android/settings.gradle.kts")
+  ]);
+
+  assert.match(gradle, /applicationId\s*=\s*"com\.ppfm\.floodmap\.operator"/);
+  assert.match(settings, /include\(":app",\s*":operator"\)/);
+  assert.match(client, /operator-control/);
+  assert.doesNotMatch(client + activity, /ACTION_VIEW|startActivity|WebView\s*\(|pages\.dev/);
+  assert.doesNotMatch(client + activity, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_/);
+});
+
+test("the controller sends only the two server-defined modes and no deployment URL", async () => {
+  const [client, handler, workflow] = await Promise.all([
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt"),
+    read("supabase/functions/operator-control/handler.ts"),
+    read(".github/workflows/deploy-pages.yml")
+  ]);
+
+  assert.match(client, /MAINTENANCE\("maintenance"\)/);
+  assert.match(client, /DEPLOYED\("deployed"\)/);
+  assert.match(handler, /const modes = new Set<OperatorMode>\(\["maintenance", "deployed"\]\)/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /^\s+push:/m);
+  assert.doesNotMatch(workflow, /^\s+pull_request:/m);
+  assert.doesNotMatch(client, /ACTION_VIEW|startActivity|URL\("https:\/\/flood-map-capstone/);
+});
+
+test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
+  const [handler, workflow, docs] = await Promise.all([
+    read("supabase/functions/operator-control/index.ts"),
+    read(".github/workflows/deploy-pages.yml"),
+    read("docs/OPERATOR_CONTROL.md")
+  ]);
+
+  assert.match(handler, /const repository = "franshessss2\/flood-map-capstone"/);
+  assert.match(handler, /const workflow = "deploy-pages\.yml"/);
+  assert.match(handler, /const approvedRef = "master"/);
+  assert.match(handler, /GITHUB_DEPLOY_TOKEN/);
+  assert.match(workflow, /environment: ppfm-production/);
+  assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+  assert.match(docs, /never put it in the APK or a GitHub workflow file/);
+  assert.match(docs, /PR31 does not add an\s+administrator/);
+  assert.match(docs, /call the function, dispatch a workflow, upload a Pages/);
+});

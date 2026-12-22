@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.PpfmOperator" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">@color/ppfm_primary</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:statusBarColor">@color/ppfm_background</item>
+        <item name="android:navigationBarColor">@color/ppfm_background</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

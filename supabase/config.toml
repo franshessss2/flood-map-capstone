@@ -8,3 +8,8 @@ verify_jwt = false
 
 [functions.admin-alert]
 verify_jwt = false
+
+[functions.operator-control]
+# The function validates the Supabase access token and admins allowlist itself before
+# forwarding a fixed mode to the protected GitHub Actions deployment workflow.
+verify_jwt = false

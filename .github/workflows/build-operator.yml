@@ -1,0 +1,78 @@
+name: Build PPFM master controller APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android/operator/**"
+      - "android/settings.gradle.kts"
+      - "android/build.gradle.kts"
+      - "android/gradle/**"
+      - "android/gradle.properties"
+      - "android/gradlew"
+      - ".github/workflows/build-operator.yml"
+  pull_request:
+    paths:
+      - "android/operator/**"
+      - "android/settings.gradle.kts"
+      - "android/build.gradle.kts"
+      - "android/gradle/**"
+      - "android/gradle.properties"
+      - "android/gradlew"
+      - ".github/workflows/build-operator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build private controller debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Build controller debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set +e
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :operator:assembleDebug 2>&1 | tee build-operator.log
+          build_status=${PIPESTATUS[0]}
+          if [ "$build_status" -ne 0 ]; then
+            diagnostic=$(tail -n 100 build-operator.log | tr '\n' ' ' | sed 's/%/%25/g; s/\r/%0D/g; s/\n/%0A/g')
+            echo "::error title=PPFM controller Gradle output::$diagnostic"
+            exit "$build_status"
+          fi
+          mkdir -p dist
+          cp operator/build/outputs/apk/debug/operator-debug.apk dist/PPFM-Master-Controller-debug.apk
+      - name: Verify controller artifact and source boundaries
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=dist/PPFM-Master-Controller-debug.apk
+          test -s "$apk"
+          unzip -t "$apk" >/dev/null
+          ! grep -RInE 'CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_' operator/src
+          ! grep -RInE 'ACTION_VIEW|startActivity|pages\.dev/.+(maintenance|index)' operator/src
+          grep -q 'applicationId = "com.ppfm.floodmap.operator"' operator/build.gradle.kts
+          grep -q 'operator-control' operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt
+          build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          "$build_tools/zipalign" -c -P 16 -f 4 "$apk"
+          "$build_tools/apksigner" verify --verbose --min-sdk-version 26 "$apk"
+      - name: Upload private controller artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: PPFM-Master-Controller-debug
+          path: android/dist/PPFM-Master-Controller-debug.apk
+          if-no-files-found: error
+          retention-days: 14
