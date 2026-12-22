@@ -22,13 +22,14 @@
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-5. Sign in to the Supabase CLI, set the secrets and deploy both Edge Functions from the repository root. Replace `YOUR_PROJECT_REF` with your project's public reference. Supabase injects the server key. The functions use their own intake and webhook authentication from [config.toml](config.toml). [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started), [Edge Functions configuration](https://supabase.com/docs/guides/functions/function-configuration), [Edge secrets](https://supabase.com/docs/guides/functions/secrets).
+5. Sign in to the Supabase CLI, set the secrets and deploy all three Edge Functions from the repository root. The protected `operator-control` function is required before the private controller can switch the hosted mode. Replace `YOUR_PROJECT_REF` with your project's public reference. Supabase injects the server key. The functions use their own intake, webhook, and operator authentication from [config.toml](config.toml). [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started), [Edge Functions configuration](https://supabase.com/docs/guides/functions/function-configuration), [Edge secrets](https://supabase.com/docs/guides/functions/secrets).
 
    ```sh
    npx supabase@3.5.0 login
    npx supabase@3.5.0 secrets set --remote=YOUR_PROJECT_REF --env-file .env.local
    npx supabase@3.5.0 functions deploy submit-report --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy admin-alert --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   npx supabase@3.5.0 functions deploy operator-control --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    ```
 
 6. In Database → Webhooks, enable webhooks and add a webhook for `INSERT` on `public.reports`. Select HTTP POST and use `https://YOUR_PROJECT_REF.supabase.co/functions/v1/admin-alert`. Set the headers `Content-Type: application/json` and `x-flood-webhook-secret` using the same value as `REPORT_WEBHOOK_SECRET` in the function. Give webhook creation and viewing privileges only to trusted database operators. The function independently checks the report ID and sends a plain-text email with the dashboard link. [Database Webhooks](https://supabase.com/docs/guides/database/webhooks), [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction), [Resend send email](https://resend.com/docs/api-reference/emails/send-email).

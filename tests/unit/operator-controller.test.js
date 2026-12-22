@@ -86,10 +86,11 @@ test("controller reports a missing operator service instead of blaming device co
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
-  const [handler, workflow, docs] = await Promise.all([
+  const [handler, workflow, docs, supabaseReadme] = await Promise.all([
     read("supabase/functions/operator-control/index.ts"),
     read(".github/workflows/deploy-pages.yml"),
-    read("docs/OPERATOR_CONTROL.md")
+    read("docs/OPERATOR_CONTROL.md"),
+    read("supabase/README.md")
   ]);
 
   assert.match(handler, /const repository = "franshessss2\/flood-map-capstone"/);
@@ -101,4 +102,5 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(docs, /never put it in the APK or a GitHub workflow file/);
   assert.match(docs, /PR31 does not add an\s+administrator/);
   assert.match(docs, /call the function, dispatch a workflow, upload a Pages/);
+  assert.match(supabaseReadme, /functions deploy operator-control/);
 });
