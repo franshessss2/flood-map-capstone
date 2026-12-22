@@ -20,5 +20,10 @@ test("reviewer advisory actions retain each advisory's accessible name and focus
   assert.match(source, /edit\.setAttribute\("aria-label", "Edit advisory: " \+ row\.title\)/);
   assert.match(source, /remove\.setAttribute\("aria-label", "Delete advisory: " \+ row\.title\)/);
   assert.match(source, /function focusAdvisoryAfterDelete\(index\) \{[\s\S]*?querySelectorAll\("\.notice"\)[\s\S]*?cards\[Math\.min\(index, cards\.length - 1\)\][\s\S]*?\$\("#at"\)[\s\S]*?target\.focus\(\);/);
-  assert.match(source, /await showAdvisoryEditor\(\);\s*focusAdvisoryAfterDelete\(index\);\s*toast\("Advisory deleted\."\);/);
+  assert.match(source, /const actionVersion = request;[\s\S]*?const editorId = editing;[\s\S]*?await API\.deleteAdvisory\(row\.id\);[\s\S]*?if \(actionVersion !== request \|\| editing !== editorId \|\| !adminEditorVisible\(\)\) return;/);
+  assert.match(source, /const rendered = await showAdvisoryEditor\(\);\s*if \(!rendered \|\| !adminEditorVisible\(\)\) return;\s*focusAdvisoryAfterDelete\(index\);\s*toast\("Advisory deleted\."\);/);
+  assert.match(source, /function clearEditor\(\) \{\s*\/\/ Cancel any pending editor mutation[\s\S]*?request\+\+;[\s\S]*?advisory-save"\)\.disabled = false;/);
+  assert.match(source, /const editingId = editing;[\s\S]*?await API\.saveAdvisory\(editingId,/);
+  assert.match(source, /if \(actionVersion !== request \|\| editing !== editingId \|\| !adminEditorVisible\(\)\) return;\s*toast\(editingId \? "Advisory updated\."/);
+  assert.match(source, /finally \{\s*if \(actionVersion === request && editing === editingId\) \$\("#advisory-save"\)\.disabled = false;/);
 });

@@ -266,18 +266,19 @@ function updatePage() {
 async function review(ids, status, reason = null, publication = null) {
   if (!ids.length || busy) return;
   const session = sessionVersion;
+  const view = adminViewVersion;
   busy = true;
   selectionControls();
   try {
     const changed = await API.review(ids, status, reason, publication);
-    if (!currentSession(session) || !adminIsVisible()) return;
+    if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ") + status + "." : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    if (currentSession(session) && adminIsVisible()) toast(error.message);
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    if (session === sessionVersion) {
+    if (session === sessionVersion && view === adminViewVersion) {
       busy = false;
       if (adminIsVisible()) selectionControls();
     }
@@ -351,6 +352,7 @@ function openVerification(ids, { mode = "review", row = null, trigger = document
 async function submitVerification() {
   const request = verificationRequest;
   const session = sessionVersion;
+  const view = adminViewVersion;
   const location = $("#verify-location").value;
   const noteSelect = $("#verify-note");
   const note = noteSelect.disabled ? "withheld" : noteSelect.value;
@@ -383,16 +385,16 @@ async function submitVerification() {
     const changed = request.mode === "publication"
       ? await API.setPublication(request.ids, publication)
       : await API.review(request.ids, "verified", null, publication);
-    if (!currentSession(session) || !adminIsVisible()) return;
+    if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ")
       + (request.mode === "publication" ? "public release updated." : "verified.")
       : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    if (currentSession(session) && adminIsVisible()) toast(error.message);
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    if (session === sessionVersion) {
+    if (session === sessionVersion && view === adminViewVersion) {
       busy = false;
       if (adminIsVisible()) selectionControls();
       focusReviewResult(request.trigger);
@@ -456,7 +458,7 @@ async function downloadCsv() {
   } catch (error) {
     if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    exportButton.disabled = false;
+    if (session === sessionVersion && view === adminViewVersion) exportButton.disabled = false;
   }
 }
 
@@ -497,6 +499,7 @@ export function leaveAdmin() {
   reviewIds = [];
   dialogTrigger = null;
   revokePhoto();
+  $("#export-csv").disabled = false;
   if ($("#verify-dialog").open) $("#verify-dialog").close("route");
   if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
@@ -712,7 +715,12 @@ export function initAdmin() {
     bulkRequest = null;
     $("#bulk-confirm-dialog").close("confirm");
     if (request.status === "rejected") rejectWithReason(request.ids, request.trigger);
-    else void finallyPromise(review(request.ids, request.status), () => focusReviewResult(request.trigger));
+    else {
+      const view = adminViewVersion;
+      void finallyPromise(review(request.ids, request.status), () => {
+        if (view === adminViewVersion) focusReviewResult(request.trigger);
+      });
+    }
   };
   $("#bulk-confirm-dialog").addEventListener("close", () => {
     if ($("#bulk-confirm-dialog").returnValue !== "confirm") bulkRequest?.trigger?.focus();
@@ -735,8 +743,11 @@ export function initAdmin() {
     if (!reason) { toast("Enter a reason for rejecting the report."); return; }
     const ids = [...reviewIds];
     const trigger = dialogTrigger;
+    const view = adminViewVersion;
     $("#reject-dialog").close("confirm");
-    void finallyPromise(review(ids, "rejected", reason), () => focusReviewResult(trigger));
+    void finallyPromise(review(ids, "rejected", reason), () => {
+      if (view === adminViewVersion) focusReviewResult(trigger);
+    });
   };
   $("#photo-close").onclick = () => $("#photo-dialog").close();
   $("#photo-dialog").addEventListener("close", () => {
