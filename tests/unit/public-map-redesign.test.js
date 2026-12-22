@@ -75,6 +75,9 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.doesNotMatch(base, /#v-map > #home-rainfall/);
   // A status message must not sit on top of the fixed quick-report bar on the phone layout.
   assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
+  // Keep a small rounding margin above the 44px compact target floor in Chromium's
+  // narrow emulated-phone layout.
+  assert.match(base, /#report-step-1 input, #report-step-1 button \{ min-height: 45px; \}/);
   assert.match(base, /@media \(max-width: 760px\) \{[\s\S]*?dialog \{[\s\S]*?max-height: calc\(100dvh - 24px\);[\s\S]*?overflow: auto;/);
   assert.match(base, /@media \(max-width: 365px\) \{[\s\S]*?\.field-pair \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
