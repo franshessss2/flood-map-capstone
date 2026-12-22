@@ -67,6 +67,9 @@ test("the filter disclosure is operable exactly where the CSS leaves the toggle 
 
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /function listenToMediaQuery\(query, listener\) \{[\s\S]*?query\.addListener\?\.\(listener\);\n\}/);
+  assert.match(app, /listenToMediaQuery\(compactMapFilters, syncMapFilterPanel\);/);
+  assert.match(app, /listenToMediaQuery\(wideMapFilters, syncMapFilterPanel\);/);
   assert.match(app, /if \(compact\) mapFilterPanel\.open = false;\n {2}else if \(wide \|\| filtersWereCompact\) mapFilterPanel\.open = true;/);
   // The native Details shortcut may only be reversed where CSS already disables the toggle.
   assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);

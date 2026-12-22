@@ -6,6 +6,10 @@ const slides = Array.from(intro?.querySelectorAll(".tour-slide") ?? []);
 const steps = Array.from(intro?.querySelectorAll(".tour-progress-step") ?? []);
 const position = document.getElementById("tour-position");
 const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
+function listenToMediaQuery(query, listener) {
+  if (typeof query?.addEventListener === "function") query.addEventListener("change", listener);
+  else query?.addListener?.(listener);
+}
 // Short chapter names keep the counter readable on a phone; the heading is the fallback.
 const names = slides.map(slide => slide.dataset.stepName ?? slide.querySelector("h1, h2")?.textContent?.trim() ?? "");
 
@@ -109,7 +113,7 @@ function init() {
   intro.addEventListener("pointercancel", () => { pointerStart = null; });
 
   document.addEventListener("visibilitychange", schedule);
-  reduceMotion?.addEventListener?.("change", schedule);
+  listenToMediaQuery(reduceMotion, schedule);
 
   show(0);
   // Transitions join only after the first paint, so the first slide is not animated in

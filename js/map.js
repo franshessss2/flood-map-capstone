@@ -40,6 +40,10 @@ let legendChosenByResident = false;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function listenToMediaQuery(query, listener) {
+  if (typeof query.addEventListener === "function") query.addEventListener("change", listener);
+  else query.addListener?.(listener);
+}
 
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
@@ -194,8 +198,7 @@ export function initMapControls() {
     legendChosenByResident = true;
     setLegendVisible(!legendVisible);
   };
-  if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);
-  else compactMapControls.addListener?.(syncMapLegendForViewport);
+  listenToMediaQuery(compactMapControls, syncMapLegendForViewport);
   syncMapLegendForViewport();
   setBoundaryButton();
 }

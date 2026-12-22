@@ -159,6 +159,10 @@ const mapFilterSummary = $("#map-filter-panel > summary");
 // while CSS still exposed a clickable toggle made a close press snap shut and reopen.
 const compactMapFilters = matchMedia("(max-width: 760px)");
 const wideMapFilters = matchMedia("(min-width: 1024px)");
+function listenToMediaQuery(query, listener) {
+  if (typeof query.addEventListener === "function") query.addEventListener("change", listener);
+  else query.addListener?.(listener);
+}
 let filtersWereCompact = compactMapFilters.matches;
 // The period select ships with its default marked in the markup. Comparing against that
 // value keeps a fresh map from advertising a filter the resident never chose, while any
@@ -188,8 +192,8 @@ function syncMapFilterPanel() {
 mapFilterPanel.addEventListener("toggle", () => {
   if (wideMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
 });
-compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
-wideMapFilters.addEventListener?.("change", syncMapFilterPanel);
+listenToMediaQuery(compactMapFilters, syncMapFilterPanel);
+listenToMediaQuery(wideMapFilters, syncMapFilterPanel);
 syncMapFilterPanel();
 updateMapFilterCount();
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {

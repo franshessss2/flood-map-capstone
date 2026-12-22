@@ -33,10 +33,14 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /function listenToMediaQuery\(query, listener\) \{[\s\S]*?query\.addListener\?\.\(listener\);\n\}/);
+  assert.match(app, /listenToMediaQuery\(compactMapFilters, syncMapFilterPanel\);/);
+  assert.match(app, /listenToMediaQuery\(wideMapFilters, syncMapFilterPanel\);/);
   assert.match(app, /mapFilterSummary\.tabIndex = wide \? -1 : 0;/);
   assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
   assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
-  assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
+  assert.match(map, /function listenToMediaQuery\(query, listener\) \{[\s\S]*?query\.addListener\?\.\(listener\);\n\}/);
+  assert.match(map, /listenToMediaQuery\(compactMapControls, syncMapLegendForViewport\);/);
   assert.doesNotMatch(html, /id="last-updated"/);
   assert.doesNotMatch(html, /data-arena|rrweb|designarena|element-picker/i);
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);

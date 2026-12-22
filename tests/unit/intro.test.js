@@ -58,6 +58,8 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
 
   assert.match(tour, /const AUTOPLAY_MS = 6500;/);
   assert.match(tour, /prefers-reduced-motion: reduce/);
+  assert.match(tour, /function listenToMediaQuery\(query, listener\) \{[\s\S]*?query\?\.addListener\?\.\(listener\);\n\}/);
+  assert.match(tour, /listenToMediaQuery\(reduceMotion, schedule\);/);
   assert.match(tour, /if \(paused \|\| keyboardFocus \|\| reduceMotion\?\.matches \|\| document\.hidden\) return;/);
   assert.match(tour, /intro\.classList\.add\("is-tour"\)/);
   assert.match(tour, /intro\.classList\.add\("is-ready"\)/);
