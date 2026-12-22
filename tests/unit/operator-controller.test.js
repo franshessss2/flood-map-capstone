@@ -36,6 +36,23 @@ test("the controller sends only the two server-defined modes and no deployment U
   assert.doesNotMatch(client, /ACTION_VIEW|startActivity|URL\("https:\/\/flood-map-capstone/);
 });
 
+test("debug controller builds allow support screenshots while non-debug builds stay protected", async () => {
+  const [activity, readme] = await Promise.all([
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt"),
+    read("android/operator/README.md")
+  ]);
+
+  assert.match(activity, /if \(!BuildConfig\.DEBUG\) \{[\s\S]*FLAG_SECURE/);
+  assert.match(readme, /Debug builds[\s\S]*allow screenshots/);
+});
+
+test("controller reports a missing operator service instead of blaming device connectivity", async () => {
+  const client = await read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt");
+
+  assert.match(client, /HTTP_NOT_FOUND/);
+  assert.match(client, /operator service is not deployed yet/);
+});
+
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
   const [handler, workflow, docs] = await Promise.all([
     read("supabase/functions/operator-control/index.ts"),

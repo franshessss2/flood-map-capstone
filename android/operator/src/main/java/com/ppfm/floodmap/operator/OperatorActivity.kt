@@ -47,7 +47,13 @@ class OperatorActivity : android.app.Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        // Support/debug builds remain capturable for installation and support diagnostics.
+        // Keep the protection on non-debug builds so a release controller does not expose
+        // operator status, account details, or deployment request identifiers in screenshots
+        // or the recent-apps preview.
+        if (!BuildConfig.DEBUG) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(buildScreen())
     }
