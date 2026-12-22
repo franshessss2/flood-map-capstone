@@ -16,4 +16,6 @@ Build from the `android/` directory:
 
 The default build is inert: it renders the sign-in screen and does not make a network request
 until an operator submits credentials or taps a live-mode control. The CI artifact is for private
-installation/testing only; no APK is committed or published by this repository.
+installation/testing only; no APK is committed or published by this repository. Debug builds
+allow screenshots for installation and support diagnostics; non-debug builds keep the controller
+screen-protection flag enabled.

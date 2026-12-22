@@ -69,7 +69,7 @@ internal class OperatorClient {
             throw OperatorClientException("This account is not authorized to control PPFM.")
         }
         if (response.status !in 200..299) {
-            throw OperatorClientException("The protected deployment service is unavailable. Try again later.")
+            throw controlError(response.status)
         }
 
         val result = runCatching { JSONObject(response.body) }.getOrNull()
@@ -120,7 +120,15 @@ internal class OperatorClient {
         HttpURLConnection.HTTP_BAD_REQUEST, HttpURLConnection.HTTP_UNAUTHORIZED ->
             OperatorClientException("Sign-in failed. Check the operator email and password.")
         429 -> OperatorClientException("Too many sign-in attempts. Wait a moment and try again.")
-        else -> OperatorClientException("Sign-in is temporarily unavailable. Try again later.")
+        else -> OperatorClientException("The sign-in service is unavailable. Try again later.")
+    }
+
+    private fun controlError(status: Int): OperatorClientException = when {
+        status == HttpURLConnection.HTTP_NOT_FOUND ->
+            OperatorClientException("The protected operator service is not deployed yet. Ask the administrator to deploy it.")
+        status in 500..599 ->
+            OperatorClientException("The protected operator service is unavailable. Try again later.")
+        else -> OperatorClientException("The protected operator service rejected the request. Try again later.")
     }
 
     private fun requireSecureOrigin(url: URL, expectedPath: String, allowQuery: Boolean) {
