@@ -609,7 +609,9 @@ export function initReport() {
   // browser has settled its own online state, and pressing send forces it again below.
   window.addEventListener("online", () => {
     setTimeout(() => {
-      if (!$("#report-step-3").hidden) void ensureWidget(true);
+      // The report step can remain selected while its route is hidden. Do not reset or
+      // render the security widget into a view the resident has already left.
+      if (!$("#v-report").hidden && !$("#report-step-3").hidden) void ensureWidget(true);
     }, 250);
   });
   $("#photo-row").hidden = !acceptsPhotos;
@@ -717,7 +719,9 @@ export function initReport() {
       // Validation can finish after someone has moved to the review step. Refresh the
       // existing summary so it cannot continue to claim that a rejected file is attached.
       if (activeStep === 3 && !form.hidden) updateSummary();
-      toast(error.message);
+      // A delayed file read can finish after the resident has left the report view. Keep
+      // the hidden form corrected, but do not announce its old error over the new view.
+      if (!$("#v-report").hidden) toast(error.message);
     }
   };
   $("#copy-report-reference").onclick = () => void copyReference();

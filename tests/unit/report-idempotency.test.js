@@ -47,6 +47,13 @@ test("forcing an existing security widget to reconnect clears its stale token", 
   assert.match(source, /if \(widget != null\) \{[\s\S]*?if \(force\) \{\s*challenge = null;\s*globalThis\.turnstile\?\.reset\?\.\(widget\);\s*\}/);
 });
 
+test("report-only async feedback does not surface after leaving the report route", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /setTimeout\(\(\) => \{[\s\S]*?!\$\("#v-report"\)\.hidden && !\$\("#report-step-3"\)\.hidden\) void ensureWidget\(true\);/);
+  assert.match(source, /if \(activeStep === 3 && !form\.hidden\) updateSummary\(\);\s*\/\/ A delayed file read can finish after the resident has left the report view\.[\s\S]*?if \(!\$\("#v-report"\)\.hidden\) toast\(error\.message\);/);
+});
+
 test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
   const source = await readFile(report, "utf8");
 
