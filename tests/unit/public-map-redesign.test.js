@@ -42,6 +42,13 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
   assert.match(css, /\.site-nav \.public-links a\[aria-current="page"\][\s\S]*?box-shadow: none;/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.site-nav \.nav-actions \{ display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; margin-left: auto; \}[\s\S]*?\.site-nav \.nav-actions > \* \{ width: auto; \}/);
+  // The final phone pass owns the cascade after the older redesign blocks: controls stack
+  // rather than shrinking into a second visual column, and the map action clears the
+  // attribution strip.
+  assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-toolbar \{\n\x20{4}display: grid;\n\x20{4}grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /\.map-toolbar > \.home-rainfall \{[\s\S]*?width: 100%;[\s\S]*?flex: none;/);
+  assert.match(css, /\.map-action \{\n\x20{4}top: 12px;\n\x20{4}right: 12px;\n\x20{4}bottom: auto;\n\x20{4}left: auto;/);
+  assert.match(css, /\.footer-links a \{ min-height: 44px; align-items: center; \}/);
 });
 
 
@@ -63,6 +70,8 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.doesNotMatch(base, /#v-map > #home-rainfall/);
   // A status message must not sit on top of the fixed quick-report bar on the phone layout.
   assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
+  assert.match(base, /@media \(max-width: 760px\) \{[\s\S]*?dialog \{[\s\S]*?max-height: calc\(100dvh - 24px\);[\s\S]*?overflow: auto;/);
+  assert.match(base, /@media \(max-width: 365px\) \{[\s\S]*?\.field-pair \{ grid-template-columns: minmax\(0, 1fr\)/);
 });
 
 test("the empty verified-report state is centered inside the map report card", async () => {

@@ -524,6 +524,54 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
   .footer-grid { grid-template-columns: 1fr; }
 }
 
+/* Phone layout hotfixes. The toolbar used to let its flexible rainfall card shrink
+   beside the icon dock, and the floating report action could sit against Leaflet
+   attribution. Keep the civic presentation, but give each phone control a predictable
+   row and a clear thumb-sized hit area. */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; }
+  .header-bar, .identity, .identity-copy, .site-nav, .public-links, .nav-actions,
+  .map-workspace, .map-toolbar, .map-canvas-column, .map-side-column,
+  .home-rainfall, .rainfall-metric, .rainfall-head, .rainfall-meta { min-width: 0; }
+  .rainfall-meta small { overflow-wrap: anywhere; }
+  .site-nav .public-links a, .site-nav .nav-actions > * { min-height: 44px; }
+  .map-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+  }
+  .map-tools { justify-self: start; }
+  .map-toolbar > .home-rainfall {
+    width: 100%;
+    max-width: none;
+    flex: none;
+    margin: 0;
+  }
+  .map-action {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
+    left: auto;
+  }
+  .footer-links a { min-height: 44px; align-items: center; }
+  .leaflet-popup-content-wrapper { max-width: calc(100vw - 46px); }
+  .leaflet-popup-content {
+    max-width: calc(100vw - 78px);
+    margin: 11px 14px;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .map-tools {
+    width: max-content;
+    grid-template-columns: repeat(3, 48px);
+  }
+  .map-tools button { width: 48px; min-width: 48px; }
+  .map-filter-panel .map-filters select { font-size: 16px; }
+}
+
 /* Keep the paper-like civic palette stable in system dark mode. */
 @media (prefers-color-scheme: dark) {
   :root {
