@@ -73,7 +73,7 @@ jobs:
       # GitHub Actions' external artifact-storage host. Remove the transfer file
       # after downloading it locally; it is not part of the product source.
       - name: Transfer verified APK through the current branch
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push'
         env:
           TRANSFER_BRANCH: ${{ github.ref_name }}
         shell: bash
