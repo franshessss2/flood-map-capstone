@@ -1,3 +1,5 @@
+import { listenToMediaQuery } from "./media-query.js";
+
 // Timed walkthrough for the orientation page. Without this module every slide is
 // readable one after another, so the page still works when the script does not run.
 const AUTOPLAY_MS = 6500;
@@ -6,10 +8,6 @@ const slides = Array.from(intro?.querySelectorAll(".tour-slide") ?? []);
 const steps = Array.from(intro?.querySelectorAll(".tour-progress-step") ?? []);
 const position = document.getElementById("tour-position");
 const reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
-function listenToMediaQuery(query, listener) {
-  if (typeof query?.addEventListener === "function") query.addEventListener("change", listener);
-  else query?.addListener?.(listener);
-}
 // Short chapter names keep the counter readable on a phone; the heading is the fallback.
 const names = slides.map(slide => slide.dataset.stepName ?? slide.querySelector("h1, h2")?.textContent?.trim() ?? "");
 

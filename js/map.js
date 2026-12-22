@@ -4,6 +4,7 @@ import { $, button, dd, fmt, fmtDay, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
+import { listenToMediaQuery } from "./media-query.js";
 
 export const L = globalThis.L;
 
@@ -40,11 +41,6 @@ let legendChosenByResident = false;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-function listenToMediaQuery(query, listener) {
-  if (typeof query.addEventListener === "function") query.addEventListener("change", listener);
-  else query.addListener?.(listener);
-}
-
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
   // Leaflet needs an explicit recalculation after that change for each visible map.

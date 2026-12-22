@@ -12,6 +12,7 @@ import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
 import { initI18n } from "./i18n.js";
+import { listenToMediaQuery } from "./media-query.js";
 
 initI18n();
 
@@ -159,10 +160,6 @@ const mapFilterSummary = $("#map-filter-panel > summary");
 // while CSS still exposed a clickable toggle made a close press snap shut and reopen.
 const compactMapFilters = matchMedia("(max-width: 760px)");
 const wideMapFilters = matchMedia("(min-width: 1024px)");
-function listenToMediaQuery(query, listener) {
-  if (typeof query.addEventListener === "function") query.addEventListener("change", listener);
-  else query.addListener?.(listener);
-}
 let filtersWereCompact = compactMapFilters.matches;
 // The period select ships with its default marked in the markup. Comparing against that
 // value keeps a fresh map from advertising a filter the resident never chose, while any
