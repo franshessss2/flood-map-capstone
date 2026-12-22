@@ -68,6 +68,10 @@ function setBoundaryButton() {
   control.classList.toggle("is-active", boundariesVisible);
 }
 
+function mapViewVisible() {
+  return !$("#v-map").hidden;
+}
+
 async function loadBoundaryLayer() {
   if (barangayBoundaryLayer) return barangayBoundaryLayer;
   if (!boundaryLayerLoad) {
@@ -122,7 +126,7 @@ async function toggleBarangayBoundaries() {
     if (boundariesVisible) {
       boundariesVisible = false;
       setBoundaryButton();
-      toast("Barangay boundary lines are unavailable. Try again when connected.");
+      if (mapViewVisible()) toast("Barangay boundary lines are unavailable. Try again when connected.");
     }
     return;
   }
@@ -190,7 +194,9 @@ export function initMapControls() {
   $("#map-locate").onclick = centerOnUserLocation;
   // A manual pan or zoom is a newer map choice than a delayed permission result.
   mainMap.on("movestart", cancelPendingMapLocation);
-  $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
+  $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => {
+    if (mapViewVisible()) toast(error.message);
+  });
   $("#legend-toggle").onclick = () => {
     legendChosenByResident = true;
     setLegendVisible(!legendVisible);

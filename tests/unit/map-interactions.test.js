@@ -16,6 +16,9 @@ test("map controls cancel a previous-visit location request and wait for cluster
   assert.match(map, /boundaryLayerLoad = loadBarangays\(\)/);
   assert.match(map, /boundaryLayerLoad = null;/);
   assert.match(map, /async function toggleBarangayBoundaries\(\)[\s\S]*?!mainMap\.hasLayer\(layer\)/);
+  assert.match(map, /function mapViewVisible\(\) \{\s*return !\$\("#v-map"\)\.hidden;\s*\}/);
+  assert.match(map, /if \(mapViewVisible\(\)\) toast\("Barangay boundary lines are unavailable/);
+  assert.match(map, /toggleBarangayBoundaries\(\)\.catch\(error => \{\s*if \(mapViewVisible\(\)\) toast\(error\.message\);/);
   assert.match(map, /let locationRequest = 0;/);
   assert.match(map, /function cancelPendingMapLocation\(\) \{\s*if \(!locationPending\) return;[\s\S]*?locationRequest\+\+;/);
   assert.match(map, /export function cancelMapLocation\(\) \{[\s\S]*?cancelPendingMapLocation\(\);/);
