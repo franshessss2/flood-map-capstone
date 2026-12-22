@@ -38,6 +38,20 @@ test("the controller wires both live-mode controls and uses the public PPFM artw
   assert.doesNotMatch(activity + manifest, /ic_ppfm_pin/);
 });
 
+test("the controller attaches its root before requesting insets or system-bar appearance", async () => {
+  const activity = await read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt");
+  const setContentIndex = activity.indexOf("setContentView(root)");
+  const applyBarsIndex = activity.indexOf("applyWindowInsetsAndBars(root)");
+  const buildScreenStart = activity.indexOf("private fun buildScreen()");
+  const buildScreenEnd = activity.indexOf("private fun buildHeader()");
+
+  assert.ok(setContentIndex >= 0 && applyBarsIndex > setContentIndex);
+  assert.ok(buildScreenStart >= 0 && buildScreenEnd > buildScreenStart);
+  assert.doesNotMatch(activity.slice(buildScreenStart, buildScreenEnd), /requestApplyInsets|getInsetsController/);
+  assert.match(activity, /root\.post\s*\{/);
+  assert.match(activity, /window\.insetsController\?\.setSystemBarsAppearance/);
+});
+
 test("the controller sends only the two server-defined modes and no deployment URL", async () => {
   const [client, handler, workflow] = await Promise.all([
     read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorClient.kt"),

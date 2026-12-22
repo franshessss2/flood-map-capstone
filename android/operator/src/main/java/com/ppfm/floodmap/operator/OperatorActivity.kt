@@ -2,11 +2,13 @@ package com.ppfm.floodmap.operator
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -56,8 +58,35 @@ class OperatorActivity : android.app.Activity() {
         if (!BuildConfig.DEBUG) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+        val root = buildScreen()
+        setContentView(root)
+        applyWindowInsetsAndBars(root)
+    }
+
+    private fun applyWindowInsetsAndBars(root: View) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(buildScreen())
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+        // Defer system-bar icon appearance until the root is attached so
+        // WindowInsetsController is non-null on Android 11–16 (and guard
+        // against null instead of allowing a startup NullPointerException).
+        root.post {
+            if (!isUsable()) return@post
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(lightBars, lightBars)
+            } else {
+                val lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or lightBars
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -77,14 +106,6 @@ class OperatorActivity : android.app.Activity() {
             setPadding(dp(24), dp(28), dp(24), dp(32))
         }
         root.addView(content, ViewGroup.LayoutParams(-1, -2))
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(0, bars.top, 0, bars.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
-        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = true
-        WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = true
 
         content.addView(buildHeader())
         status = buildStatus()
