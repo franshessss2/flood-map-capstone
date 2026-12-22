@@ -288,7 +288,8 @@ test("public and reviewer shells stay inside the viewport at every acceptance ph
       expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewport + 1);
       expect(layout.bodyWidth).toBeLessThanOrEqual(layout.viewport + 1);
       expect(layout.edges.filter(Boolean).every(box => box.left >= -1 && box.right <= layout.viewport + 1)).toBe(true);
-      expect(layout.targets.every(target => target.width >= 44 && target.height >= 44)).toBe(true);
+      const undersized = layout.targets.filter(target => target.width < 44 || target.height < 44);
+      expect(undersized, "Undersized compact targets: " + JSON.stringify(undersized)).toEqual([]);
     }
   }
 });
