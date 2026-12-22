@@ -247,8 +247,9 @@ async function loadPage() {
 
 async function counts() {
   const session = sessionVersion;
+  const view = adminViewVersion;
   const values = await API.adminCounts();
-  if (currentSession(session) && adminIsVisible()) {
+  if (currentSession(session) && view === adminViewVersion && adminIsVisible()) {
     values.forEach((value, index) => { $("#a" + (index + 1)).textContent = value ?? "—"; });
   }
   return values;
@@ -499,6 +500,9 @@ export function leaveAdmin() {
   if ($("#verify-dialog").open) $("#verify-dialog").close("route");
   if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
+  // Do not leave reviewer advisory text or an in-flight editor request in the hidden
+  // admin view after routing to a public page.
+  resetAdvisoryEditor();
 }
 
 function notifyAdminSession() {

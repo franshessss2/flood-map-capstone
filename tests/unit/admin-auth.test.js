@@ -55,7 +55,9 @@ test("admin route changes and session changes invalidate private UI work", async
 
   assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?verificationRequest = null;[\s\S]*?bulkRequest = null;[\s\S]*?revokePhoto\(\);[\s\S]*?#bulk-confirm-dialog/);
   assert.match(admin, /const session = sessionVersion;[\s\S]*?if \(!currentSession\(session\) \|\| !adminIsVisible\(\)\) return;/);
+  assert.match(admin, /async function counts\(\) \{\s*const session = sessionVersion;\s*const view = adminViewVersion;[\s\S]*?if \(currentSession\(session\) && view === adminViewVersion && adminIsVisible\(\)/);
   assert.match(admin, /const view = adminViewVersion;[\s\S]*?if \(!currentSession\(session\) \|\| view !== adminViewVersion \|\| !adminIsVisible\(\)\) return;/);
+  assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?resetAdvisoryEditor\(\);\s*\}/);
   assert.match(admin, /loginSession = \+\+sessionVersion;[\s\S]*?currentSession\(loginSession\).*?disconnect = cleanup/);
   assert.match(app, /if \(current !== "admin"\) leaveAdmin\(\);/);
 });

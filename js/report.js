@@ -352,8 +352,12 @@ async function ensureWidget(force = false) {
   if (!force && (widgetLoading || !navigator.onLine)) return;
   if (widget != null) {
     // A widget that failed or expired while the device was offline is reset rather than
-    // rendered a second time beside the first.
-    if (force) globalThis.turnstile?.reset?.(widget);
+    // rendered a second time beside the first. Resetting also invalidates the previous
+    // callback token; otherwise a reconnect could leave a stale token looking usable.
+    if (force) {
+      challenge = null;
+      globalThis.turnstile?.reset?.(widget);
+    }
     return;
   }
   if (!challengeCanRunHere()) {
@@ -584,10 +588,11 @@ async function copyReference() {
 }
 
 export function cancelReportLocation() {
-  // A report draft may remain available after navigation, but a device-location request
-  // belongs to the visit that started it. Do not let a late prior-visit result alter a
-  // form after the resident has left and returned.
+  // A report draft may remain available after navigation, but device-location and boundary
+  // lookups belong to the visit that started them. Do not let a late prior-visit result
+  // alter a form after the resident has left and returned.
   locationSelection++;
+  pinChange++;
 }
 
 export async function showReport() {

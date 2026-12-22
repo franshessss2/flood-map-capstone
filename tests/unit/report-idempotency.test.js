@@ -25,7 +25,7 @@ test("a late device-location result cannot replace a newer selected pin or a ret
   assert.match(source, /async function setPin\(lat, lng\) \{\s*locationSelection\+\+;/);
   assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection \|\| \$\("#v-report"\)\.hidden\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
   assert.match(source, /if \(selection === locationSelection && !\$\("#v-report"\)\.hidden\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
-  assert.match(source, /export function cancelReportLocation\(\) \{[\s\S]*?locationSelection\+\+;/);
+  assert.match(source, /export function cancelReportLocation\(\) \{[\s\S]*?locationSelection\+\+;\s*pinChange\+\+;/);
   assert.match(application, /import \{ cancelReportLocation, initReport, showReport \} from "\.\/report\.js";/);
   assert.match(application, /if \(current !== "report"\) cancelReportLocation\(\);/);
   assert.match(source, /function resetReport\(\) \{[\s\S]*?pinChange\+\+;\s*locationSelection\+\+;/);
@@ -39,6 +39,12 @@ test("a manual barangay choice survives a later pin without a boundary match", a
   assert.match(source, /else if \(!detected && field\.value === lastDetected\) \{\s*field\.value = "";\s*lastDetected = null;/);
   assert.match(source, /\$\("#fb"\)\.oninput = \(\) => \{\s*\/\/ Datalist selection and typed text are resident choices, not lookup output\.\s*lastDetected = null;/);
   assert.match(source, /function resetReport\(\) \{[\s\S]*?locationSelection\+\+;\s*lastDetected = null;/);
+});
+
+test("forcing an existing security widget to reconnect clears its stale token", async () => {
+  const source = await readFile(report, "utf8");
+
+  assert.match(source, /if \(widget != null\) \{[\s\S]*?if \(force\) \{\s*challenge = null;\s*globalThis\.turnstile\?\.reset\?\.\(widget\);\s*\}/);
 });
 
 test("the legacy reference-copy fallback restores focus after its temporary textarea is removed", async () => {
