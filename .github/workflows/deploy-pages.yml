@@ -59,12 +59,16 @@ jobs:
         run: |
           test -s publish/index.html
           test -s publish/maintenance.html
+          test -s publish/runtime-mode.json
+          grep -q "\"mode\": \"$PPFM_MODE\"" publish/runtime-mode.json
           if [ "$PPFM_MODE" = "maintenance" ]; then
-            grep -q 'maintenance.html' publish/js/entry.js
+            grep -q 'runtime-mode.json' publish/js/entry.js
             grep -q '"start_url": "./maintenance.html"' publish/manifest.webmanifest
+            grep -q '^/index.html /maintenance.html 302$' publish/_redirects
           else
-            grep -q 'Deployed build' publish/js/entry.js
+            grep -q 'runtime-mode.json' publish/js/entry.js
             grep -q '"start_url": "./index.html#map"' publish/manifest.webmanifest
+            test ! -s publish/_redirects
           fi
 
       - name: Publish to the production Pages project

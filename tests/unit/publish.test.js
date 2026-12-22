@@ -21,7 +21,7 @@ test("publishes only allowlisted assets and replaces stale output", async () => 
 
     const output = await publish(root);
     assert.deepEqual((await readdir(output)).sort(), [
-      ".nojekyll", "_headers", "css", "data", "icons", "index.html", "intro.html", "js", "maintenance.html", "manifest.webmanifest", "sw.js", "vendor"
+      ".nojekyll", "_headers", "_redirects", "css", "data", "icons", "index.html", "intro.html", "js", "maintenance.html", "manifest.webmanifest", "runtime-mode.json", "sw.js", "vendor"
     ]);
     assert.deepEqual(await readdir(join(output, "js")), ["asset.txt"]);
     assert.equal(await readFile(join(output, "js", "asset.txt"), "utf8"), "js");
@@ -30,9 +30,9 @@ test("publishes only allowlisted assets and replaces stale output", async () => 
   }
 });
 
-test("build mode switches web startup behavior without changing source files", async () => {
+test("build mode writes the live marker and maintenance host redirects without changing source files", async () => {
   const root = await mkdtemp(join(tmpdir(), "ppfm-publish-mode-"));
-  const entry = 'if (!location.hash && !location.search) location.replace("./maintenance.html");\n';
+  const entry = "shared entry guard\n";
   try {
     for (const name of ["index.html", "intro.html", "maintenance.html", "_headers", "sw.js"]) {
       await writeFile(join(root, name), name);
@@ -42,13 +42,17 @@ test("build mode switches web startup behavior without changing source files", a
     await writeFile(join(root, "js", "entry.js"), entry);
 
     const deployed = await publish(root, { mode: "deployed" });
-    assert.doesNotMatch(await readFile(join(deployed, "js", "entry.js"), "utf8"), /maintenance\.html/);
+    assert.equal(await readFile(join(deployed, "js", "entry.js"), "utf8"), entry);
+    assert.deepEqual(JSON.parse(await readFile(join(deployed, "runtime-mode.json"), "utf8")), { mode: "deployed" });
+    assert.equal(await readFile(join(deployed, "_redirects"), "utf8"), "");
     assert.equal(JSON.parse(await readFile(join(deployed, "manifest.webmanifest"), "utf8")).start_url, "./index.html#map");
     assert.equal(await readFile(join(root, "js", "entry.js"), "utf8"), entry);
 
     const maintenance = await publish(root, { mode: "maintenance" });
     assert.equal(await readFile(join(maintenance, "js", "entry.js"), "utf8"), entry);
     assert.equal(JSON.parse(await readFile(join(maintenance, "manifest.webmanifest"), "utf8")).start_url, "./maintenance.html");
+    assert.deepEqual(JSON.parse(await readFile(join(maintenance, "runtime-mode.json"), "utf8")), { mode: "maintenance" });
+    assert.match(await readFile(join(maintenance, "_redirects"), "utf8"), /^\/index\.html \/maintenance\.html 302$/m);
     await assert.rejects(() => publish(root, { mode: "preview" }), /PPFM_MODE must be either maintenance or deployed/);
   } finally {
     await rm(root, { recursive: true, force: true });

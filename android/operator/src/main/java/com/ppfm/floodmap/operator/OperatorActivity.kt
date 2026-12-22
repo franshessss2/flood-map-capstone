@@ -2,11 +2,13 @@ package com.ppfm.floodmap.operator
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -28,7 +30,9 @@ import java.util.concurrent.Executors
  * provider credential. A mode button calls the protected server contract directly.
  */
 class OperatorActivity : android.app.Activity() {
-    private val client = OperatorClient()
+    // Defer endpoint validation until the first network action so a bad build-time
+    // configuration can become an in-app error instead of terminating the launcher.
+    private val client by lazy(LazyThreadSafetyMode.NONE) { OperatorClient() }
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -54,8 +58,35 @@ class OperatorActivity : android.app.Activity() {
         if (!BuildConfig.DEBUG) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+        val root = buildScreen()
+        setContentView(root)
+        applyWindowInsetsAndBars(root)
+    }
+
+    private fun applyWindowInsetsAndBars(root: View) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(buildScreen())
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+        // Defer system-bar icon appearance until the root is attached so
+        // WindowInsetsController is non-null on Android 11–16 (and guard
+        // against null instead of allowing a startup NullPointerException).
+        root.post {
+            if (!isUsable()) return@post
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val lightBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                window.insetsController?.setSystemBarsAppearance(lightBars, lightBars)
+            } else {
+                val lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
+                    View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or lightBars
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -75,14 +106,6 @@ class OperatorActivity : android.app.Activity() {
             setPadding(dp(24), dp(28), dp(24), dp(32))
         }
         root.addView(content, ViewGroup.LayoutParams(-1, -2))
-        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.setPadding(0, bars.top, 0, bars.bottom)
-            insets
-        }
-        ViewCompat.requestApplyInsets(root)
-        WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = true
-        WindowCompat.getInsetsController(window, root).isAppearanceLightNavigationBars = true
 
         content.addView(buildHeader())
         status = buildStatus()
@@ -101,8 +124,11 @@ class OperatorActivity : android.app.Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val icon = ImageView(this).apply {
-            setImageResource(R.drawable.ic_ppfm_pin)
-            contentDescription = null
+            // Use the exact square PPFM artwork served by the public site so the
+            // private controller feels like the same product at first glance.
+            setImageResource(R.drawable.ic_launcher)
+            contentDescription = getString(R.string.app_name)
+            scaleType = ImageView.ScaleType.CENTER_CROP
         }
         header.addView(icon, LinearLayout.LayoutParams(dp(52), dp(52)))
 
@@ -174,6 +200,7 @@ class OperatorActivity : android.app.Activity() {
             getColor(R.color.ppfm_maintenance),
         )
         maintenanceButton = maintenance.second
+        maintenanceButton.setOnClickListener { requestMode(LiveMode.MAINTENANCE) }
         panel.addView(maintenance.first, marginParams(top = 18))
 
         val deployed = modeBlock(
@@ -182,6 +209,7 @@ class OperatorActivity : android.app.Activity() {
             getColor(R.color.ppfm_deployed),
         )
         deployedButton = deployed.second
+        deployedButton.setOnClickListener { requestMode(LiveMode.DEPLOYED) }
         panel.addView(deployed.first, marginParams(top = 12))
 
         signOutButton = Button(this).apply {
@@ -199,7 +227,7 @@ class OperatorActivity : android.app.Activity() {
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(14), dp(14), dp(14))
-            setBackground(cardBackground(Color.WHITE, getColor(R.color.ppfm_border)))
+            setBackground(cardBackground(getColor(R.color.ppfm_surface), getColor(R.color.ppfm_border)))
         }
         block.addView(bodyText(title).apply {
             setTextColor(getColor(R.color.ppfm_ink))
@@ -346,7 +374,7 @@ class OperatorActivity : android.app.Activity() {
         setPadding(dp(14), 0, dp(14), 0)
         setTextColor(getColor(R.color.ppfm_ink))
         setHintTextColor(getColor(R.color.ppfm_muted))
-        background = cardBackground(Color.WHITE, getColor(R.color.ppfm_border), radius = 10f)
+        background = cardBackground(getColor(R.color.ppfm_surface), getColor(R.color.ppfm_border), radius = 10f)
         minHeight = dp(52)
     }
 

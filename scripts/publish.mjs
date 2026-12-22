@@ -5,9 +5,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const files = ["index.html", "intro.html", "maintenance.html", "_headers", "manifest.webmanifest", "sw.js"];
 const directories = ["css", "js", "data", "icons", "vendor"];
 const MODES = new Set(["maintenance", "deployed"]);
-const deployedEntry = `// Deployed build: the host/CDN is serving the application normally.
-// Hash and query routes remain handled by the application router.
-`;
+const maintenanceRedirects = [
+  "/ /maintenance.html 302",
+  "/index.html /maintenance.html 302",
+  "/intro.html /maintenance.html 302",
+  "/intro /maintenance.html 302",
+  "/map /maintenance.html 302",
+  "/report /maintenance.html 302",
+  "/stats /maintenance.html 302",
+  "/advisories /maintenance.html 302",
+  "/admin /maintenance.html 302"
+].join("\n") + "\n";
 
 export function resolveMode(mode = "maintenance") {
   const normalized = String(mode).trim().toLowerCase();
@@ -33,9 +41,11 @@ async function keepAsset(path) {
 }
 
 async function applyWebMode(destination, mode) {
+  await writeFile(join(destination, "runtime-mode.json"), `${JSON.stringify({ mode }, null, 2)}\n`);
+  await writeFile(join(destination, "_redirects"), mode === "maintenance" ? maintenanceRedirects : "");
+
   if (mode !== "deployed") return;
 
-  await writeFile(join(destination, "js", "entry.js"), deployedEntry);
   const manifestPath = join(destination, "manifest.webmanifest");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   manifest.start_url = "./index.html#map";

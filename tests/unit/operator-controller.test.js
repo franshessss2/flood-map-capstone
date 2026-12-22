@@ -4,6 +4,7 @@ import test from "node:test";
 
 const root = new URL("../../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
+const readBinary = path => readFile(new URL(path, root));
 
 test("the private controller is a separate Android package without launcher navigation", async () => {
   const [gradle, client, activity, settings] = await Promise.all([
@@ -18,6 +19,37 @@ test("the private controller is a separate Android package without launcher navi
   assert.match(client, /operator-control/);
   assert.doesNotMatch(client + activity, /ACTION_VIEW|startActivity|WebView\s*\(|pages\.dev/);
   assert.doesNotMatch(client + activity, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_/);
+});
+
+test("the controller wires both live-mode controls and uses the public PPFM artwork", async () => {
+  const [activity, manifest, icon, publicIcon] = await Promise.all([
+    read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt"),
+    read("android/operator/src/main/AndroidManifest.xml"),
+    readBinary("android/operator/src/main/res/drawable-nodpi/ic_launcher.png"),
+    readBinary("icons/icon-192.png")
+  ]);
+
+  assert.match(activity, /maintenanceButton\.setOnClickListener\s*\{\s*requestMode\(LiveMode\.MAINTENANCE\)\s*\}/);
+  assert.match(activity, /deployedButton\.setOnClickListener\s*\{\s*requestMode\(LiveMode\.DEPLOYED\)\s*\}/);
+  assert.match(activity, /R\.drawable\.ic_launcher/);
+  assert.match(manifest, /android:icon="@drawable\/ic_launcher"/);
+  assert.match(manifest, /android:roundIcon="@drawable\/ic_launcher"/);
+  assert.deepEqual(icon, publicIcon);
+  assert.doesNotMatch(activity + manifest, /ic_ppfm_pin/);
+});
+
+test("the controller attaches its root before requesting insets or system-bar appearance", async () => {
+  const activity = await read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt");
+  const setContentIndex = activity.indexOf("setContentView(root)");
+  const applyBarsIndex = activity.indexOf("applyWindowInsetsAndBars(root)");
+  const buildScreenStart = activity.indexOf("private fun buildScreen()");
+  const buildScreenEnd = activity.indexOf("private fun buildHeader()");
+
+  assert.ok(setContentIndex >= 0 && applyBarsIndex > setContentIndex);
+  assert.ok(buildScreenStart >= 0 && buildScreenEnd > buildScreenStart);
+  assert.doesNotMatch(activity.slice(buildScreenStart, buildScreenEnd), /requestApplyInsets|getInsetsController/);
+  assert.match(activity, /root\.post\s*\{/);
+  assert.match(activity, /window\.insetsController\?\.setSystemBarsAppearance/);
 });
 
 test("the controller sends only the two server-defined modes and no deployment URL", async () => {
@@ -54,10 +86,11 @@ test("controller reports a missing operator service instead of blaming device co
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
-  const [handler, workflow, docs] = await Promise.all([
+  const [handler, workflow, docs, supabaseReadme] = await Promise.all([
     read("supabase/functions/operator-control/index.ts"),
     read(".github/workflows/deploy-pages.yml"),
-    read("docs/OPERATOR_CONTROL.md")
+    read("docs/OPERATOR_CONTROL.md"),
+    read("supabase/README.md")
   ]);
 
   assert.match(handler, /const repository = "franshessss2\/flood-map-capstone"/);
@@ -69,4 +102,5 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(docs, /never put it in the APK or a GitHub workflow file/);
   assert.match(docs, /PR31 does not add an\s+administrator/);
   assert.match(docs, /call the function, dispatch a workflow, upload a Pages/);
+  assert.match(supabaseReadme, /functions deploy operator-control/);
 });

@@ -19,6 +19,7 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
 
   assert.match(intro, /<link rel="stylesheet" href="\.\/css\/orientation\.css">/);
   assert.match(intro, /<meta http-equiv="Content-Security-Policy"/);
+  assert.match(intro, /<script src="\.\/js\/entry\.js"><\/script>/);
   assert.match(intro, /<script src="\.\/js\/intro-redirect\.js"><\/script>/);
   assert.match(intro, /href="\.\/icons\/icon-192\.png"/);
   assert.match(intro, /<main id="intro" class="intro-main" tabindex="-1">/);
@@ -119,7 +120,7 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.equal(interactiveHandoff(null).listeners.length, 0);
 });
 
-test("the bare browser entry uses the maintenance gate while map, CDRRMO, and recovery routes remain direct", async () => {
+test("the public entry and orientation pages follow the deployed mode marker", async () => {
   const [entry, index, app] = await Promise.all([
     source("js/entry.js"),
     source("index.html"),
@@ -128,21 +129,42 @@ test("the bare browser entry uses the maintenance gate while map, CDRRMO, and re
 
   assert.match(index, /<script src="\.\/js\/entry\.js"><\/script>/);
   assert.match(index, /How it works/);
-  assert.match(entry, /if \(!location\.hash && !location\.search\) location\.replace\("\.\/maintenance\.html"\);/);
-  assert.match(entry, /Hash routes \(including\n\/\/ the map, CDRRMO, and password-recovery routes\)/);
+  assert.match(entry, /runtime-mode\.json/);
+  assert.match(entry, /cache: "no-store"/);
+  assert.match(entry, /setInterval\(checkPublishedMode, MODE_POLL_INTERVAL_MS\)/);
+  assert.match(entry, /payload\?\.mode === "maintenance"/);
   assert.match(app, /const current = Object\.hasOwn\(views, hash\) \? hash : "map";/);
   assert.match(app, /admin: showAdmin/);
 
-  const redirects = (hash = "", search = "") => {
-    const targets = [];
-    runInNewContext(entry, { location: { hash, search, replace: target => targets.push(target) } });
-    return targets;
+  assert.match(entry, /location\?\.replace\?\.\("\.\/maintenance\.html"\)/);
+  assert.match(entry, /visibilitychange/);
+  assert.match(entry, /pagehide/);
+  assert.match(entry, /isBareApplicationDocument/);
+  assert.match(entry, /current\?\.hash/);
+  assert.match(entry, /current\?\.search/);
+
+  const targets = [];
+  let mode = "deployed";
+  let onVisibilityChange;
+  const context = {
+    location: { pathname: "/index.html", replace: target => targets.push(target) },
+    fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
+    setInterval: () => 1,
+    clearInterval() {},
+    addEventListener() {},
+    document: {
+      hidden: false,
+      addEventListener(type, listener) {
+        if (type === "visibilitychange") onVisibilityChange = listener;
+      }
+    }
   };
-  assert.deepEqual(redirects(), ["./maintenance.html"]);
-  assert.deepEqual(redirects("#map"), []);
-  assert.deepEqual(redirects("#admin"), []);
-  assert.deepEqual(redirects("#access_token=one&type=recovery"), []);
-  assert.deepEqual(redirects("", "?type=recovery"), []);
+  runInNewContext(entry, context);
+  await new Promise(resolve => setImmediate(resolve));
+  mode = "maintenance";
+  onVisibilityChange();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(targets, ["./maintenance.html"]);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {
