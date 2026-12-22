@@ -36,6 +36,23 @@ let draftHydrated = false;
 let draftVisible = false;
 let draftRestored = false;
 
+function createRequestId() {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Report security could not start. Reload the page and try again.");
+  }
+  // randomUUID() is missing from older Android WebViews, but getRandomValues() is
+  // available there. Keep the same RFC 4122 v4 shape for the server UUID contract.
+  const bytes = new Uint8Array(16);
+  cryptoApi.getRandomValues(bytes);
+  bytes[6] = bytes[6] & 0x0f | 0x40;
+  bytes[8] = bytes[8] & 0x3f | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" +
+    hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
 function invalidateReportRetry() {
   reportVersion++;
   reportRequestId = null;
@@ -689,7 +706,7 @@ export function initReport() {
       }
       // The Edge Function recognizes this UUID and matching payload as an idempotent
       // replay, which covers an ambiguous network failure after a server-side commit.
-      const id = reportRequestId ??= crypto.randomUUID();
+      const id = reportRequestId ??= createRequestId();
       await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);

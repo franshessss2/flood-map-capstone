@@ -2,7 +2,19 @@ import { D } from "./config.js";
 
 export const $ = selector => document.querySelector(selector);
 export const $$ = selector => Array.from(document.querySelectorAll(selector));
-export const dd = key => Object.hasOwn(D, key) ? D[key] : D.ankle;
+export const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+export const dd = key => hasOwn(D, key) ? D[key] : D.ankle;
+
+// Element.replaceChildren() and Object.hasOwn() arrived after the oldest Android
+// System WebView versions that can still host the wrapper. Keep the app's existing
+// DOM construction calls and object guards usable when those convenience APIs are absent.
+const LegacyElement = globalThis.Element;
+if (typeof LegacyElement === "function" && typeof LegacyElement.prototype.replaceChildren !== "function") {
+  LegacyElement.prototype.replaceChildren = function(...children) {
+    while (this.firstChild) this.removeChild(this.firstChild);
+    for (const child of children) this.appendChild(child);
+  };
+}
 
 // Android 8 is still supported by the native wrapper, and its unupdated WebView can
 // provide fetch and AbortController without the newer AbortSignal.timeout() helper.

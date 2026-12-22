@@ -629,7 +629,9 @@ export function initAdmin() {
       $("#reset-password-confirm").focus();
       return;
     }
-    const submit = event.submitter;
+    // Older Android WebViews may submit from Enter without exposing SubmitEvent.submitter.
+    // Fall back to the form's only submit button instead of crashing before the request.
+    const submit = event.submitter ?? $("#password-recovery button[type=\"submit\"]");
     submit.disabled = true;
     try {
       await API.updatePassword(password);
@@ -644,7 +646,8 @@ export function initAdmin() {
 
   $("#lf").onsubmit = async event => {
     event.preventDefault();
-    const submit = event.submitter;
+    // Keyboard submission on older Android WebViews can leave SubmitEvent.submitter null.
+    const submit = event.submitter ?? $("#lf button[type=\"submit\"]");
     let loginSession = null;
     submit.disabled = true;
     try {

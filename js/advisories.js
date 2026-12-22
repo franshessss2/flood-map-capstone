@@ -1,5 +1,5 @@
 import { API } from "./api.js";
-import { $, button, fmt, node, toast } from "./dom.js";
+import { $, button, fmt, hasOwn, node, toast } from "./dom.js";
 
 const severities = { info: "Information", watch: "Watch", warning: "Warning" };
 const severityMarks = { info: "ℹ", watch: "▲", warning: "!" };
@@ -10,7 +10,7 @@ let expiryTimer;
 
 function notice(row) {
   const article = node("article", null, "notice pan");
-  const severity = Object.hasOwn(severities, row.severity) ? row.severity : "info";
+  const severity = hasOwn(severities, row.severity) ? row.severity : "info";
   const label = node("span", severities[severity], "tag severity-" + severity);
   const mark = node("span", severityMarks[severity], "status-mark");
   mark.setAttribute("aria-hidden", "true");

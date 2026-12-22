@@ -1,3 +1,5 @@
+import { listenToMediaQuery } from "./media-query.js";
+
 // Timed walkthrough for the orientation page. Without this module every slide is
 // readable one after another, so the page still works when the script does not run.
 const AUTOPLAY_MS = 6500;
@@ -109,7 +111,7 @@ function init() {
   intro.addEventListener("pointercancel", () => { pointerStart = null; });
 
   document.addEventListener("visibilitychange", schedule);
-  reduceMotion?.addEventListener?.("change", schedule);
+  listenToMediaQuery(reduceMotion, schedule);
 
   show(0);
   // Transitions join only after the first paint, so the first slide is not animated in

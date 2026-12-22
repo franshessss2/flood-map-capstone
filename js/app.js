@@ -1,4 +1,4 @@
-import { $, $$, dismissToast, node, options, toast } from "./dom.js";
+import { $, $$, dismissToast, hasOwn, node, options, toast } from "./dom.js";
 import { CFG, D } from "./config.js";
 import { createInactivityGuard } from "./inactivity.js";
 import { clearRetiredClientData } from "./live-bootstrap.js";
@@ -12,6 +12,7 @@ import { initAdvisories, showAdvisories } from "./advisories.js";
 import { initIdentity } from "./identity.js";
 import { initHome, showHome } from "./home.js";
 import { initI18n } from "./i18n.js";
+import { listenToMediaQuery } from "./media-query.js";
 
 initI18n();
 
@@ -90,7 +91,7 @@ document.addEventListener("input", event => {
 // heading instead. Both callers below only act when the heading really is off-screen.
 function alignVisitedView() {
   const hash = location.hash.slice(1);
-  if (!Object.hasOwn(views, hash)) return;
+  if (!hasOwn(views, hash)) return;
   const heading = $("#v-" + hash + " h2");
   if (!heading || heading.getBoundingClientRect().top >= 0) return;
   heading.scrollIntoView({ block: "start" });
@@ -98,7 +99,7 @@ function alignVisitedView() {
 
 function route(focus = false) {
   const hash = location.hash.slice(1);
-  const current = Object.hasOwn(views, hash) ? hash : "map";
+  const current = hasOwn(views, hash) ? hash : "map";
   const previousRoute = currentRoute;
   currentRoute = current;
   if (previousRoute !== current) inactivityGuard?.recordActivity();
@@ -188,8 +189,8 @@ function syncMapFilterPanel() {
 mapFilterPanel.addEventListener("toggle", () => {
   if (wideMapFilters.matches && !mapFilterPanel.open) syncMapFilterPanel();
 });
-compactMapFilters.addEventListener?.("change", syncMapFilterPanel);
-wideMapFilters.addEventListener?.("change", syncMapFilterPanel);
+listenToMediaQuery(compactMapFilters, syncMapFilterPanel);
+listenToMediaQuery(wideMapFilters, syncMapFilterPanel);
 syncMapFilterPanel();
 updateMapFilterCount();
 for (const id of ["per", "brg", "dep"]) $("#" + id).onchange = () => {

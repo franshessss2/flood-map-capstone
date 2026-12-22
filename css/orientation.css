@@ -19,7 +19,7 @@
 
 * { box-sizing: border-box; }
 
-html { background: var(--cream); }
+html { overflow-x: hidden; background: var(--cream); }
 
 body {
   display: flex;
@@ -238,18 +238,33 @@ p { max-width: 68ch; margin: 0; }
 }
 
 .tour-progress-step {
-  min-height: 24px;
+  position: relative;
+  min-height: 44px;
+  min-width: 0;
   flex: 1 1 0;
   padding: 0;
   border: 0;
   border-radius: 3px;
-  background: var(--sage);
+  background: transparent;
   cursor: pointer;
 }
 
-.tour-progress-step[aria-current="step"] { background: var(--forest); }
-.tour-progress-step:hover { background: var(--line); }
-.tour-progress-step[aria-current="step"]:hover { background: var(--forest-dark); }
+/* The segment remains visually slim, while the button owns a full thumb-sized
+   hit area for touch and keyboard users. */
+.tour-progress-step::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--sage);
+  content: "";
+  transform: translateY(-50%);
+}
+.tour-progress-step[aria-current="step"]::before { background: var(--forest); }
+.tour-progress-step:hover::before { background: var(--line); }
+.tour-progress-step[aria-current="step"]:hover::before { background: var(--forest-dark); }
 
 .tour-position {
   margin: 0;
@@ -418,7 +433,13 @@ p { max-width: 68ch; margin: 0; }
 .is-tour .tour-slide:not(.is-active) .tour-copy > * { animation-play-state: paused; }
 
 @media (max-width: 560px) {
+  .intro-header > *, .brand, .brand span, .intro-main, .tour-chrome,
+  .tour-stage, .tour-slide, .tour-copy, .emergency-note { min-width: 0; }
+  .brand strong, .brand small { overflow-wrap: anywhere; }
   .tour-art { width: min(100%, 150px); }
+  .tour-copy h1, .tour-copy h2, .tour-copy p, .plain-list li, .steps li,
+  .emergency-note { overflow-wrap: anywhere; }
+  .intro-footer-links a { min-width: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import { CFG, live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
-import { loadScript, timeoutSignal } from "./dom.js";
+import { hasOwn, loadScript, timeoutSignal } from "./dom.js";
 
 const origin = CFG.SUPABASE_URL.replace(/\/$/, "");
 // The aliases retain the map's lat/lng/note/photo_path/created_at shape while PostgREST
@@ -25,8 +25,14 @@ function clearPasswordRecoveryUrl() {
   for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
     query.delete(name);
   }
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
+    fragment.delete(name);
+  }
   const remaining = query.toString();
-  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
+  const remainingFragment = fragment.toString();
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") +
+    (remainingFragment ? "#" + remainingFragment : ""));
 }
 
 function requireLive() {
@@ -84,7 +90,7 @@ const publicErrorMessages = Object.freeze({
 });
 
 function publicErrorMessage(status, code) {
-  if (typeof code === "string" && Object.hasOwn(publicErrorMessages, code)) return publicErrorMessages[code];
+  if (typeof code === "string" && hasOwn(publicErrorMessages, code)) return publicErrorMessages[code];
   if (status === 401 || status === 403) return "The shared service denied that request.";
   if (status === 413) return "The request is too large. Try a smaller photo or shorter report.";
   if (status === 415) return "The report could not be read. Refresh the page and try again.";
@@ -128,7 +134,8 @@ async function publicRows(table, params, freshnessKey) {
     const batch = await response.json();
     rows.push(...batch);
     offset += batch.length;
-    const total = Number(response.headers.get("content-range")?.split("/").at(-1));
+    const range = response.headers.get("content-range")?.split("/");
+    const total = Number(range?.[range.length - 1]);
     if (!batch.length || (Number.isFinite(total) ? offset >= total : batch.length < pageSize)) return rows;
   }
 }
