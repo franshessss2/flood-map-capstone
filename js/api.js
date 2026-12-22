@@ -25,8 +25,14 @@ function clearPasswordRecoveryUrl() {
   for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
     query.delete(name);
   }
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  for (const name of ["code", "type", "access_token", "refresh_token", "token_type", "expires_at", "expires_in", "provider_token"]) {
+    fragment.delete(name);
+  }
   const remaining = query.toString();
-  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") + location.hash);
+  const remainingFragment = fragment.toString();
+  history.replaceState(null, "", location.pathname + (remaining ? "?" + remaining : "") +
+    (remainingFragment ? "#" + remainingFragment : ""));
 }
 
 function requireLive() {
