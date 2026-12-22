@@ -60,7 +60,15 @@ const server = createServer(async (request, response) => {
   }
 
   const path = new URL(request.url, "http://127.0.0.1").pathname;
-  const asset = path === "/" ? "/index.html" : path;
+  if (path === "/") {
+    response.writeHead(302, {
+      ...defaultHeaders,
+      Location: "/maintenance.html",
+      "Cache-Control": "no-store"
+    }).end();
+    return;
+  }
+  const asset = path;
   const type = types.get(extname(asset));
   if (!type || !route.test(asset) || asset.split("/").some(segment => segment.startsWith("."))) {
     await notFound(response, request.method);
