@@ -28,6 +28,7 @@ test("public and reviewer browser paths avoid APIs missing from older Android We
     assert.doesNotMatch(text, /\.at\(/);
     assert.doesNotMatch(text, /\.replaceAll\(/);
     assert.doesNotMatch(text, /\.finally\(/);
+    assert.doesNotMatch(text, /\.padStart\(/);
     assert.doesNotMatch(text, /dateStyle:|timeStyle:/);
   }
   const dom = sources[5];
