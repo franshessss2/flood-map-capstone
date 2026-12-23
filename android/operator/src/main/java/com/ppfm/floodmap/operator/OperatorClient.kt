@@ -19,17 +19,24 @@ internal class OperatorSession internal constructor(internal var accessToken: St
 
 internal data class MfaFactor(internal val id: String, internal val label: String)
 
+internal data class MfaEnrollment(
+    internal val factor: MfaFactor,
+    internal val secret: String,
+    internal val uri: String,
+)
+
 internal class OperatorSignInResult(
     internal val session: OperatorSession,
     internal val factors: List<MfaFactor>,
+    internal val enrollment: MfaEnrollment? = null,
 )
 
 internal open class OperatorClientException(message: String) : Exception(message)
 
 internal class SessionExpiredException : OperatorClientException("Your operator session expired. Sign in again.")
 
-internal class MfaEnrollmentRequiredException : OperatorClientException(
-    "This operator account needs a verified authenticator app before it can control PPFM. Ask the administrator to enroll MFA.",
+internal class MfaEnrollmentException : OperatorClientException(
+    "Authenticator setup could not be started. Ask the project administrator to check MFA enrollment.",
 )
 
 internal class MfaCodeException : OperatorClientException("That authenticator code was not accepted. Check the code and try again.")
@@ -44,12 +51,14 @@ internal class OperatorClient {
     private val supabaseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val authUrl = URL("$supabaseUrl/auth/v1/token?grant_type=password")
     private val authUserUrl = URL("$supabaseUrl/auth/v1/user")
+    private val authFactorsUrl = URL("$supabaseUrl/auth/v1/factors")
     private val operatorUrl = URL(BuildConfig.OPERATOR_FUNCTION_URL)
     private val uuidPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
     init {
         requireSecureOrigin(authUrl, expectedPath = "/auth/v1/token", allowQuery = true)
         requireSecureOrigin(authUserUrl, expectedPath = "/auth/v1/user", allowQuery = false)
+        requireSecureOrigin(authFactorsUrl, expectedPath = "/auth/v1/factors", allowQuery = false)
         requireSecureOrigin(operatorUrl, expectedPath = "/functions/v1/operator-control", allowQuery = false)
     }
 
@@ -73,8 +82,9 @@ internal class OperatorClient {
         }
         val session = OperatorSession(token)
         val factors = listVerifiedTotpFactors(session)
-        if (factors.isEmpty()) throw MfaEnrollmentRequiredException()
-        return OperatorSignInResult(session, factors)
+        if (factors.isNotEmpty()) return OperatorSignInResult(session, factors)
+        val enrollment = enrollTotp(session)
+        return OperatorSignInResult(session, listOf(enrollment.factor), enrollment)
     }
 
     fun verifyMfa(signIn: OperatorSignInResult, factorId: String, code: String): OperatorSession {
@@ -104,6 +114,13 @@ internal class OperatorClient {
         return session
     }
 
+    fun cancelMfaEnrollment(signIn: OperatorSignInResult) {
+        val enrollment = signIn.enrollment ?: return
+        val response = delete(authFactorUrl(enrollment.factor.id), signIn.session.accessToken)
+        if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
+        if (response.status !in 200..299) throw MfaEnrollmentException()
+    }
+
     fun requestMode(session: OperatorSession, mode: LiveMode): String {
         val requestId = UUID.randomUUID().toString()
         val body = JSONObject()
@@ -126,6 +143,30 @@ internal class OperatorClient {
         return result.optString("request_id").ifBlank { requestId }
     }
 
+    private fun enrollTotp(session: OperatorSession): MfaEnrollment {
+        val body = JSONObject()
+            .put("factor_type", "totp")
+            .put("friendly_name", "PPFM operator authenticator")
+            .toString()
+        val response = post(authFactorsUrl, body, session.accessToken)
+        if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
+        if (response.status !in 200..299) throw MfaEnrollmentException()
+
+        val payload = runCatching { JSONObject(response.body) }.getOrNull() ?: throw MfaEnrollmentException()
+        val factorId = payload.optString("id")
+        val totp = payload.optJSONObject("totp")
+        val secret = totp?.optString("secret").orEmpty()
+        val uri = totp?.optString("uri").orEmpty()
+        if (!uuidPattern.matches(factorId) || secret.isBlank() || !uri.startsWith("otpauth://totp/")) {
+            throw MfaEnrollmentException()
+        }
+        return MfaEnrollment(
+            factor = MfaFactor(factorId, "PPFM operator authenticator"),
+            secret = secret,
+            uri = uri,
+        )
+    }
+
     private fun listVerifiedTotpFactors(session: OperatorSession): List<MfaFactor> {
         val response = get(authUserUrl, session.accessToken)
         if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
@@ -143,9 +184,10 @@ internal class OperatorClient {
         }
     }
 
-    private fun authFactorUrl(factorId: String, action: String): URL {
-        val url = URL("$supabaseUrl/auth/v1/factors/$factorId/$action")
-        requireSecureOrigin(url, expectedPath = "/auth/v1/factors/$factorId/$action", allowQuery = false)
+    private fun authFactorUrl(factorId: String, action: String? = null): URL {
+        val path = "/auth/v1/factors/$factorId" + if (action == null) "" else "/$action"
+        val url = URL("$supabaseUrl$path")
+        requireSecureOrigin(url, expectedPath = path, allowQuery = false)
         return url
     }
 
@@ -153,6 +195,8 @@ internal class OperatorClient {
 
     private fun post(url: URL, body: String, accessToken: String?): HttpResponse =
         request(url, "POST", body, accessToken)
+
+    private fun delete(url: URL, accessToken: String): HttpResponse = request(url, "DELETE", null, accessToken)
 
     private fun request(url: URL, method: String, body: String?, accessToken: String?): HttpResponse {
         val connection = try {

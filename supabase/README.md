@@ -8,7 +8,7 @@
    psql "$FLOOD_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql -f supabase/city-boundary.sql -f supabase/aggregation.sql -f supabase/verified-metrics.sql
    ```
 
-2. In Supabase Auth settings, turn off new user signups, keep TOTP MFA enabled, and require each CDRRMO reviewer or operator to enroll a verified authenticator-app factor before access is granted. Create each user's account in Authentication → Users and copy its UUID into the allowlist. New accounts have no moderation or deployment access until this row exists and the session reaches `aal2`.
+2. In Supabase Auth settings, turn off new user signups, keep TOTP MFA enabled, and require each CDRRMO reviewer or operator to enroll a verified authenticator-app factor before access is granted. Create each user's account in Authentication → Users and copy its UUID into the allowlist. The private master controller can start the one-time TOTP enrollment after password sign-in when no verified factor exists; the operator enters the displayed setup key in an authenticator app and submits the current code. New accounts have no moderation or deployment access until this row exists and the session reaches `aal2`.
 
    ```sql
    insert into public.admins (user_id) values ('00000000-0000-0000-0000-000000000000');

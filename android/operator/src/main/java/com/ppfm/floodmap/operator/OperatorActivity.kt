@@ -45,6 +45,11 @@ class OperatorActivity : android.app.Activity() {
     private lateinit var emailInput: EditText
     private lateinit var passwordInput: EditText
     private lateinit var signInButton: Button
+    private lateinit var mfaTitle: TextView
+    private lateinit var mfaHelp: TextView
+    private lateinit var mfaSetupPanel: LinearLayout
+    private lateinit var mfaSetupSecret: TextView
+    private lateinit var mfaSetupUri: TextView
     private lateinit var mfaFactorInput: Spinner
     private lateinit var mfaCodeInput: EditText
     private lateinit var mfaVerifyButton: Button
@@ -203,8 +208,38 @@ class OperatorActivity : android.app.Activity() {
 
     private fun buildMfaPanel(): LinearLayout {
         val panel = card()
-        panel.addView(sectionTitle("Verify operator sign-in"))
-        panel.addView(bodyText("Enter the current code from your verified authenticator app. PPFM controls require multi-factor authentication."), marginParams(top = 8))
+        mfaTitle = sectionTitle("Verify operator sign-in")
+        panel.addView(mfaTitle)
+        mfaHelp = bodyText("Enter the current code from your verified authenticator app. PPFM controls require multi-factor authentication.")
+        panel.addView(mfaHelp, marginParams(top = 8))
+
+        mfaSetupPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            setBackground(cardBackground(getColor(R.color.ppfm_success_background), getColor(R.color.ppfm_border), radius = 10f))
+        }
+        mfaSetupPanel.addView(bodyText("First-time setup: install Google Authenticator, tap +, choose Enter setup key, and enter this secret. Choose Time based if the app asks."))
+        mfaSetupPanel.addView(bodyText("Setup key").apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(getColor(R.color.ppfm_ink))
+        }, marginParams(top = 12))
+        mfaSetupSecret = bodyText("").apply {
+            setTextIsSelectable(true)
+            typeface = Typeface.MONOSPACE
+            setTextColor(getColor(R.color.ppfm_ink))
+        }
+        mfaSetupPanel.addView(mfaSetupSecret, marginParams(top = 4))
+        mfaSetupPanel.addView(bodyText("Advanced: otpauth URI").apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(getColor(R.color.ppfm_ink))
+        }, marginParams(top = 12))
+        mfaSetupUri = bodyText("").apply {
+            setTextIsSelectable(true)
+            typeface = Typeface.MONOSPACE
+            setTextColor(getColor(R.color.ppfm_ink))
+        }
+        mfaSetupPanel.addView(mfaSetupUri, marginParams(top = 4))
+        panel.addView(mfaSetupPanel, marginParams(top = 16))
 
         mfaFactorInput = Spinner(this).apply {
             contentDescription = "Authenticator app"
@@ -236,6 +271,7 @@ class OperatorActivity : android.app.Activity() {
             setOnClickListener { cancelMfa() }
         }
         panel.addView(mfaCancelButton, marginParams(top = 8))
+        mfaSetupPanel.visibility = View.GONE
         return panel
     }
 
@@ -302,9 +338,31 @@ class OperatorActivity : android.app.Activity() {
                 main.post {
                     if (!isUsable()) return@post
                     pendingMfa = signIn
+                    val enrollment = signIn.enrollment
                     val labels = signIn.factors.map { it.label }
                     mfaFactorInput.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, labels).apply {
                         setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                    }
+                    mfaFactorInput.visibility = if (enrollment == null && signIn.factors.size > 1) View.VISIBLE else View.GONE
+                    mfaSetupPanel.visibility = if (enrollment == null) View.GONE else View.VISIBLE
+                    if (enrollment != null) {
+                        // The enrollment secret is equivalent to a password for the TOTP factor.
+                        // Protect the setup screen even in debug builds; release builds remain
+                        // protected for the whole controller session.
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        mfaTitle.text = "Set up operator MFA"
+                        mfaHelp.text = "Your account has no verified authenticator yet. Set it up once, then enter the current code below to finish enrollment."
+                        mfaSetupSecret.text = enrollment.secret
+                        mfaSetupUri.text = enrollment.uri
+                        mfaVerifyButton.text = "Finish setup"
+                        showStatus("Set up Google Authenticator, then enter its current code.", error = false)
+                    } else {
+                        mfaTitle.text = "Verify operator sign-in"
+                        mfaHelp.text = "Enter the current code from your verified authenticator app. PPFM controls require multi-factor authentication."
+                        mfaSetupSecret.text = ""
+                        mfaSetupUri.text = ""
+                        mfaVerifyButton.text = "Verify code"
+                        showStatus("Enter your MFA code to continue.", error = false)
                     }
                     passwordInput.text?.clear()
                     loginPanel.visibility = View.GONE
@@ -312,7 +370,6 @@ class OperatorActivity : android.app.Activity() {
                     controllerPanel.visibility = View.GONE
                     mfaCodeInput.text?.clear()
                     mfaCodeInput.requestFocus()
-                    showStatus("Enter your MFA code to continue.", error = false)
                 }
             } catch (error: OperatorClientException) {
                 main.post { if (isUsable()) showStatus(error.message ?: "Sign-in failed.", error = true) }
@@ -337,7 +394,8 @@ class OperatorActivity : android.app.Activity() {
             return
         }
         if (requestInFlight) return
-        val factor = signIn.factors.getOrNull(mfaFactorInput.selectedItemPosition) ?: run {
+        val factorIndex = if (mfaFactorInput.visibility == View.VISIBLE) mfaFactorInput.selectedItemPosition else 0
+        val factor = signIn.factors.getOrNull(factorIndex) ?: run {
             showStatus("Choose an authenticator app.", error = true)
             return
         }
@@ -357,8 +415,12 @@ class OperatorActivity : android.app.Activity() {
                 main.post {
                     if (!isUsable()) return@post
                     session = nextSession
+                    val wasEnrollment = signIn.enrollment != null
                     pendingMfa = null
                     mfaCodeInput.text?.clear()
+                    if (wasEnrollment && BuildConfig.DEBUG) {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
                     mfaPanel.visibility = View.GONE
                     controllerPanel.visibility = View.VISIBLE
                     showStatus(getString(R.string.ready_status), error = false)
@@ -389,9 +451,29 @@ class OperatorActivity : android.app.Activity() {
 
     private fun cancelMfa() {
         if (requestInFlight) return
-        pendingMfa = null
-        showLogin()
-        showStatus("MFA verification canceled. Sign in again when needed.", error = false)
+        val setup = pendingMfa
+        if (setup == null || setup.enrollment == null) {
+            pendingMfa = null
+            if (BuildConfig.DEBUG) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            showLogin()
+            showStatus("MFA verification canceled. Sign in again when needed.", error = false)
+            return
+        }
+
+        requestInFlight = true
+        mfaVerifyButton.isEnabled = false
+        mfaCancelButton.isEnabled = false
+        showStatus("Canceling MFA setup…", error = false)
+        executor.execute {
+            runCatching { client.cancelMfaEnrollment(setup) }
+            main.post {
+                if (!isUsable()) return@post
+                requestInFlight = false
+                if (BuildConfig.DEBUG) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                showLogin()
+                showStatus("MFA setup canceled. Sign in again when ready.", error = false)
+            }
+        }
     }
 
     private fun requestMode(mode: LiveMode) {
@@ -457,6 +539,13 @@ class OperatorActivity : android.app.Activity() {
         mfaPanel.visibility = View.GONE
         controllerPanel.visibility = View.GONE
         pendingMfa = null
+        mfaSetupPanel.visibility = View.GONE
+        mfaFactorInput.visibility = View.GONE
+        mfaSetupSecret.text = ""
+        mfaSetupUri.text = ""
+        mfaTitle.text = "Verify operator sign-in"
+        mfaHelp.text = "Enter the current code from your verified authenticator app. PPFM controls require multi-factor authentication."
+        mfaVerifyButton.text = "Verify code"
         passwordInput.text?.clear()
         mfaCodeInput.text?.clear()
         emailInput.requestFocus()

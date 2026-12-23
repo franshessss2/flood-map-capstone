@@ -8,8 +8,12 @@ authenticator app, and sends either `maintenance` or `deployed` to the protected
 `operator-control` Edge Function. The function checks the existing `public.admins` allowlist and
 the session's `aal2` claim before dispatching the server-side Pages release workflow. The app
 never opens the public site, chooses a URL, or contains Cloudflare/GitHub deployment credentials.
-Operator MFA enrollment is performed in the Supabase Auth administration process before the app
-can be used.
+
+On the first sign-in for an account with no verified TOTP factor, the controller starts the
+Supabase Auth enrollment flow and shows the one-time setup key and `otpauth://` URI in memory.
+Install Google Authenticator, choose **Enter setup key**, choose **Time based**, enter the key,
+and submit the current six-digit code in the controller. The key is never written to device
+storage. Later sign-ins skip enrollment and ask only for the current authenticator code.
 
 Build from the `android/` directory:
 

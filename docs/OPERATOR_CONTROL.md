@@ -16,11 +16,13 @@ after an allowlisted operator signs in and taps one of its two controls.
 ## Control contract
 
 The APK signs in with the existing Supabase Auth password flow and then asks for a current
-TOTP authenticator-app code. It keeps the resulting access token in memory only; it does not
-write passwords, MFA codes, access tokens, refresh tokens, Cloudflare tokens, or GitHub tokens
-to the APK or to persistent device storage. The operator account must already have a verified
-TOTP factor; enrollment is performed through the Supabase Auth administration process, not by
-the controller.
+TOTP authenticator-app code. If the account has no verified TOTP factor, the APK starts the
+Supabase Auth enrollment flow and displays the one-time setup key and `otpauth://` URI so the
+operator can add it to Google Authenticator. The operator then submits the current code to
+verify the factor. It keeps the resulting access token in memory only; it does not write
+passwords, MFA codes, access tokens, refresh tokens, enrollment keys, Cloudflare tokens, or
+GitHub tokens to the APK or to persistent device storage. Later sign-ins require the verified
+factor; enrollment is never a bypass for the allowlist or server-side `aal2` check.
 
 The controller sends this request over HTTPS:
 
