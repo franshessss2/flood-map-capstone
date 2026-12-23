@@ -24,7 +24,7 @@ test("the private controller is a separate Android package without launcher navi
   assert.match(client, /totp\?\.optString\("uri"\)/);
   assert.match(client, /OperatorSignInResult\(session, listOf\(enrollment\.factor\), enrollment\)/);
   assert.match(client, /cancelMfaEnrollment/);
-  assert.match(client, /request\(url, "DELETE", null, accessToken\)/);
+  assert.match(client, /request\(url, "DELETE", null, accessToken, service\)/);
   assert.match(client, /factors\/\$factorId/);
   assert.match(client, /challengeUrl = authFactorUrl\(factorId, "challenge"\)/);
   assert.match(client, /JSONObject\(\)\.put\("factorId", factorId\)/);
@@ -103,8 +103,12 @@ test("controller reports a missing operator service instead of blaming device co
   assert.match(client, /operator service is not deployed yet/);
   assert.match(client, /UnknownHostException/);
   assert.match(client, /SocketTimeoutException/);
-  assert.match(client, /operator service timed out/);
+  assert.match(client, /networkError\(error: IOException, service: String\)/);
+  assert.match(client, /\$service timed out/);
+  assert.match(client, /ResponseTooLargeException/);
   assert.match(client, /MAX_RESPONSE_BYTES = 128 \* 1024/);
+  assert.match(client, /MAX_ENROLLMENT_RESPONSE_BYTES = 1024 \* 1024/);
+  assert.match(client, /Sign-in failed\. Check the operator email and password/);
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {

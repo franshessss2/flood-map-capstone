@@ -44,6 +44,8 @@ internal class MfaEnrollmentException : OperatorClientException(
 
 internal class MfaCodeException : OperatorClientException("That authenticator code was not accepted. Check the code and try again.")
 
+private class ResponseTooLargeException : IOException()
+
 /**
  * Small HTTPS client for the private control contract.
  *
@@ -56,6 +58,7 @@ internal class OperatorClient {
         // small limit used by the other JSON responses. Keep a bound, but do not turn
         // a successful enrollment into a misleading connection error.
         const val MAX_RESPONSE_BYTES = 128 * 1024
+        const val MAX_ENROLLMENT_RESPONSE_BYTES = 1024 * 1024
     }
 
     private val supabaseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
@@ -81,7 +84,7 @@ internal class OperatorClient {
             .put("email", email)
             .put("password", password)
             .toString()
-        val response = post(authUrl, body, accessToken = null)
+        val response = post(authUrl, body, accessToken = null, service = "Sign-in service")
         if (response.status !in 200..299) {
             throw signInError(response.status)
         }
@@ -104,7 +107,12 @@ internal class OperatorClient {
 
         val session = signIn.session
         val challengeUrl = authFactorUrl(factorId, "challenge")
-        val challenge = post(challengeUrl, JSONObject().put("factorId", factorId).toString(), session.accessToken)
+        val challenge = post(
+            challengeUrl,
+            JSONObject().put("factorId", factorId).toString(),
+            session.accessToken,
+            service = "MFA service",
+        )
         if (challenge.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (challenge.status !in 200..299) throw mfaError(challenge.status)
         val challengeId = runCatching { JSONObject(challenge.body).optString("id") }.getOrNull()
@@ -115,6 +123,7 @@ internal class OperatorClient {
             verifyUrl,
             JSONObject().put("challenge_id", challengeId).put("code", code).toString(),
             session.accessToken,
+            service = "MFA service",
         )
         if (verification.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (verification.status !in 200..299) throw mfaError(verification.status)
@@ -126,7 +135,11 @@ internal class OperatorClient {
 
     fun cancelMfaEnrollment(signIn: OperatorSignInResult) {
         val enrollment = signIn.enrollment ?: return
-        val response = delete(authFactorUrl(enrollment.factor.id), signIn.session.accessToken)
+        val response = delete(
+            authFactorUrl(enrollment.factor.id),
+            signIn.session.accessToken,
+            service = "MFA enrollment service",
+        )
         if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (response.status !in 200..299) throw MfaEnrollmentException()
     }
@@ -137,7 +150,7 @@ internal class OperatorClient {
             .put("mode", mode.wireValue)
             .put("request_id", requestId)
             .toString()
-        val response = post(operatorUrl, body, session.accessToken)
+        val response = post(operatorUrl, body, session.accessToken, service = "Control service")
         if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (response.status == HttpURLConnection.HTTP_FORBIDDEN) {
             throw OperatorClientException("This account is not authorized to control PPFM.")
@@ -158,7 +171,13 @@ internal class OperatorClient {
             .put("factor_type", "totp")
             .put("friendly_name", "PPFM operator authenticator")
             .toString()
-        val response = post(authFactorsUrl, body, session.accessToken)
+        val response = post(
+            authFactorsUrl,
+            body,
+            session.accessToken,
+            service = "MFA enrollment service",
+            maxResponseBytes = MAX_ENROLLMENT_RESPONSE_BYTES,
+        )
         if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (response.status !in 200..299) throw MfaEnrollmentException()
 
@@ -178,7 +197,7 @@ internal class OperatorClient {
     }
 
     private fun listVerifiedTotpFactors(session: OperatorSession): List<MfaFactor> {
-        val response = get(authUserUrl, session.accessToken)
+        val response = get(authUserUrl, session.accessToken, service = "MFA status service")
         if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
         if (response.status !in 200..299) throw OperatorClientException("MFA status could not be checked. Try again later.")
         val factors = runCatching { JSONObject(response.body).optJSONArray("factors") ?: JSONArray() }.getOrElse {
@@ -201,21 +220,35 @@ internal class OperatorClient {
         return url
     }
 
-    private fun get(url: URL, accessToken: String): HttpResponse = request(url, "GET", null, accessToken)
+    private fun get(url: URL, accessToken: String, service: String): HttpResponse =
+        request(url, "GET", null, accessToken, service)
 
-    private fun post(url: URL, body: String, accessToken: String?): HttpResponse =
-        request(url, "POST", body, accessToken)
+    private fun post(
+        url: URL,
+        body: String,
+        accessToken: String?,
+        service: String,
+        maxResponseBytes: Int = MAX_RESPONSE_BYTES,
+    ): HttpResponse = request(url, "POST", body, accessToken, service, maxResponseBytes)
 
-    private fun delete(url: URL, accessToken: String): HttpResponse = request(url, "DELETE", null, accessToken)
+    private fun delete(url: URL, accessToken: String, service: String): HttpResponse =
+        request(url, "DELETE", null, accessToken, service)
 
-    private fun request(url: URL, method: String, body: String?, accessToken: String?): HttpResponse {
+    private fun request(
+        url: URL,
+        method: String,
+        body: String?,
+        accessToken: String?,
+        service: String,
+        maxResponseBytes: Int = MAX_RESPONSE_BYTES,
+    ): HttpResponse {
         val connection = try {
             url.openConnection() as? HttpsURLConnection
                 ?: throw OperatorClientException("The control service must use HTTPS.")
         } catch (error: OperatorClientException) {
             throw error
         } catch (error: IOException) {
-            throw networkError(error)
+            throw networkError(error, service)
         }
 
         return try {
@@ -237,23 +270,24 @@ internal class OperatorClient {
 
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            HttpResponse(status, stream?.use { readLimited(it) } ?: "")
+            HttpResponse(status, stream?.use { readLimited(it, maxResponseBytes) } ?: "")
         } catch (error: IOException) {
-            throw networkError(error)
+            throw networkError(error, service)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun networkError(error: IOException): OperatorClientException = when (error) {
-        is UnknownHostException -> OperatorClientException("The operator service host could not be resolved. Check your internet connection and try again.")
-        is SocketTimeoutException -> OperatorClientException("The operator service timed out. Try again in a moment.")
-        is SSLException -> OperatorClientException("The operator service secure connection failed. Check your device date and time, then try again.")
-        else -> OperatorClientException("The operator service could not be reached. Check your connection and try again.")
+    private fun networkError(error: IOException, service: String): OperatorClientException = when (error) {
+        is ResponseTooLargeException -> OperatorClientException("$service returned an unexpectedly large response. Try again with the latest controller.")
+        is UnknownHostException -> OperatorClientException("$service host could not be resolved. Check your internet connection and try again.")
+        is SocketTimeoutException -> OperatorClientException("$service timed out. Try again in a moment.")
+        is SSLException -> OperatorClientException("The secure connection to $service failed. Check your device date and time, then try again.")
+        else -> OperatorClientException("$service could not be reached. Check your connection and try again.")
     }
 
     private fun signInError(status: Int): OperatorClientException = when (status) {
-        HttpURLConnection.HTTP_BAD_REQUEST, HttpURLConnection.HTTP_UNAUTHORIZED ->
+        HttpURLConnection.HTTP_BAD_REQUEST, HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN ->
             OperatorClientException("Sign-in failed. Check the operator email and password.")
         429 -> OperatorClientException("Too many sign-in attempts. Wait a moment and try again.")
         else -> OperatorClientException("The sign-in service is unavailable. Try again later.")
@@ -286,15 +320,15 @@ internal class OperatorClient {
         }
     }
 
-    private fun readLimited(stream: InputStream): String {
-        val buffer = ByteArray(MAX_RESPONSE_BYTES)
+    private fun readLimited(stream: InputStream, maxBytes: Int): String {
+        val buffer = ByteArray(16 * 1024)
         val output = java.io.ByteArrayOutputStream()
         var total = 0
         while (true) {
             val read = stream.read(buffer)
             if (read < 0) break
             total += read
-            if (total > buffer.size) throw IOException("Response too large")
+            if (total > maxBytes) throw ResponseTooLargeException()
             output.write(buffer, 0, read)
         }
         return output.toString(Charsets.UTF_8.name())
