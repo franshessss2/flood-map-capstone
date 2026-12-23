@@ -1,5 +1,4 @@
 import {
-  clientIp,
   digest,
   handleError,
   HttpError,
@@ -11,6 +10,7 @@ import {
   supabase,
   uuidPattern,
 } from "../_shared/http.ts";
+import { clientIp } from "../_shared/client-ip.ts";
 import { acceptedPhotoField, sanitizePhoto } from "../_shared/photo.ts";
 
 const action = "submit_report";
