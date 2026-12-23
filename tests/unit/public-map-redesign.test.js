@@ -23,6 +23,8 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(html, /<h1>PPFM<\/h1>/);
   assert.match(html, /<div class="nav-actions">[\s\S]*?class="intro-link" href="\.\/intro\.html"/);
   assert.doesNotMatch(css, /\.site-nav \.intro-link \{ display: none;/);
+  assert.match(css, /\.site-civic-strip \{[\s\S]*?padding-top: 0;/);
+  assert.doesNotMatch(css, /\.site-civic-strip \{[\s\S]*?padding-top: env\(safe-area-inset-top\)/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-tools \{ display: grid; grid-template-columns: repeat\(3, 48px\); width: max-content;/);
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
   assert.match(css, /\.map-tools button \{[\s\S]*?min-height: 44px;/);
@@ -33,15 +35,27 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /import \{ listenToMediaQuery \} from "\.\/media-query\.js";/);
+  assert.match(app, /listenToMediaQuery\(compactMapFilters, syncMapFilterPanel\);/);
+  assert.match(app, /listenToMediaQuery\(wideMapFilters, syncMapFilterPanel\);/);
   assert.match(app, /mapFilterSummary\.tabIndex = wide \? -1 : 0;/);
   assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);
   assert.match(map, /const compactMapControls = matchMedia\("\(max-width: 760px\)"\);/);
-  assert.match(map, /compactMapControls\.addEventListener\("change", syncMapLegendForViewport\)/);
+  assert.match(map, /import \{ listenToMediaQuery \} from "\.\/media-query\.js";/);
+  assert.match(map, /listenToMediaQuery\(compactMapControls, syncMapLegendForViewport\);/);
   assert.doesNotMatch(html, /id="last-updated"/);
   assert.doesNotMatch(html, /data-arena|rrweb|designarena|element-picker/i);
   assert.doesNotMatch(css, /@import\s+url\s*\(/i);
   assert.match(css, /\.site-nav \.public-links a\[aria-current="page"\][\s\S]*?box-shadow: none;/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.site-nav \.nav-actions \{ display: flex; flex-wrap: wrap; width: 100%; justify-content: flex-end; gap: 6px; margin-left: auto; \}[\s\S]*?\.site-nav \.nav-actions > \* \{ width: auto; \}/);
+  assert.match(css, /\.site-nav \.nav-actions \.intro-link,[\s\S]*?\.site-nav \.nav-actions a\.p,[\s\S]*?\.site-nav \.nav-actions \.language-toggle \{ min-height: 44px; \}/);
+  // The final phone pass owns the cascade after the older redesign blocks: controls stack
+  // rather than shrinking into a second visual column, and the map action clears the
+  // attribution strip.
+  assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-toolbar \{\n\x20{4}display: grid;\n\x20{4}grid-template-columns: minmax\(0, 1fr\);/);
+  assert.match(css, /\.map-toolbar > \.home-rainfall \{[\s\S]*?width: 100%;[\s\S]*?flex: none;/);
+  assert.match(css, /\.map-action \{\n\x20{4}top: 12px;\n\x20{4}right: 12px;\n\x20{4}bottom: auto;\n\x20{4}left: auto;/);
+  assert.match(css, /\.footer-links a \{ min-height: 44px; align-items: center; \}/);
 });
 
 
@@ -63,6 +77,26 @@ test("the rainfall estimate belongs to the map tool band, not the heading", asyn
   assert.doesNotMatch(base, /#v-map > #home-rainfall/);
   // A status message must not sit on top of the fixed quick-report bar on the phone layout.
   assert.match(base, /body\.mobile-cta-visible #toast \{ bottom: calc\(76px \+ env\(safe-area-inset-bottom\)\); \}/);
+  // Keep a small rounding margin above the 44px compact target floor in Chromium's
+  // narrow emulated-phone layout.
+  assert.match(base, /#report-step-1 input, #report-step-1 button \{ min-height: 45px; \}/);
+  assert.match(base, /@media \(max-width: 760px\) \{[\s\S]*?dialog \{[\s\S]*?max-height: calc\(100dvh - 24px\);[\s\S]*?overflow: auto;/);
+  assert.match(base, /@media \(max-width: 365px\) \{[\s\S]*?\.field-pair \{ grid-template-columns: minmax\(0, 1fr\)/);
+});
+
+test("critical phone enhancements keep a baseline WebView fallback", async () => {
+  const [base, publicMap, tokens] = await Promise.all([
+    source("css/styles.css"),
+    source("css/ppfm-public-map.css"),
+    source("css/tokens.css")
+  ]);
+
+  assert.match(base, /\.report-steps li\.is-complete/);
+  assert.match(base, /\.depth-choice\.is-selected/);
+  assert.match(publicMap, /\.identity\.has-site-seal \.brand-mark/);
+  assert.match(publicMap, /\.depth-choice\.is-selected/);
+  assert.match(tokens, /--sheet-half-height: 48vh;/);
+  assert.match(tokens, /@supports \(height: 1dvh\)/);
 });
 
 test("the empty verified-report state is centered inside the map report card", async () => {

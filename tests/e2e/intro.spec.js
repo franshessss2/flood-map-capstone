@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("the maintenance-first entry and direct orientation route remain safe and usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page).toHaveURL(/\/maintenance\.html$/);
+  await expect(page).toHaveURL(/\/maintenance\.html\?return=map$/);
   await expect(page.getByRole("heading", { name: "PPFM is under maintenance." })).toBeVisible();
 
   await page.goto("/intro.html");
@@ -31,6 +31,43 @@ test("the maintenance-first entry and direct orientation route remain safe and u
 
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   expect(hasHorizontalOverflow).toBe(false);
+});
+
+test("the walkthrough stays within the viewport and keeps progress controls tappable on phones", async ({ page }) => {
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/intro.html");
+    await expect(page.locator("#slide-1")).toBeVisible();
+
+    const layout = await page.evaluate(() => {
+      const visible = element => {
+        const box = element.getBoundingClientRect();
+        const style = getComputedStyle(element);
+        return style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
+      };
+      return {
+        documentWidth: document.documentElement.scrollWidth,
+        bodyWidth: document.body.scrollWidth,
+        viewport: window.innerWidth,
+        edges: [".intro-header", ".intro-main", ".intro-footer"].map(selector => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return { left: box.left, right: box.right };
+        }),
+        progress: [...document.querySelectorAll(".tour-progress-step")]
+          .filter(visible)
+          .map(element => {
+            const box = element.getBoundingClientRect();
+            return { width: box.width, height: box.height };
+          })
+      };
+    });
+
+    expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewport + 1);
+    expect(layout.bodyWidth).toBeLessThanOrEqual(layout.viewport + 1);
+    expect(layout.edges.every(box => box.left >= -1 && box.right <= layout.viewport + 1)).toBe(true);
+    expect(layout.progress).toHaveLength(5);
+    expect(layout.progress.every(box => box.width >= 20 && box.height >= 44)).toBe(true);
+  }
 });
 
 test("the walkthrough advances on its own, fades between steps, and holds still on request", async ({ page }) => {

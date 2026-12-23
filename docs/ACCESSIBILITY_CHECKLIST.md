@@ -14,7 +14,7 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 | 1.4.3 Contrast (Minimum) | Passed | `tests/unit/theme.test.js` checks token text pairs; axe checks rendered public views across 48 locale, theme, width and view combinations. |
 | 1.4.4 Resize Text | Manual pending | Test browser text enlargement to 200% without loss or overlap. |
 | 1.4.5 Images of Text | Not applicable | The app uses live text for labels and headings; no images of text convey content. |
-| 1.4.10 Reflow | Passed | Playwright test `main views have no horizontal overflow at required widths and color schemes` checks 320, 390, 768 and 1280 CSS pixels in both themes. |
+| 1.4.10 Reflow | Passed | Playwright tests check the public and reviewer shells at 320, 360, and 390 CSS pixels, plus the existing tablet/desktop matrix, in both themes. |
 | 1.4.11 Non-text Contrast | Manual pending | Token tests cover declared focus, control-boundary and chart-depth pairs. Inspect map controls, selected markers and third-party map UI manually. |
 | 1.4.12 Text Spacing | Manual pending | Apply the WCAG text-spacing overrides in a real browser and confirm no clipped or overlapping content. |
 | 1.4.13 Content on Hover or Focus | Manual pending | Review map marker titles, browser tooltips and content that appears on hover or focus. |
@@ -52,7 +52,7 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Mobile target size (44 × 44 CSS px) | Passed | Playwright test `touch controls in the main views are at least 44 by 44 at 390 px`. |
+| Mobile target size (44 × 44 CSS px) | Passed | Phone shell assertions cover 320, 360, and 390 px; the intro walkthrough progress segments now use a 44px button around their slim visual bars. |
 | User preference: increased contrast | Passed | Unit test `higher contrast preference keeps muted text, controls and chart marks distinct`; e2e test `high contrast preference loads stronger light and dark focus tokens`. |
 | User preference: reduced motion | Passed | Unit test `map motion is gated by reduced-motion preference and pauses in hidden tabs` and E2E test `reduced-motion sessions skip marker entrance and pan animation`. |
 

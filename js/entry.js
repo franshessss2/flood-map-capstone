@@ -9,10 +9,16 @@ function isMaintenanceDocument() {
   return String(globalThis.location?.pathname ?? "").endsWith("/maintenance.html");
 }
 
+function maintenanceTarget() {
+  const pathname = String(globalThis.location?.pathname ?? "");
+  const returnRoute = pathname.endsWith("/intro.html") ? "intro" : "map";
+  return `./maintenance.html?return=${returnRoute}`;
+}
+
 function redirectToMaintenance() {
   if (modeRedirected || isMaintenanceDocument()) return;
   modeRedirected = true;
-  globalThis.location?.replace?.("./maintenance.html");
+  globalThis.location?.replace?.(maintenanceTarget());
 }
 
 function isBareApplicationDocument() {

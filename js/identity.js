@@ -104,6 +104,8 @@ export function initIdentity() {
     organization.hidden = false;
   }
   const seal = $("#site-seal");
+  const identity = $(".identity");
+  identity?.classList.toggle("has-site-seal", Boolean(settings.sealUrl));
   if (settings.sealUrl) {
     seal.src = settings.sealUrl;
     seal.alt = "Seal of the City Government of Puerto Princesa";
@@ -116,7 +118,7 @@ export function initIdentity() {
   appendContacts($("#accessibility-contact"), settings.contacts);
   $("#accessibility-contact-empty").hidden = settings.contacts.length > 0;
   const updated = settings.updated
-    ? new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" }).format(new Date(settings.updated + "T00:00:00Z"))
+    ? new Intl.DateTimeFormat("en-PH", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(settings.updated + "T00:00:00Z"))
     : "Date not configured";
   $("#accessibility-reviewed").textContent = "Last content review: " + updated + ". Manual assistive technology review is pending.";
 }

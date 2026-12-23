@@ -16,6 +16,9 @@ test("map controls cancel a previous-visit location request and wait for cluster
   assert.match(map, /boundaryLayerLoad = loadBarangays\(\)/);
   assert.match(map, /boundaryLayerLoad = null;/);
   assert.match(map, /async function toggleBarangayBoundaries\(\)[\s\S]*?!mainMap\.hasLayer\(layer\)/);
+  assert.match(map, /function mapViewVisible\(\) \{\s*return !\$\("#v-map"\)\.hidden;\s*\}/);
+  assert.match(map, /if \(mapViewVisible\(\)\) toast\("Barangay boundary lines are unavailable/);
+  assert.match(map, /toggleBarangayBoundaries\(\)\.catch\(error => \{\s*if \(mapViewVisible\(\)\) toast\(error\.message\);/);
   assert.match(map, /let locationRequest = 0;/);
   assert.match(map, /function cancelPendingMapLocation\(\) \{\s*if \(!locationPending\) return;[\s\S]*?locationRequest\+\+;/);
   assert.match(map, /export function cancelMapLocation\(\) \{[\s\S]*?cancelPendingMapLocation\(\);/);
@@ -67,6 +70,9 @@ test("the filter disclosure is operable exactly where the CSS leaves the toggle 
 
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /import \{ listenToMediaQuery \} from "\.\/media-query\.js";/);
+  assert.match(app, /listenToMediaQuery\(compactMapFilters, syncMapFilterPanel\);/);
+  assert.match(app, /listenToMediaQuery\(wideMapFilters, syncMapFilterPanel\);/);
   assert.match(app, /if \(compact\) mapFilterPanel\.open = false;\n {2}else if \(wide \|\| filtersWereCompact\) mapFilterPanel\.open = true;/);
   // The native Details shortcut may only be reversed where CSS already disables the toggle.
   assert.match(app, /if \(wideMapFilters\.matches && !mapFilterPanel\.open\) syncMapFilterPanel\(\);/);

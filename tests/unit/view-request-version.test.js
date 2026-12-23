@@ -24,7 +24,7 @@ test("public advisory and statistics views ignore superseded asynchronous respon
   assert.match(advisories, /if \(version === publicRequest\) renderActive\(\);/);
 
   assert.match(stats, /let statsRequest = 0;/);
-  assert.match(stats, /const request = \+\+statsRequest;/);
+  assert.match(stats, /const request = \+\+statsRequest;\s*\/\/ A locale change can rerender the monthly chart while this request is loading\.[\s\S]*?monthRows = \[\];/);
   assert.match(stats, /await barangayNames\(aggregate\.by_barangay\.map/);
   assert.match(stats, /if \(request !== statsRequest\) return;/);
   assert.match(stats, /\} catch \(error\) \{\s+if \(request !== statsRequest\) return;/);

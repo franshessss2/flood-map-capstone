@@ -63,8 +63,9 @@ jobs:
           grep -q "\"mode\": \"$PPFM_MODE\"" publish/runtime-mode.json
           if [ "$PPFM_MODE" = "maintenance" ]; then
             grep -q 'runtime-mode.json' publish/js/entry.js
+            grep -q 'runtime-mode.json' publish/js/maintenance-mode.js
             grep -q '"start_url": "./maintenance.html"' publish/manifest.webmanifest
-            grep -q '^/index.html /maintenance.html 302$' publish/_redirects
+            grep -q '^/index.html /maintenance.html?return=map 302$' publish/_redirects
           else
             grep -q 'runtime-mode.json' publish/js/entry.js
             grep -q '"start_url": "./index.html#map"' publish/manifest.webmanifest

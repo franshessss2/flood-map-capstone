@@ -53,7 +53,10 @@ test("report intake validates a selected source image before previewing or decod
     readFile(new URL("../../index.html", import.meta.url), "utf8")
   ]);
   assert.match(report, /async function inspectPhotoSource\(file\)/);
-  assert.match(report, /sourceImageDimensions\(new Uint8Array\(await file\.arrayBuffer\(\)\)\)/);
+  assert.match(report, /function readFileBytes\(file\)/);
+  assert.match(report, /typeof file\?\.arrayBuffer === "function"/);
+  assert.match(report, /reader\.readAsArrayBuffer\(file\)/);
+  assert.match(report, /sourceImageDimensions\(await readFileBytes\(file\)\)/);
   assert.match(report, /if \(!sourceDimensions\) throw new Error\("The selected image could not be opened\."\)/);
   assert.match(report, /if \(!isSourceImageWithinLimit\(sourceDimensions\)\)/);
   assert.match(report, /if \(!isSourceImageWithinLimit\(\{ width: image\.width, height: image\.height \}\)\)/);

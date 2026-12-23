@@ -18,7 +18,8 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 
 | ID | Check | Expected result |
 | --- | --- | --- |
-| WEB-01 | Open the bare public entry | It redirects to the self-hosted maintenance page; direct application routes remain available for authorized use. |
+| WEB-01 | Open the bare public entry | It redirects to the self-hosted maintenance page; direct application routes remain available for authorized use when deployed, and the fixed handoff marker never accepts an arbitrary destination. |
+| WEB-01a | Switch the published marker from deployed to maintenance, then back to deployed | An open map/orientation document moves to maintenance on its next poll; an open maintenance document returns to the preserved orientation route or map route on its next poll/visibility check. |
 | WEB-02 | Load the direct map route | `index.html#map` bypasses the orientation page, remains reloadable, exposes **How it works** in the header, and reopens the orientation page from that action. |
 | WEB-03 | Load Map with an empty public REST response | Map shows zero verified reports and no fictional pins. |
 | WEB-04 | Open Report, select a map point in a known barangay | The local boundary helper suggests the barangay; only unfinished location, barangay, depth, notes, and current step fields may be kept in session-only storage for the current tab. No photo file or local submission queue is created. |
@@ -35,7 +36,7 @@ The shared Supabase project is the source of truth. Browser tests mock public RE
 | ID | Check | Expected result |
 | --- | --- | --- |
 | HST-01 | Verify `flood_private.report_city_boundary` after applying `supabase/city-boundary.sql` | Exact Puerto Princesa geometry exists and `insert_resident_report` rejects a known outside-city point. |
-| HST-02 | Visit the deployed root, direct map, and orientation page | If maintenance activation is approved, the authorized host/CDN serves the maintenance page at the root; otherwise hosted routing remains unchanged. `index.html#map` remains direct, **How it works** returns to the orientation page, and the header/PWA use the supplied PPFM artwork under the hosted CSP. |
+| HST-02 | Visit the deployed root, direct map, and orientation page | If maintenance activation is approved, the authorized host/CDN serves the maintenance page at the root and fixed handoff redirects preserve map versus orientation; after deployment, an open maintenance page returns to the preserved route. Otherwise hosted routing remains unchanged. `index.html#map` remains direct, **How it works** returns to the orientation page, and the header/PWA use the supplied PPFM artwork under the hosted CSP. |
 | HST-03 | Use a fresh Turnstile token from `https://flood-map-capstone.pages.dev` | `submit-report` accepts one valid report and creates one pending row. |
 | HST-04 | Submit an optional photo | Service stores one sanitized private JPEG within byte and dimension limits; metadata is stripped. |
 | HST-05 | Retry an identical request ID | Intake is idempotent; no second report or photo object is created. |

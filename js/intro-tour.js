@@ -1,3 +1,5 @@
+import { listenToMediaQuery } from "./media-query.js";
+
 // Timed walkthrough for the orientation page. Without this module every slide is
 // readable one after another, so the page still works when the script does not run.
 const AUTOPLAY_MS = 6500;
@@ -15,9 +17,16 @@ let paused = false;
 let keyboardFocus = false;
 let pointerStart = null;
 
+// The modern string left-padding method is not present in some Android System
+// WebView versions. The walkthrough's two-digit counter is small enough that this
+// keeps the same output without requiring a prototype polyfill.
+function twoDigit(value) {
+  const text = String(value);
+  return text.length < 2 ? "0" + text : text;
+}
+
 function label(index) {
-  const number = String(index + 1).padStart(2, "0");
-  return number + " / " + String(slides.length).padStart(2, "0") + " · " + names[index];
+  return twoDigit(index + 1) + " / " + twoDigit(slides.length) + " · " + names[index];
 }
 
 function schedule() {
@@ -109,7 +118,7 @@ function init() {
   intro.addEventListener("pointercancel", () => { pointerStart = null; });
 
   document.addEventListener("visibilitychange", schedule);
-  reduceMotion?.addEventListener?.("change", schedule);
+  listenToMediaQuery(reduceMotion, schedule);
 
   show(0);
   // Transitions join only after the first paint, so the first slide is not animated in

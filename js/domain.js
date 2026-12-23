@@ -1,4 +1,5 @@
 import { CFG, D } from "./config.js";
+import { hasOwn } from "./dom.js";
 
 const DAY = 86_400_000;
 const MANILA_OFFSET = 8 * 3_600_000;
@@ -33,7 +34,7 @@ export function validateReport(input) {
   const note = normalize(input.note);
   if (!validLocation(input.lat, input.lng)) throw new Error("Pin a location inside the Puerto Princesa reporting area. Check the latitude and longitude.");
   if (barangay.length < 2 || barangay.length > 60) throw new Error("Enter a barangay name between 2 and 60 characters.");
-  if (!Object.hasOwn(D, input.depth)) throw new Error("Select a water depth.");
+  if (!hasOwn(D, input.depth)) throw new Error("Select a water depth.");
   if (note.length > 500) throw new Error("Keep notes within 500 characters.");
   return { barangay, lat: +input.lat.toFixed(6), lng: +input.lng.toFixed(6), depth: input.depth, note: note || null };
 }
@@ -60,7 +61,7 @@ export function floodProneCells(rows, {
 export function csvCell(value) {
   let text = String(value ?? "");
   if (/^[\s\uFEFF]*[=+\-@]|^[\t\r\n]/.test(text)) text = "'" + text;
-  return '"' + text.replaceAll('"', '""') + '"';
+  return '"' + text.split('"').join('""') + '"';
 }
 
 export function groupCount(rows, key) {

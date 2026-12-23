@@ -54,8 +54,24 @@ test("an already-open map tab leaves when the published mode changes to maintena
 
   mode = "maintenance";
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page).toHaveURL(/\/maintenance\.html$/);
+  await expect(page).toHaveURL(/\/maintenance\.html\?return=map$/);
   await expect(page.locator("#maintenance-title")).toHaveText("PPFM is under maintenance.");
+});
+
+test("an already-open maintenance page returns to its approved deployed route", async ({ page }) => {
+  let mode = "maintenance";
+  await page.route("**/runtime-mode.json*", route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({ mode })
+  }));
+
+  await page.goto("/maintenance.html?return=intro");
+  await expect(page.locator("#maintenance-title")).toBeVisible();
+
+  mode = "deployed";
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page).toHaveURL(/\/intro\.html$/);
+  await expect(page.getByRole("heading", { name: "Share flood observations safely." })).toBeVisible();
 });
 
 test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
@@ -198,6 +214,8 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
   expect(reportBox.width).toBeLessThan(mapBox.width / 2);
   expect(reportBox.height).toBeLessThanOrEqual(56);
   expect(reportBox.x).toBeGreaterThanOrEqual(mapBox.x);
+  expect(reportBox.x + reportBox.width).toBeGreaterThanOrEqual(mapBox.x + mapBox.width - 70);
+  expect(reportBox.y).toBeLessThanOrEqual(mapBox.y + 80);
   expect(reportBox.y + reportBox.height).toBeLessThanOrEqual(mapBox.y + mapBox.height);
 
   await filterSummary.click();
@@ -218,7 +236,7 @@ test("phone map keeps icon controls labelled and discloses filters only when nee
 });
 
 test("phone header keeps the three PPFM actions together through the full compact breakpoint", async ({ page }) => {
-  for (const width of [320, 600]) {
+  for (const width of [320, 360, 390, 600]) {
     await page.setViewportSize({ width, height: 760 });
     await page.goto("/index.html#map");
     await page.evaluate(() => document.fonts.ready);
@@ -235,6 +253,62 @@ test("phone header keeps the three PPFM actions together through the full compac
     expect(boxes.every(box => box.height >= 40)).toBe(true);
     expect(boxes.every(box => box.x >= navBox.x && box.x + box.width <= navBox.x + navBox.width + 1)).toBe(true);
     expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThanOrEqual(1);
+    const civicStrip = await page.locator(".site-civic-strip").boundingBox();
+    expect(civicStrip.height).toBeLessThanOrEqual(48);
+  }
+});
+
+test("public and reviewer shells stay inside the viewport at every acceptance phone width", async ({ page }) => {
+  const views = ["map", "report", "stats", "advisories", "admin"];
+  const targetSelectors = [
+    ".site-nav .public-links a",
+    ".site-nav .nav-actions > *",
+    ".map-action, button, summary, input, select, textarea"
+  ];
+
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 760 });
+    for (const view of views) {
+      await page.goto("/index.html#" + view);
+      await expect(page.locator("#v-" + view)).toBeVisible();
+      if (view === "map") await expect(page.locator("#map-kpis")).toHaveAttribute("aria-busy", "false");
+      if (view === "stats") await expect(page.locator("#stats-grid")).toHaveAttribute("aria-busy", "false");
+      await page.evaluate(() => document.fonts.ready);
+
+      const layout = await page.evaluate(selectors => {
+        const visible = element => {
+          const style = getComputedStyle(element);
+          const box = element.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" && box.width > 0 && box.height > 0;
+        };
+        const edge = selector => {
+          const element = document.querySelector(selector);
+          if (!element || !visible(element)) return null;
+          const box = element.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        };
+        const targets = selectors.flatMap(selector => [...document.querySelectorAll(selector)])
+          .filter(visible)
+          .filter(element => !element.matches(".hp, .copy-buffer, .footer-note a"))
+          .map(element => {
+            const box = element.getBoundingClientRect();
+            return { selector: element.id || element.className || element.tagName, width: box.width, height: box.height };
+          });
+        return {
+          documentWidth: document.documentElement.scrollWidth,
+          bodyWidth: document.body.scrollWidth,
+          viewport: window.innerWidth,
+          edges: [".site-header", "#main", ".site-footer"].map(edge),
+          targets
+        };
+      }, targetSelectors);
+
+      expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewport + 1);
+      expect(layout.bodyWidth).toBeLessThanOrEqual(layout.viewport + 1);
+      expect(layout.edges.filter(Boolean).every(box => box.left >= -1 && box.right <= layout.viewport + 1)).toBe(true);
+      const undersized = layout.targets.filter(target => target.width < 44 || target.height < 44);
+      expect(undersized, "Undersized compact targets: " + JSON.stringify(undersized)).toEqual([]);
+    }
   }
 });
 

@@ -1,5 +1,5 @@
 import { API } from "./api.js";
-import { $, button, fmt, node, toast } from "./dom.js";
+import { $, button, fmt, hasOwn, node, toast } from "./dom.js";
 
 const severities = { info: "Information", watch: "Watch", warning: "Warning" };
 const severityMarks = { info: "ℹ", watch: "▲", warning: "!" };
@@ -10,7 +10,7 @@ let expiryTimer;
 
 function notice(row) {
   const article = node("article", null, "notice pan");
-  const severity = Object.hasOwn(severities, row.severity) ? row.severity : "info";
+  const severity = hasOwn(severities, row.severity) ? row.severity : "info";
   const label = node("span", severities[severity], "tag severity-" + severity);
   const mark = node("span", severityMarks[severity], "status-mark");
   mark.setAttribute("aria-hidden", "true");
@@ -68,10 +68,18 @@ export async function showAdvisories() {
 }
 
 function clearEditor() {
+  // Cancel any pending editor mutation before clearing the visible form. The next
+  // continuation must not restore a toast or rerender over a newer editor choice.
+  request++;
   editing = null;
   $("#advisory-form").reset();
+  $("#advisory-save").disabled = false;
   $("#advisory-save").textContent = "Publish advisory";
   $("#advisory-cancel").hidden = true;
+}
+
+function adminEditorVisible() {
+  return !$("#v-admin").hidden && !$("#ad").hidden;
 }
 
 function focusAdvisoryAfterDelete(index) {
@@ -86,13 +94,16 @@ function focusAdvisoryAfterDelete(index) {
 export async function showAdvisoryEditor() {
   const version = ++request;
   const rows = await API.advisories(true);
-  if (version !== request || $("#ad").hidden) return;
+  if (version !== request || !adminEditorVisible()) return false;
   const cards = rows.map((row, index) => {
     const item = notice(row);
     if (Date.parse(row.expires_at) <= Date.now()) item.append(node("span", "Expired", "tag rejected"));
     const actions = node("div", null, "bar");
     const edit = button("Edit", () => {
+      // Choosing another card supersedes any pending save for the previous editor.
+      request++;
       editing = row.id;
+      $("#advisory-save").disabled = false;
       $("#at").value = row.title;
       $("#ab").value = row.body;
       $("#as").value = row.severity;
@@ -104,13 +115,19 @@ export async function showAdvisoryEditor() {
     edit.setAttribute("aria-label", "Edit advisory: " + row.title);
     const remove = button("Delete", async () => {
       if (!confirm("Delete this advisory?")) return;
+      const actionVersion = request;
+      const editorId = editing;
       try {
         await API.deleteAdvisory(row.id);
+        if (actionVersion !== request || editing !== editorId || !adminEditorVisible()) return;
         if (editing === row.id) clearEditor();
-        await showAdvisoryEditor();
+        const rendered = await showAdvisoryEditor();
+        if (!rendered || !adminEditorVisible()) return;
         focusAdvisoryAfterDelete(index);
         toast("Advisory deleted.");
-      } catch (error) { toast(error.message); }
+      } catch (error) {
+        if (actionVersion === request && adminEditorVisible()) toast(error.message);
+      }
     });
     remove.setAttribute("aria-label", "Delete advisory: " + row.title);
     actions.append(edit, remove);
@@ -118,6 +135,7 @@ export async function showAdvisoryEditor() {
     return item;
   });
   $("#admin-notices").replaceChildren(...(cards.length ? cards : [node("p", "No advisories yet.")]));
+  return true;
 }
 
 export function resetAdvisoryEditor() {
@@ -138,16 +156,19 @@ export function initAdvisories() {
       toast("Enter a title and message of at least three characters, and an expiry in the future.");
       return;
     }
+    const actionVersion = request;
+    const editingId = editing;
     $("#advisory-save").disabled = true;
     try {
-      await API.saveAdvisory(editing, { title, body, severity: $("#as").value, expires_at: date.toISOString() });
-      toast(editing ? "Advisory updated." : "Advisory published.");
+      await API.saveAdvisory(editingId, { title, body, severity: $("#as").value, expires_at: date.toISOString() });
+      if (actionVersion !== request || editing !== editingId || !adminEditorVisible()) return;
+      toast(editingId ? "Advisory updated." : "Advisory published.");
       clearEditor();
       await showAdvisoryEditor();
     } catch (error) {
-      toast(error.message);
+      if (actionVersion === request && adminEditorVisible()) toast(error.message);
     } finally {
-      $("#advisory-save").disabled = false;
+      if (actionVersion === request && editing === editingId) $("#advisory-save").disabled = false;
     }
   };
 }

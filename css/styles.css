@@ -636,6 +636,10 @@ h2[tabindex="-1"]:focus-visible {
   border-bottom-color: var(--success);
   color: var(--ink);
 }
+.report-steps li.is-complete {
+  border-bottom-color: var(--success);
+  color: var(--ink);
+}
 .report-steps li > span { display: grid; width: 26px; height: 26px; flex: none; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; }
 .report-steps li[aria-current="step"] > span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .report-step { display: grid; gap: 14px; }
@@ -669,6 +673,11 @@ h2[tabindex="-1"]:focus-visible {
   border-color: var(--primary);
   transform: translateY(-1px);
 }
+.depth-choice.is-selected {
+  border-color: var(--primary);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--primary), var(--shadow-card);
+}
 .depth-choice:has(input:checked) {
   border-color: var(--primary);
   background: color-mix(in srgb, var(--primary) 6%, var(--surface-raised));
@@ -694,6 +703,10 @@ h2[tabindex="-1"]:focus-visible {
 }
 .depth-choice:hover .depth-graphic {
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-subtle));
+}
+.depth-choice.is-selected .depth-graphic {
+  border-color: var(--primary);
+  background: var(--surface-soft);
 }
 .depth-choice:has(input:checked) .depth-graphic {
   border-color: var(--primary);
@@ -727,6 +740,10 @@ h2[tabindex="-1"]:focus-visible {
 .depth-choice:hover .depth-water {
   opacity: 0.72;
   transform: scaleY(1.05);
+}
+.depth-choice.is-selected .depth-water {
+  opacity: 0.88;
+  transform: scaleY(1.08);
 }
 .depth-choice:has(input:checked) .depth-water {
   opacity: 0.88;
@@ -1698,4 +1715,64 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .report-steps li { border-radius: 10px; }
   .depth-options { border-radius: 14px; }
   .depth-choice { border-radius: 10px; }
+}
+
+/* Phone hotfixes for the shared report, statistics, advisory, and reviewer surfaces.
+   These rules deliberately live after the older breakpoint blocks so a WebView never
+   has to resolve two competing compact layouts. */
+@media (max-width: 760px) {
+  main, form, fieldset, .pan, .page-heading, .notices, .notice, .prose,
+  .report-step, .report-summary, .admin-login, dialog, .adm, .stats-grid,
+  .stats-grid > section, .verification-guide, .verification-guide-copy,
+  .report-draft-panel, .bar, .filters { min-width: 0; }
+  .page-heading > div, .report-draft-panel > div, .admin-login-actions > *,
+  .bar > *, .filters > label, .filters > button { min-width: 0; }
+  button, summary, input, select, textarea { min-height: 44px; }
+  /* Chromium can report an exact 44px CSS minimum as 43.999877px at the
+     narrowest emulated phone scale. Give the first report step one extra pixel
+     so the measured target remains above the 44px acceptance floor. */
+  #report-step-1 input, #report-step-1 button { min-height: 45px; }
+  .page-heading h2, .section-lead, .notice h3, .notice p, .notice-body,
+  .report-step h3, .report-step p, .report-step small, .admin-login-help,
+  .queue-summary, .chart-takeaway, .prose p, .prose li { overflow-wrap: anywhere; }
+  .report-step h3, #v-report > .view-header h2, #v-stats > .page-heading h2,
+  #v-advisories > .view-header h2, #v-admin > .view-header h2,
+  #v-privacy > .view-header h2, #v-accessibility > .view-header h2 {
+    scroll-margin-block: 16px;
+  }
+  input[type="file"] { width: 100%; min-width: 0; padding-inline: 8px; font-size: 14px; }
+  .text-button { min-height: 44px; }
+  dialog {
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: 12px auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  dialog form { width: 100%; }
+  .photo-dialog > img { max-height: calc(100dvh - 110px); }
+}
+
+@media (max-width: 480px) {
+  .page-heading { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .page-heading > button { width: 100%; }
+  .report-summary { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .report-summary dt { margin-top: 6px; }
+  .report-summary dd { padding-inline-start: 0; }
+  .chart-takeaway { min-height: 0; }
+  #v-advisories .notices { gap: 10px; }
+  #v-advisories .notice { padding: 16px; }
+}
+
+@media (max-width: 365px) {
+  .field-pair { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #report-step-1 > .bar { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #report-step-1 > .bar > button { width: 100%; }
+  .admin-login-actions, #filter-form, .admin-actions { grid-template-columns: minmax(0, 1fr); }
+  .admin-login-actions > *, #filter-form > button, .admin-actions > * { width: 100%; }
+  #filter-form > button { grid-column: auto; }
+  .br { grid-template-columns: minmax(82px, 8rem) minmax(24px, 1fr) 36px; gap: 8px; }
+  .br b { font-size: 14px; }
+  dialog { padding: 16px; }
 }

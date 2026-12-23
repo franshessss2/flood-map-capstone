@@ -51,13 +51,19 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.equal((intro.match(/class="tour-progress-step"/g) ?? []).length, 5);
   assert.equal((intro.match(/class="tour-art" aria-hidden="true"/g) ?? []).length, 5);
   assert.match(intro, /<section class="tour-slide is-active" id="slide-1"/);
-  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report" aria-hidden="true" inert>/);
+  assert.match(intro, /<section class="tour-slide" id="slide-2" aria-labelledby="slide-2-title" data-step-name="Before you report">/);
+  // The no-JavaScript fallback keeps every slide in the accessibility tree. The enhancement
+  // applies aria-hidden and inert only after it initializes and can actually control the deck.
+  assert.doesNotMatch(intro, /class="tour-slide"[^>]+aria-hidden="true"/);
+  assert.doesNotMatch(intro, /class="tour-slide"[^>]+\sinert(?:="")?(?:\s|>)/);
   // No playback controls: the walkthrough advances on its own, the step segments jump.
   assert.doesNotMatch(intro, /tour-controls|id="tour-back"|id="tour-pause"|id="tour-next"/);
   assert.doesNotMatch(tour, /tour-back|tour-pause|tour-next|setPaused/);
 
   assert.match(tour, /const AUTOPLAY_MS = 6500;/);
   assert.match(tour, /prefers-reduced-motion: reduce/);
+  assert.match(tour, /import \{ listenToMediaQuery \} from "\.\/media-query\.js";/);
+  assert.match(tour, /listenToMediaQuery\(reduceMotion, schedule\);/);
   assert.match(tour, /if \(paused \|\| keyboardFocus \|\| reduceMotion\?\.matches \|\| document\.hidden\) return;/);
   assert.match(tour, /intro\.classList\.add\("is-tour"\)/);
   assert.match(tour, /intro\.classList\.add\("is-ready"\)/);
@@ -74,6 +80,9 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(orientation, /@keyframes art-ripple/);
   assert.match(orientation, /\.is-tour\.is-ready \.tour-slide \{ transition: none; transform: none; \}/);
   assert.match(orientation, /\.is-tour \.tour-art \* \{ animation: none; transition: none; \}/);
+  assert.match(orientation, /\.tour-progress-step \{[\s\S]*?min-height: 44px;[\s\S]*?min-width: 0;/);
+  assert.match(orientation, /\.tour-progress-step::before \{[\s\S]*?height: 4px;/);
+  assert.match(orientation, /@media \(max-width: 560px\) \{[\s\S]*?\.tour-stage, \.tour-slide, \.tour-copy/);
 
   await assert.rejects(source("intro-assets/main-HjReZGEP.js"), { code: "ENOENT" });
   await assert.rejects(source("js/intro.js"), { code: "ENOENT" });
@@ -133,38 +142,45 @@ test("the public entry and orientation pages follow the deployed mode marker", a
   assert.match(entry, /cache: "no-store"/);
   assert.match(entry, /setInterval\(checkPublishedMode, MODE_POLL_INTERVAL_MS\)/);
   assert.match(entry, /payload\?\.mode === "maintenance"/);
-  assert.match(app, /const current = Object\.hasOwn\(views, hash\) \? hash : "map";/);
+  assert.match(app, /const current = hasOwn\(views, hash\) \? hash : "map";/);
   assert.match(app, /admin: showAdmin/);
 
-  assert.match(entry, /location\?\.replace\?\.\("\.\/maintenance\.html"\)/);
+  assert.match(entry, /function maintenanceTarget\(\)/);
+  assert.match(entry, /location\?\.replace\?\.\(maintenanceTarget\(\)\)/);
+  assert.match(entry, /returnRoute = pathname\.endsWith\("\/intro\.html"\) \? "intro" : "map"/);
   assert.match(entry, /visibilitychange/);
   assert.match(entry, /pagehide/);
   assert.match(entry, /isBareApplicationDocument/);
   assert.match(entry, /current\?\.hash/);
   assert.match(entry, /current\?\.search/);
 
-  const targets = [];
-  let mode = "deployed";
-  let onVisibilityChange;
-  const context = {
-    location: { pathname: "/index.html", replace: target => targets.push(target) },
-    fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
-    setInterval: () => 1,
-    clearInterval() {},
-    addEventListener() {},
-    document: {
-      hidden: false,
-      addEventListener(type, listener) {
-        if (type === "visibilitychange") onVisibilityChange = listener;
+  async function runEntry(pathname) {
+    const targets = [];
+    let mode = "deployed";
+    let onVisibilityChange;
+    const context = {
+      location: { pathname, replace: target => targets.push(target) },
+      fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
+      setInterval: () => 1,
+      clearInterval() {},
+      addEventListener() {},
+      document: {
+        hidden: false,
+        addEventListener(type, listener) {
+          if (type === "visibilitychange") onVisibilityChange = listener;
+        }
       }
-    }
-  };
-  runInNewContext(entry, context);
-  await new Promise(resolve => setImmediate(resolve));
-  mode = "maintenance";
-  onVisibilityChange();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(targets, ["./maintenance.html"]);
+    };
+    runInNewContext(entry, context);
+    await new Promise(resolve => setImmediate(resolve));
+    mode = "maintenance";
+    onVisibilityChange();
+    await new Promise(resolve => setImmediate(resolve));
+    return targets;
+  }
+
+  assert.deepEqual(await runEntry("/index.html"), ["./maintenance.html?return=map"]);
+  assert.deepEqual(await runEntry("/intro.html"), ["./maintenance.html?return=intro"]);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {

@@ -31,6 +31,7 @@
 
 html {
   min-width: 320px;
+  overflow-x: hidden;
   background: var(--m-bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -561,6 +562,14 @@ h1 {
     padding: 20px 14px;
     font-size: 12px;
   }
+}
+
+@media (max-width: 560px) {
+  .maintenance-header, .maintenance-main, .maintenance-card, .maintenance-copy,
+  .maintenance-status, .maintenance-notice, .notice-copy, .emergency-note { min-width: 0; }
+  .maintenance-status { max-width: 100%; white-space: normal; text-align: center; }
+  .maintenance-copy h1, .maintenance-copy p, .notice-copy > span,
+  .emergency-copy p { overflow-wrap: anywhere; }
 }
 
 @media (prefers-contrast: more) {

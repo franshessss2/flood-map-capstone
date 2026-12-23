@@ -1,9 +1,10 @@
 import { CFG, D, live } from "./config.js";
 import { API } from "./api.js";
-import { $, button, dd, fmt, fmtDay, node, options, toast } from "./dom.js";
+import { $, button, dd, finallyPromise, fmt, fmtDay, hasOwn, node, options, toast } from "./dom.js";
 import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
+import { listenToMediaQuery } from "./media-query.js";
 
 export const L = globalThis.L;
 
@@ -40,7 +41,6 @@ let legendChosenByResident = false;
 let skipViewportRefresh = false;
 const compactMapControls = matchMedia("(max-width: 760px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-
 export function refreshMapLayout() {
   // The browser's visible viewport changes when a phone rotates or its browser chrome opens.
   // Leaflet needs an explicit recalculation after that change for each visible map.
@@ -68,6 +68,10 @@ function setBoundaryButton() {
   control.classList.toggle("is-active", boundariesVisible);
 }
 
+function mapViewVisible() {
+  return !$("#v-map").hidden;
+}
+
 async function loadBoundaryLayer() {
   if (barangayBoundaryLayer) return barangayBoundaryLayer;
   if (!boundaryLayerLoad) {
@@ -93,7 +97,8 @@ async function loadBoundaryLayer() {
     }).then(layer => {
       if (layer) barangayBoundaryLayer = layer;
       return layer;
-    }).finally(() => { boundaryLayerLoad = null; });
+    });
+    boundaryLayerLoad = finallyPromise(boundaryLayerLoad, () => { boundaryLayerLoad = null; });
   }
   return boundaryLayerLoad;
 }
@@ -121,7 +126,7 @@ async function toggleBarangayBoundaries() {
     if (boundariesVisible) {
       boundariesVisible = false;
       setBoundaryButton();
-      toast("Barangay boundary lines are unavailable. Try again when connected.");
+      if (mapViewVisible()) toast("Barangay boundary lines are unavailable. Try again when connected.");
     }
     return;
   }
@@ -189,13 +194,14 @@ export function initMapControls() {
   $("#map-locate").onclick = centerOnUserLocation;
   // A manual pan or zoom is a newer map choice than a delayed permission result.
   mainMap.on("movestart", cancelPendingMapLocation);
-  $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => toast(error.message));
+  $("#map-boundaries").onclick = () => void toggleBarangayBoundaries().catch(error => {
+    if (mapViewVisible()) toast(error.message);
+  });
   $("#legend-toggle").onclick = () => {
     legendChosenByResident = true;
     setLegendVisible(!legendVisible);
   };
-  if (typeof compactMapControls.addEventListener === "function") compactMapControls.addEventListener("change", syncMapLegendForViewport);
-  else compactMapControls.addListener?.(syncMapLegendForViewport);
+  listenToMediaQuery(compactMapControls, syncMapLegendForViewport);
   syncMapLegendForViewport();
   setBoundaryButton();
 }
@@ -233,7 +239,7 @@ function settleEntrance(element, index) {
 
 function addReportMarker(row, index = 0, entering = false) {
   const title = "Flood report in " + row.barangay;
-  const icon = L.divIcon({ className: "flood-pin depth-" + (Object.hasOwn(D, row.depth) ? row.depth : "ankle") + (entering ? " is-entering" : ""), iconSize: [18, 18] });
+  const icon = L.divIcon({ className: "flood-pin depth-" + (hasOwn(D, row.depth) ? row.depth : "ankle") + (entering ? " is-entering" : ""), iconSize: [18, 18] });
   const marker = L.marker([row.lat, row.lng], { icon, alt: title, title });
   const content = node("div", null, "map-popup");
   const place = node("strong", "Brgy. " + row.barangay);

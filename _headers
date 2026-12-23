@@ -11,3 +11,9 @@
 
 /maintenance.html
   Cache-Control: no-store, no-cache, must-revalidate
+
+/js/entry.js
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/js/maintenance-mode.js
+  Cache-Control: no-store, no-cache, must-revalidate

@@ -2,7 +2,19 @@ import { D } from "./config.js";
 
 export const $ = selector => document.querySelector(selector);
 export const $$ = selector => Array.from(document.querySelectorAll(selector));
-export const dd = key => Object.hasOwn(D, key) ? D[key] : D.ankle;
+export const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+export const dd = key => hasOwn(D, key) ? D[key] : D.ankle;
+
+// Element.replaceChildren() and Object.hasOwn() arrived after the oldest Android
+// System WebView versions that can still host the wrapper. Keep the app's existing
+// DOM construction calls and object guards usable when those convenience APIs are absent.
+const LegacyElement = globalThis.Element;
+if (typeof LegacyElement === "function" && typeof LegacyElement.prototype.replaceChildren !== "function") {
+  LegacyElement.prototype.replaceChildren = function(...children) {
+    while (this.firstChild) this.removeChild(this.firstChild);
+    for (const child of children) this.appendChild(child);
+  };
+}
 
 // Android 8 is still supported by the native wrapper, and its unupdated WebView can
 // provide fetch and AbortController without the newer AbortSignal.timeout() helper.
@@ -14,6 +26,15 @@ export function timeoutSignal(milliseconds) {
   const controller = new globalThis.AbortController();
   setTimeout(() => controller.abort(), milliseconds);
   return controller.signal;
+}
+
+// Promise finalization is absent from some unupdated Android System WebView releases.
+// Preserve the usual value/error semantics without requiring a prototype polyfill.
+export function finallyPromise(promise, callback) {
+  return promise.then(
+    value => Promise.resolve(callback()).then(() => value),
+    error => Promise.resolve(callback()).then(() => { throw error; })
+  );
 }
 
 export function node(tag, text, className) {
@@ -63,11 +84,14 @@ export function dismissToast() {
   toastPreviousFocus = null;
 }
 
+// Use component options instead of dateStyle/timeStyle, which are absent from older
+// Android WebViews even when Intl.DateTimeFormat itself is available.
 const manila = new Intl.DateTimeFormat("en-PH", {
-  timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short"
+  timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric",
+  hour: "numeric", minute: "2-digit"
 });
 const manilaDay = new Intl.DateTimeFormat("en-PH", {
-  timeZone: "Asia/Manila", dateStyle: "medium"
+  timeZone: "Asia/Manila", year: "numeric", month: "short", day: "numeric"
 });
 export function fmt(value) {
   const date = new Date(value);

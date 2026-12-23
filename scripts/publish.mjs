@@ -6,15 +6,15 @@ const files = ["index.html", "intro.html", "maintenance.html", "_headers", "mani
 const directories = ["css", "js", "data", "icons", "vendor"];
 const MODES = new Set(["maintenance", "deployed"]);
 const maintenanceRedirects = [
-  "/ /maintenance.html 302",
-  "/index.html /maintenance.html 302",
-  "/intro.html /maintenance.html 302",
-  "/intro /maintenance.html 302",
-  "/map /maintenance.html 302",
-  "/report /maintenance.html 302",
-  "/stats /maintenance.html 302",
-  "/advisories /maintenance.html 302",
-  "/admin /maintenance.html 302"
+  "/ /maintenance.html?return=map 302",
+  "/index.html /maintenance.html?return=map 302",
+  "/intro.html /maintenance.html?return=intro 302",
+  "/intro /maintenance.html?return=intro 302",
+  "/map /maintenance.html?return=map 302",
+  "/report /maintenance.html?return=map 302",
+  "/stats /maintenance.html?return=map 302",
+  "/advisories /maintenance.html?return=map 302",
+  "/admin /maintenance.html?return=map 302"
 ].join("\n") + "\n";
 
 export function resolveMode(mode = "maintenance") {

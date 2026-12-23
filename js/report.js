@@ -36,6 +36,26 @@ let draftHydrated = false;
 let draftVisible = false;
 let draftRestored = false;
 
+function createRequestId() {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
+  if (typeof cryptoApi?.getRandomValues !== "function") {
+    throw new Error("Report security could not start. Reload the page and try again.");
+  }
+  // randomUUID() is missing from older Android WebViews, but getRandomValues() is
+  // available there. Keep the same RFC 4122 v4 shape for the server UUID contract.
+  const bytes = new Uint8Array(16);
+  cryptoApi.getRandomValues(bytes);
+  bytes[6] = bytes[6] & 0x0f | 0x40;
+  bytes[8] = bytes[8] & 0x3f | 0x80;
+  const hex = Array.from(bytes, byte => {
+    const value = byte.toString(16);
+    return (byte < 16 ? "0" : "") + value;
+  }).join("");
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" +
+    hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
 function invalidateReportRetry() {
   reportVersion++;
   reportRequestId = null;
@@ -199,13 +219,47 @@ async function setPin(lat, lng) {
   persistReportDraft();
 }
 
+function readFileBytes(file) {
+  if (typeof file?.arrayBuffer === "function") {
+    return file.arrayBuffer().then(buffer => new Uint8Array(buffer));
+  }
+  // Blob.arrayBuffer() arrived after the oldest Android WebView versions supported by
+  // the wrapper. FileReader is the older equivalent and keeps the image-bomb preflight
+  // ahead of any browser decode or preview.
+  if (typeof globalThis.FileReader !== "function") {
+    return Promise.reject(new Error("The selected image could not be opened."));
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new globalThis.FileReader();
+    const finish = () => {
+      reader.onload = null;
+      reader.onerror = null;
+      reader.onabort = null;
+    };
+    reader.onload = () => {
+      const result = reader.result;
+      finish();
+      if (!result || typeof result.byteLength !== "number") {
+        reject(new Error("The selected image could not be opened."));
+        return;
+      }
+      resolve(new Uint8Array(result));
+    };
+    reader.onerror = reader.onabort = () => {
+      finish();
+      reject(new Error("The selected image could not be opened."));
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
 async function inspectPhotoSource(file) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 12_000_000) {
     throw new Error("Choose a JPEG, PNG, or WebP photo up to 12 MB.");
   }
   // A small compressed file can still expand to an enormous pixel buffer. Inspect its
   // header before assigning it to an image element or asking the browser to decode it.
-  const sourceDimensions = sourceImageDimensions(new Uint8Array(await file.arrayBuffer()));
+  const sourceDimensions = sourceImageDimensions(await readFileBytes(file));
   if (!sourceDimensions) throw new Error("The selected image could not be opened.");
   if (!isSourceImageWithinLimit(sourceDimensions)) {
     throw new Error("Choose a photo no larger than 16 megapixels.");
@@ -298,8 +352,12 @@ async function ensureWidget(force = false) {
   if (!force && (widgetLoading || !navigator.onLine)) return;
   if (widget != null) {
     // A widget that failed or expired while the device was offline is reset rather than
-    // rendered a second time beside the first.
-    if (force) globalThis.turnstile?.reset?.(widget);
+    // rendered a second time beside the first. Resetting also invalidates the previous
+    // callback token; otherwise a reconnect could leave a stale token looking usable.
+    if (force) {
+      challenge = null;
+      globalThis.turnstile?.reset?.(widget);
+    }
     return;
   }
   if (!challengeCanRunHere()) {
@@ -340,6 +398,12 @@ async function ensureWidget(force = false) {
 
 function challengeToken() {
   return challenge && challenge.expires > Date.now() ? challenge.token : null;
+}
+
+function syncDepthChoiceState() {
+  $("#fd").querySelectorAll(".depth-choice").forEach(label => {
+    label.classList.toggle("is-selected", Boolean(label.querySelector("input:checked")));
+  });
 }
 
 function renderDepthOptions() {
@@ -384,6 +448,7 @@ function renderDepthOptions() {
     label.append(input, illustration, node("span", name));
     return label;
   }));
+  syncDepthChoiceState();
 }
 
 function setStep(step, focus = true) {
@@ -393,6 +458,7 @@ function setStep(step, focus = true) {
     const indicator = $('#report-steps li[data-step="' + number + '"]');
     if (number === step) indicator.setAttribute("aria-current", "step");
     else indicator.removeAttribute("aria-current");
+    indicator.classList.toggle("is-complete", number < step);
   }
   if (step === 1) reportMap.invalidateSize();
   if (step === 3) {
@@ -522,10 +588,11 @@ async function copyReference() {
 }
 
 export function cancelReportLocation() {
-  // A report draft may remain available after navigation, but a device-location request
-  // belongs to the visit that started it. Do not let a late prior-visit result alter a
-  // form after the resident has left and returned.
+  // A report draft may remain available after navigation, but device-location and boundary
+  // lookups belong to the visit that started them. Do not let a late prior-visit result
+  // alter a form after the resident has left and returned.
   locationSelection++;
+  pinChange++;
 }
 
 export async function showReport() {
@@ -542,7 +609,9 @@ export function initReport() {
   // browser has settled its own online state, and pressing send forces it again below.
   window.addEventListener("online", () => {
     setTimeout(() => {
-      if (!$("#report-step-3").hidden) void ensureWidget(true);
+      // The report step can remain selected while its route is hidden. Do not reset or
+      // render the security widget into a view the resident has already left.
+      if (!$("#v-report").hidden && !$("#report-step-3").hidden) void ensureWidget(true);
     }, 250);
   });
   $("#photo-row").hidden = !acceptsPhotos;
@@ -613,6 +682,7 @@ export function initReport() {
     setStep(3);
   };
   $("#fd").addEventListener("input", event => {
+    syncDepthChoiceState();
     if (!event.target.checked) return;
     invalidateReportRetry();
     persistReportDraft();
@@ -649,7 +719,9 @@ export function initReport() {
       // Validation can finish after someone has moved to the review step. Refresh the
       // existing summary so it cannot continue to claim that a rejected file is attached.
       if (activeStep === 3 && !form.hidden) updateSummary();
-      toast(error.message);
+      // A delayed file read can finish after the resident has left the report view. Keep
+      // the hidden form corrected, but do not announce its old error over the new view.
+      if (!$("#v-report").hidden) toast(error.message);
     }
   };
   $("#copy-report-reference").onclick = () => void copyReference();
@@ -689,7 +761,7 @@ export function initReport() {
       }
       // The Edge Function recognizes this UUID and matching payload as an idempotent
       // replay, which covers an ambiguous network failure after a server-side commit.
-      const id = reportRequestId ??= crypto.randomUUID();
+      const id = reportRequestId ??= createRequestId();
       await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);

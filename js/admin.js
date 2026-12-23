@@ -1,7 +1,7 @@
 import { API } from "./api.js";
 import { resetAdvisoryEditor, showAdvisoryEditor } from "./advisories.js";
 import { live, REVIEWER_PASSWORD_MIN_LENGTH } from "./config.js";
-import { $, button, dd, fmt, node, options, toast } from "./dom.js";
+import { $, button, dd, finallyPromise, fmt, node, options, toast } from "./dom.js";
 import { csvCell, dateBoundary } from "./domain.js";
 import { barangayNames } from "./map.js";
 import { rain } from "./stats.js";
@@ -20,6 +20,7 @@ const checked = new Set();
 let viewVersion = 0;
 let detailVersion = 0;
 let unread = 0;
+let signOutInFlight = false;
 let disconnect;
 let notificationTimer;
 let photoUrl;
@@ -247,8 +248,9 @@ async function loadPage() {
 
 async function counts() {
   const session = sessionVersion;
+  const view = adminViewVersion;
   const values = await API.adminCounts();
-  if (currentSession(session) && adminIsVisible()) {
+  if (currentSession(session) && view === adminViewVersion && adminIsVisible()) {
     values.forEach((value, index) => { $("#a" + (index + 1)).textContent = value ?? "—"; });
   }
   return values;
@@ -265,18 +267,19 @@ function updatePage() {
 async function review(ids, status, reason = null, publication = null) {
   if (!ids.length || busy) return;
   const session = sessionVersion;
+  const view = adminViewVersion;
   busy = true;
   selectionControls();
   try {
     const changed = await API.review(ids, status, reason, publication);
-    if (!currentSession(session) || !adminIsVisible()) return;
+    if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ") + status + "." : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    if (currentSession(session) && adminIsVisible()) toast(error.message);
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    if (session === sessionVersion) {
+    if (session === sessionVersion && view === adminViewVersion) {
       busy = false;
       if (adminIsVisible()) selectionControls();
     }
@@ -350,6 +353,7 @@ function openVerification(ids, { mode = "review", row = null, trigger = document
 async function submitVerification() {
   const request = verificationRequest;
   const session = sessionVersion;
+  const view = adminViewVersion;
   const location = $("#verify-location").value;
   const noteSelect = $("#verify-note");
   const note = noteSelect.disabled ? "withheld" : noteSelect.value;
@@ -382,16 +386,16 @@ async function submitVerification() {
     const changed = request.mode === "publication"
       ? await API.setPublication(request.ids, publication)
       : await API.review(request.ids, "verified", null, publication);
-    if (!currentSession(session) || !adminIsVisible()) return;
+    if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
     checked.clear();
     toast(changed ? changed + (changed === 1 ? " report " : " reports ")
       + (request.mode === "publication" ? "public release updated." : "verified.")
       : "The selected reports were already reviewed.");
     await Promise.all([loadPage(), counts()]);
   } catch (error) {
-    if (currentSession(session) && adminIsVisible()) toast(error.message);
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    if (session === sessionVersion) {
+    if (session === sessionVersion && view === adminViewVersion) {
       busy = false;
       if (adminIsVisible()) selectionControls();
       focusReviewResult(request.trigger);
@@ -455,7 +459,7 @@ async function downloadCsv() {
   } catch (error) {
     if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
   } finally {
-    exportButton.disabled = false;
+    if (session === sessionVersion && view === adminViewVersion) exportButton.disabled = false;
   }
 }
 
@@ -491,14 +495,21 @@ export function leaveAdmin() {
   adminViewVersion++;
   viewVersion++;
   detailVersion++;
+  // A review request that belongs to the old route must not leave the newly opened
+  // reviewer panel permanently locked while its stale promise is still pending.
+  busy = false;
   verificationRequest = null;
   bulkRequest = null;
   reviewIds = [];
   dialogTrigger = null;
   revokePhoto();
+  $("#export-csv").disabled = false;
   if ($("#verify-dialog").open) $("#verify-dialog").close("route");
   if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
+  // Do not leave reviewer advisory text or an in-flight editor request in the hidden
+  // admin view after routing to a public page.
+  resetAdvisoryEditor();
 }
 
 function notifyAdminSession() {
@@ -511,6 +522,8 @@ export function isAdminSessionActive() {
 }
 
 async function signOutAdmin(message = "") {
+  if (signOutInFlight) return;
+  signOutInFlight = true;
   authed = false;
   passwordRecovery = false;
   sessionVersion++;
@@ -532,10 +545,19 @@ async function signOutAdmin(message = "") {
   $("#realtime-status").textContent = "";
   resetAdvisoryEditor();
   updateBadge();
+  // Hide both the old reviewer panel and the sign-in form until the SDK has
+  // completed sign-out, so a fast second login cannot race the old logout.
+  await showAdmin();
+  try {
+    await API.logout();
+  } catch (error) {
+    if (!message) toast(error.message);
+  } finally {
+    signOutInFlight = false;
+  }
+  notifyAdminSession();
   await showAdmin();
   $("#lpw").focus();
-  await API.logout().catch(error => { if (!message) toast(error.message); });
-  notifyAdminSession();
   if (message) toast(message);
 }
 
@@ -556,11 +578,12 @@ async function leavePasswordRecovery(message = "") {
 }
 
 export async function showAdmin() {
-  $("#lf").hidden = authed || passwordRecovery;
-  $("#password-recovery").hidden = !passwordRecovery;
-  $("#ad").hidden = !authed;
-  $("#le").hidden = !live;
+  $("#lf").hidden = authed || passwordRecovery || signOutInFlight;
+  $("#password-recovery").hidden = !passwordRecovery || signOutInFlight;
+  $("#ad").hidden = !authed || signOutInFlight;
+  $("#le").hidden = !live || signOutInFlight;
   if (!authed) {
+    if (signOutInFlight) return;
     if (passwordRecovery) $("#reset-password").focus();
     else if (focusSignIn) {
       focusSignIn = false;
@@ -629,7 +652,9 @@ export function initAdmin() {
       $("#reset-password-confirm").focus();
       return;
     }
-    const submit = event.submitter;
+    // Older Android WebViews may submit from Enter without exposing SubmitEvent.submitter.
+    // Fall back to the form's only submit button instead of crashing before the request.
+    const submit = event.submitter ?? $("#password-recovery button[type=\"submit\"]");
     submit.disabled = true;
     try {
       await API.updatePassword(password);
@@ -644,7 +669,9 @@ export function initAdmin() {
 
   $("#lf").onsubmit = async event => {
     event.preventDefault();
-    const submit = event.submitter;
+    if (signOutInFlight) return;
+    // Keyboard submission on older Android WebViews can leave SubmitEvent.submitter null.
+    const submit = event.submitter ?? $("#lf button[type=\"submit\"]");
     let loginSession = null;
     submit.disabled = true;
     try {
@@ -705,7 +732,12 @@ export function initAdmin() {
     bulkRequest = null;
     $("#bulk-confirm-dialog").close("confirm");
     if (request.status === "rejected") rejectWithReason(request.ids, request.trigger);
-    else void review(request.ids, request.status).finally(() => focusReviewResult(request.trigger));
+    else {
+      const view = adminViewVersion;
+      void finallyPromise(review(request.ids, request.status), () => {
+        if (view === adminViewVersion) focusReviewResult(request.trigger);
+      });
+    }
   };
   $("#bulk-confirm-dialog").addEventListener("close", () => {
     if ($("#bulk-confirm-dialog").returnValue !== "confirm") bulkRequest?.trigger?.focus();
@@ -728,8 +760,11 @@ export function initAdmin() {
     if (!reason) { toast("Enter a reason for rejecting the report."); return; }
     const ids = [...reviewIds];
     const trigger = dialogTrigger;
+    const view = adminViewVersion;
     $("#reject-dialog").close("confirm");
-    void review(ids, "rejected", reason).finally(() => focusReviewResult(trigger));
+    void finallyPromise(review(ids, "rejected", reason), () => {
+      if (view === adminViewVersion) focusReviewResult(trigger);
+    });
   };
   $("#photo-close").onclick = () => $("#photo-dialog").close();
   $("#photo-dialog").addEventListener("close", () => {
