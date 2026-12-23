@@ -58,6 +58,10 @@ let statsRequest = 0;
 
 export async function drawStats() {
   const request = ++statsRequest;
+  // A locale change can rerender the monthly chart while this request is loading. Clear
+  // the previous successful rows first, so a later failure cannot bring stale statistics
+  // back into the error view.
+  monthRows = [];
   const chartContainers = ["#sb", "#sm", "#sd"];
   const takeaways = ["#sb-takeaway", "#sm-takeaway", "#sd-takeaway"];
   $("#stats-error").hidden = true;
