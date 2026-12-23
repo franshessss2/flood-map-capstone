@@ -3,7 +3,6 @@ import {
   isRecord,
   requireEnv,
   serverKey,
-  supabase,
   uuidPattern,
 } from "../_shared/http.ts";
 import { createOperatorControlHandler, OperatorIdentity, OperatorMode } from "./handler.ts";
@@ -35,13 +34,23 @@ async function authenticate(accessToken: string): Promise<OperatorIdentity | nul
     throw new Error("Supabase Auth returned an invalid user identity");
   }
 
-  const adminResponse = await supabase(
-    `/rest/v1/admins?select=user_id&user_id=eq.${encodeURIComponent(user.id)}&limit=1`,
-  );
-  const admins = await adminResponse.json() as unknown;
-  if (!Array.isArray(admins) || admins.length !== 1) return null;
-  const [admin] = admins;
-  return isRecord(admin) && admin.user_id === user.id ? { userId: user.id } : null;
+  // Ask PostgREST to evaluate the allowlist and the signed AAL claim with the
+  // operator's own token. A server-key table lookup would validate the UUID but
+  // could accidentally authorize an AAL1 password-only session.
+  const adminResponse = await fetch(baseUrl + "/rest/v1/rpc/is_admin", {
+    method: "POST",
+    headers: {
+      apikey: publicAuthKey(),
+      authorization: `Bearer ${accessToken}`,
+      "content-type": "application/json",
+    },
+    body: "{}",
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (adminResponse.status === 401 || adminResponse.status === 403) return null;
+  if (!adminResponse.ok) throw new Error(`Supabase reviewer authorization failed (${adminResponse.status})`);
+  const isAdmin = await adminResponse.json() as unknown;
+  return isAdmin === true ? { userId: user.id } : null;
 }
 
 function requireDeploymentToken() {

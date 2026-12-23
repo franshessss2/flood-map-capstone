@@ -34,6 +34,7 @@ test("public map fields require a reviewed release and omit raw notes and exact 
   assert.match(schema, /publication_updated_by = auth\.uid\(\)/);
   assert.match(schema, /publication_updated_at = clock_timestamp\(\)/);
   assert.match(schema, /create or replace function flood_private\.public_report_day/);
+  assert.match(schema, /select \(select auth\.jwt\(\) ->> 'aal'\) = 'aal2'[\s\S]*?exists \(select 1 from public\.admins/);
   assert.match(schema, /location_visibility = 'approximate'[\s\S]*?public_reported_at = flood_private\.public_report_day\(created_at\)/);
   assert.match(schema, /note_visibility = 'original' and note is not null and public_note = note/);
   assert.match(schema, /note_visibility = 'redacted'[\s\S]*?char_length\(btrim\(public_note\)\) between 1 and 500/);
@@ -94,4 +95,22 @@ test("public map fields require a reviewed release and omit raw notes and exact 
   assert.match(cityBoundary, /st_covers\(boundary\.shape,[\s\S]*?new\.public_lng,[\s\S]*?new\.public_lat/);
   assert.match(cityBoundary, /message = 'public_report_outside_city'/);
   assert.match(cityBoundary, /create trigger reports_public_city_boundary/);
+  assert.match(cityBoundary, /barangay_geometries constant jsonb/);
+  assert.match(cityBoundary, /create table if not exists flood_private\.report_barangay_boundaries/);
+  assert.match(cityBoundary, /create or replace function flood_private\.enforce_report_barangay_boundary/);
+  assert.match(cityBoundary, /st_covers\(boundary\.shape,[\s\S]*?new\.lng,[\s\S]*?new\.lat/);
+  assert.match(cityBoundary, /regexp_replace\(btrim\(boundary\.name\), '\[\[:space:\]\]\+', ' ', 'g'\)/);
+  assert.match(cityBoundary, /message = 'report_barangay_mismatch'/);
+  assert.match(cityBoundary, /create trigger reports_barangay_boundary/);
+  assert.match(schema, /error_message = 'report_barangay_mismatch'[\s\S]*?return 'barangay_mismatch'/);
+  const embedded = cityBoundary.match(/barangay_geometries constant jsonb := \$barangays\$([\s\S]*?)\$barangays\$;/);
+  assert.ok(embedded, "expected embedded barangay geometry data");
+  const sourceBoundaries = JSON.parse(await source("data/puerto-princesa-barangays.geojson"));
+  const embeddedBoundaries = JSON.parse(embedded[1]);
+  assert.deepEqual(embeddedBoundaries, sourceBoundaries.features.map(feature => ({
+    name: feature.properties.name,
+    geometry: feature.geometry
+  })));
+  const submitReport = await source("supabase/functions/submit-report/handler.ts");
+  assert.match(submitReport, /result === "barangay_mismatch"[\s\S]*?new HttpError\(400, "barangay_mismatch"/);
 });

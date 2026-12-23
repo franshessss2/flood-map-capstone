@@ -165,10 +165,14 @@ revoke all on public.admins, public.reports, public.report_notifications, public
 -- PostgreSQL table and column grants are independent, including the optional development grant.
 revoke insert (id, barangay, lat, lng, depth, note) on public.reports from anon;
 
+-- Reviewer and operator actions require a verified Supabase MFA session. The AAL claim is
+-- signed by Auth and remains available inside security-definer functions, so an allowlist row
+-- alone cannot grant private report or deployment access after a password-only sign-in.
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select exists (select 1 from public.admins where user_id = (select auth.uid()))
+  select (select auth.jwt() ->> 'aal') = 'aal2'
+    and exists (select 1 from public.admins where user_id = (select auth.uid()))
 $$;
 revoke all on function public.is_admin() from public, anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
@@ -585,6 +589,9 @@ exception
     get stacked diagnostics error_message = message_text;
     if error_message = 'report_outside_city' then
       return 'outside';
+    end if;
+    if error_message = 'report_barangay_mismatch' then
+      return 'barangay_mismatch';
     end if;
     raise;
 end;

@@ -33,6 +33,20 @@ test("known report failures retain a safe, actionable message and retry metadata
   });
 });
 
+test("barangay mismatches keep a safe correction message", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({
+    code: "barangay_mismatch",
+    error: "source polygon detail"
+  }), { status: 400, headers: { "content-type": "application/json" } }));
+
+  await assert.rejects(API.publicStats(), error => {
+    assert.ok(error instanceof RequestError);
+    assert.equal(error.code, "barangay_mismatch");
+    assert.equal(error.message, "Choose the barangay that contains the selected pin.");
+    return true;
+  });
+});
+
 test("malformed error bodies still resolve to a stable public failure", async t => {
   t.mock.method(globalThis, "fetch", async () => new Response("null", {
     status: 502, headers: { "content-type": "application/json" }

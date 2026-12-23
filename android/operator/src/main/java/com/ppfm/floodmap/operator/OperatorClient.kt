@@ -1,6 +1,7 @@
 package com.ppfm.floodmap.operator
 
 import android.util.Patterns
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
@@ -14,29 +15,45 @@ internal enum class LiveMode(val wireValue: String) {
     DEPLOYED("deployed"),
 }
 
-internal class OperatorSession internal constructor(internal val accessToken: String)
+internal class OperatorSession internal constructor(internal var accessToken: String)
+
+internal data class MfaFactor(internal val id: String, internal val label: String)
+
+internal class OperatorSignInResult(
+    internal val session: OperatorSession,
+    internal val factors: List<MfaFactor>,
+)
 
 internal open class OperatorClientException(message: String) : Exception(message)
 
 internal class SessionExpiredException : OperatorClientException("Your operator session expired. Sign in again.")
 
+internal class MfaEnrollmentRequiredException : OperatorClientException(
+    "This operator account needs a verified authenticator app before it can control PPFM. Ask the administrator to enroll MFA.",
+)
+
+internal class MfaCodeException : OperatorClientException("That authenticator code was not accepted. Check the code and try again.")
+
 /**
  * Small HTTPS client for the private control contract.
  *
- * The publishable Supabase key is public client configuration. The access token exists only
+ * The publishable Supabase key is public client configuration. Access and MFA tokens exist only
  * in memory after sign-in; deployment credentials are never part of this class or the APK.
  */
 internal class OperatorClient {
     private val supabaseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val authUrl = URL("$supabaseUrl/auth/v1/token?grant_type=password")
+    private val authUserUrl = URL("$supabaseUrl/auth/v1/user")
     private val operatorUrl = URL(BuildConfig.OPERATOR_FUNCTION_URL)
+    private val uuidPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
     init {
         requireSecureOrigin(authUrl, expectedPath = "/auth/v1/token", allowQuery = true)
+        requireSecureOrigin(authUserUrl, expectedPath = "/auth/v1/user", allowQuery = false)
         requireSecureOrigin(operatorUrl, expectedPath = "/functions/v1/operator-control", allowQuery = false)
     }
 
-    fun signIn(email: String, password: String): OperatorSession {
+    fun signIn(email: String, password: String): OperatorSignInResult {
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || password.isEmpty()) {
             throw OperatorClientException("Enter a valid operator email and password.")
         }
@@ -54,7 +71,37 @@ internal class OperatorClient {
         if (token.isNullOrBlank()) {
             throw OperatorClientException("Sign-in could not be completed. Try again.")
         }
-        return OperatorSession(token)
+        val session = OperatorSession(token)
+        val factors = listVerifiedTotpFactors(session)
+        if (factors.isEmpty()) throw MfaEnrollmentRequiredException()
+        return OperatorSignInResult(session, factors)
+    }
+
+    fun verifyMfa(signIn: OperatorSignInResult, factorId: String, code: String): OperatorSession {
+        if (!uuidPattern.matches(factorId) || signIn.factors.none { it.id == factorId } || !code.matches(Regex("^\\d{6,8}$"))) {
+            throw MfaCodeException()
+        }
+
+        val session = signIn.session
+        val challengeUrl = authFactorUrl(factorId, "challenge")
+        val challenge = post(challengeUrl, JSONObject().put("factorId", factorId).toString(), session.accessToken)
+        if (challenge.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
+        if (challenge.status !in 200..299) throw mfaError(challenge.status)
+        val challengeId = runCatching { JSONObject(challenge.body).optString("id") }.getOrNull()
+        if (challengeId.isNullOrBlank() || !uuidPattern.matches(challengeId)) throw MfaCodeException()
+
+        val verifyUrl = authFactorUrl(factorId, "verify")
+        val verification = post(
+            verifyUrl,
+            JSONObject().put("challenge_id", challengeId).put("code", code).toString(),
+            session.accessToken,
+        )
+        if (verification.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
+        if (verification.status !in 200..299) throw mfaError(verification.status)
+        val nextToken = runCatching { JSONObject(verification.body).optString("access_token") }.getOrNull()
+        if (nextToken.isNullOrBlank()) throw MfaCodeException()
+        session.accessToken = nextToken
+        return session
     }
 
     fun requestMode(session: OperatorSession, mode: LiveMode): String {
@@ -79,7 +126,35 @@ internal class OperatorClient {
         return result.optString("request_id").ifBlank { requestId }
     }
 
-    private fun post(url: URL, body: String, accessToken: String?): HttpResponse {
+    private fun listVerifiedTotpFactors(session: OperatorSession): List<MfaFactor> {
+        val response = get(authUserUrl, session.accessToken)
+        if (response.status == HttpURLConnection.HTTP_UNAUTHORIZED) throw SessionExpiredException()
+        if (response.status !in 200..299) throw OperatorClientException("MFA status could not be checked. Try again later.")
+        val factors = runCatching { JSONObject(response.body).optJSONArray("factors") ?: JSONArray() }.getOrElse {
+            throw OperatorClientException("MFA status could not be checked. Try again later.")
+        }
+        return buildList {
+            for (index in 0 until factors.length()) {
+                val factor = factors.optJSONObject(index) ?: continue
+                val id = factor.optString("id")
+                if (factor.optString("factor_type") != "totp" || factor.optString("status") != "verified" || !uuidPattern.matches(id)) continue
+                add(MfaFactor(id, factor.optString("friendly_name").ifBlank { "Authenticator app" }))
+            }
+        }
+    }
+
+    private fun authFactorUrl(factorId: String, action: String): URL {
+        val url = URL("$supabaseUrl/auth/v1/factors/$factorId/$action")
+        requireSecureOrigin(url, expectedPath = "/auth/v1/factors/$factorId/$action", allowQuery = false)
+        return url
+    }
+
+    private fun get(url: URL, accessToken: String): HttpResponse = request(url, "GET", null, accessToken)
+
+    private fun post(url: URL, body: String, accessToken: String?): HttpResponse =
+        request(url, "POST", body, accessToken)
+
+    private fun request(url: URL, method: String, body: String?, accessToken: String?): HttpResponse {
         val connection = try {
             url.openConnection() as? HttpsURLConnection
                 ?: throw OperatorClientException("The control service must use HTTPS.")
@@ -90,21 +165,21 @@ internal class OperatorClient {
         }
 
         return try {
-            val bytes = body.toByteArray(Charsets.UTF_8)
-            connection.requestMethod = "POST"
+            val bytes = body?.toByteArray(Charsets.UTF_8)
+            connection.requestMethod = method
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.doInput = true
-            connection.doOutput = true
-            connection.setFixedLengthStreamingMode(bytes.size)
+            connection.doOutput = bytes != null
+            if (bytes != null) connection.setFixedLengthStreamingMode(bytes.size)
             connection.setRequestProperty("Accept", "application/json")
             connection.setRequestProperty("Cache-Control", "no-store")
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
             if (accessToken != null) connection.setRequestProperty("Authorization", "Bearer $accessToken")
-            connection.outputStream.use { it.write(bytes) }
+            if (bytes != null) connection.outputStream.use { it.write(bytes) }
 
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -121,6 +196,12 @@ internal class OperatorClient {
             OperatorClientException("Sign-in failed. Check the operator email and password.")
         429 -> OperatorClientException("Too many sign-in attempts. Wait a moment and try again.")
         else -> OperatorClientException("The sign-in service is unavailable. Try again later.")
+    }
+
+    private fun mfaError(status: Int): OperatorClientException = when {
+        status in 400..499 -> MfaCodeException()
+        status in 500..599 -> OperatorClientException("The MFA service is unavailable. Try again later.")
+        else -> OperatorClientException("The MFA service rejected the request. Try again later.")
     }
 
     private fun controlError(status: Int): OperatorClientException = when {

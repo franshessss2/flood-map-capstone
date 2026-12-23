@@ -17,6 +17,12 @@ test("the private controller is a separate Android package without launcher navi
   assert.match(gradle, /applicationId\s*=\s*"com\.ppfm\.floodmap\.operator"/);
   assert.match(settings, /include\(":app",\s*":operator"\)/);
   assert.match(client, /operator-control/);
+  assert.match(client, /factors\/\$factorId\/\$action/);
+  assert.match(client, /challengeUrl = authFactorUrl\(factorId, "challenge"\)/);
+  assert.match(client, /JSONObject\(\)\.put\("factorId", factorId\)/);
+  assert.match(client, /verifyUrl = authFactorUrl\(factorId, "verify"\)/);
+  assert.match(client, /put\("challenge_id", challengeId\)\.put\("code", code\)/);
+  assert.match(activity, /client\.verifyMfa\(signIn, factor\.id, code\)/);
   assert.doesNotMatch(client + activity, /ACTION_VIEW|startActivity|WebView\s*\(|pages\.dev/);
   assert.doesNotMatch(client + activity, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_/);
 });
@@ -97,6 +103,9 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(handler, /const workflow = "deploy-pages\.yml"/);
   assert.match(handler, /const approvedRef = "master"/);
   assert.match(handler, /GITHUB_DEPLOY_TOKEN/);
+  assert.match(handler, /\/rest\/v1\/rpc\/is_admin/);
+  assert.match(handler, /authorization: `Bearer \$\{accessToken\}`/);
+  assert.doesNotMatch(handler, /\/rest\/v1\/admins\?/);
   assert.match(workflow, /environment: ppfm-production/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(docs, /never put it in the APK or a GitHub workflow file/);

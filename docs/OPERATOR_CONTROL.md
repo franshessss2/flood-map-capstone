@@ -15,9 +15,12 @@ after an allowlisted operator signs in and taps one of its two controls.
 
 ## Control contract
 
-The APK signs in with the existing Supabase Auth password flow. It keeps the resulting access
-token in memory only; it does not write passwords, access tokens, refresh tokens, Cloudflare
-tokens, or GitHub tokens to the APK or to persistent device storage.
+The APK signs in with the existing Supabase Auth password flow and then asks for a current
+TOTP authenticator-app code. It keeps the resulting access token in memory only; it does not
+write passwords, MFA codes, access tokens, refresh tokens, Cloudflare tokens, or GitHub tokens
+to the APK or to persistent device storage. The operator account must already have a verified
+TOTP factor; enrollment is performed through the Supabase Auth administration process, not by
+the controller.
 
 The controller sends this request over HTTPS:
 
@@ -38,7 +41,7 @@ The function performs all of the following before dispatching anything:
 
 1. validates the method, bearer token, JSON shape, exact mode, and UUID;
 2. asks Supabase Auth to validate the access token;
-3. checks the authenticated UUID against the existing `public.admins` allowlist;
+3. asks PostgREST to evaluate `public.is_admin()` with the operator's own token, which checks both the existing `public.admins` allowlist and the signed `aal2` MFA claim;
 4. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
    `.github/workflows/deploy-pages.yml` workflow using a server-side GitHub token.
 
@@ -75,8 +78,10 @@ An operator must configure these values outside the repository before enabling t
 - `GITHUB_DEPLOY_TOKEN`: a narrowly scoped GitHub token or GitHub App token that can dispatch
   this repository's Actions workflow; never put it in the APK or a GitHub workflow file.
 - the existing server-side Supabase key configuration used by the shared Edge Function helper;
-  the function uses `SUPABASE_PUBLIC_KEY` or the managed `SUPABASE_ANON_KEY` only to validate
-  the user's Auth token and uses the existing server key to read `public.admins`.
+  the function uses `SUPABASE_PUBLIC_KEY` or the managed `SUPABASE_ANON_KEY` as the API key
+  while PostgREST evaluates `public.is_admin()` with the user's bearer token. The server key
+  fallback is configuration only; the function does not perform a server-key allowlist lookup
+  that could bypass the user's MFA assurance level.
 
 The function is configured with `verify_jwt = false` because it performs the Auth token and
 allowlist checks itself. This is not an anonymous endpoint: a valid Supabase access token and
