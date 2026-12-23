@@ -51,6 +51,13 @@ internal class MfaCodeException : OperatorClientException("That authenticator co
  * in memory after sign-in; deployment credentials are never part of this class or the APK.
  */
 internal class OperatorClient {
+    private companion object {
+        // Supabase MFA enrollment includes an inline QR-code SVG that can exceed the
+        // small limit used by the other JSON responses. Keep a bound, but do not turn
+        // a successful enrollment into a misleading connection error.
+        const val MAX_RESPONSE_BYTES = 128 * 1024
+    }
+
     private val supabaseUrl = BuildConfig.SUPABASE_URL.trimEnd('/')
     private val authUrl = URL("$supabaseUrl/auth/v1/token?grant_type=password")
     private val authUserUrl = URL("$supabaseUrl/auth/v1/user")
@@ -280,7 +287,7 @@ internal class OperatorClient {
     }
 
     private fun readLimited(stream: InputStream): String {
-        val buffer = ByteArray(16 * 1024)
+        val buffer = ByteArray(MAX_RESPONSE_BYTES)
         val output = java.io.ByteArrayOutputStream()
         var total = 0
         while (true) {

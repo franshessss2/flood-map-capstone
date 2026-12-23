@@ -104,6 +104,7 @@ test("controller reports a missing operator service instead of blaming device co
   assert.match(client, /UnknownHostException/);
   assert.match(client, /SocketTimeoutException/);
   assert.match(client, /operator service timed out/);
+  assert.match(client, /MAX_RESPONSE_BYTES = 128 \* 1024/);
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
