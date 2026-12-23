@@ -69,7 +69,7 @@ test("the localhost demo warns after 20 seconds, can stay, then returns to the i
   await expect(page).toHaveURL(/\/intro\.html$/);
   await expect(page.locator("#resume-panel")).toHaveCount(0);
   await page.locator(".emergency-note").click();
-  await expect(page).toHaveURL(/\/index\.html#map$/);
+  await expect(page).toHaveURL(/\/map$/);
 });
 
 test("a valid public resume makes any intro click reopen the saved report step without a visible CTA", async ({ page }) => {

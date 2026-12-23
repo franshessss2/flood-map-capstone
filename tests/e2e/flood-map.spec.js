@@ -168,7 +168,7 @@ test("a pending map-location request is cancelled when the resident leaves and r
   await expect(location).toBeDisabled();
   await page.locator(".site-nav a.p[href='#report']").click();
   await expect(page.locator("#v-report")).toBeVisible();
-  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await page.locator(".site-nav .public-links a[href='./map']").click();
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(location).toBeEnabled();
 
@@ -787,7 +787,7 @@ test("a device-location result is ignored after the resident leaves the report f
   });
 
   await page.getByRole("button", { name: "Use my location" }).click();
-  await page.locator(".site-nav .public-links a[href='#map']").click();
+  await page.locator(".site-nav .public-links a[href='./map']").click();
   await expect(page.locator("#v-map")).toBeVisible();
   await page.locator(".site-nav a.p[href='#report']").click();
   await expect(page.locator("#v-report")).toBeVisible();
