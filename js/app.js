@@ -122,7 +122,8 @@ function route(focus = false) {
   document.body.classList.toggle("mobile-cta-visible", mobileCta);
   if (current !== "map") document.body.classList.remove("map-sheet-active");
   for (const link of $$("nav a, footer a")) {
-    if (link.hash === "#" + current) link.setAttribute("aria-current", "page");
+    const isMapPath = current === "map" && link.pathname?.endsWith("/map");
+    if (link.hash === "#" + current || isMapPath) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   if (focus) {

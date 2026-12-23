@@ -732,7 +732,7 @@ export function initReport() {
     $("#report-confirmation").hidden = true;
     setStep(1);
   };
-  $("#report-back-map").onclick = () => { location.hash = "#map"; };
+  $("#report-back-map").onclick = () => { location.replace("./map"); };
   form.onsubmit = async event => {
     event.preventDefault();
     if ($("#hp").value || sending) return;

@@ -9,17 +9,18 @@ async function source(path) {
 }
 
 test("the PPFM public-map redesign keeps the established map route and self-hosted assets", async () => {
-  const [html, css, app, map] = await Promise.all([
+  const [html, css, app, map, report] = await Promise.all([
     source("index.html"),
     source("css/ppfm-public-map.css"),
     source("js/app.js"),
-    source("js/map.js")
+    source("js/map.js"),
+    source("js/report.js")
   ]);
 
   assert.match(html, /href="\.\/css\/ppfm-public-map\.css"/);
   assert.match(html, /id="v-map"/);
   assert.match(html, /id="map"/);
-  assert.match(html, /href="#map"/);
+  assert.match(html, /href="\.\/map"/);
   assert.match(html, /<h1>PPFM<\/h1>/);
   assert.match(html, /<div class="nav-actions">[\s\S]*?class="intro-link" href="\.\/intro\.html"/);
   assert.doesNotMatch(css, /\.site-nav \.intro-link \{ display: none;/);
@@ -35,6 +36,8 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(css, /body\.map-sheet-active \.map-sheet-controls \{ display: none; \}/);
   assert.match(app, /const compactMapFilters = matchMedia\("\(max-width: 760px\)"\);/);
   assert.match(app, /const wideMapFilters = matchMedia\("\(min-width: 1024px\)"\);/);
+  assert.match(app, /const isMapPath = current === "map" && link\.pathname\?\.endsWith\("\/map"\);/);
+  assert.match(report, /location\.replace\("\.\/map"\)/);
   assert.match(app, /import \{ listenToMediaQuery \} from "\.\/media-query\.js";/);
   assert.match(app, /listenToMediaQuery\(compactMapFilters, syncMapFilterPanel\);/);
   assert.match(app, /listenToMediaQuery\(wideMapFilters, syncMapFilterPanel\);/);

@@ -10,11 +10,16 @@ const maintenanceRedirects = [
   "/index.html /maintenance.html?return=map 302",
   "/intro.html /maintenance.html?return=intro 302",
   "/intro /maintenance.html?return=intro 302",
+  "/map/ /map 308",
   "/map /maintenance.html?return=map 302",
   "/report /maintenance.html?return=map 302",
   "/stats /maintenance.html?return=map 302",
   "/advisories /maintenance.html?return=map 302",
   "/admin /maintenance.html?return=map 302"
+].join("\n") + "\n";
+const deployedRedirects = [
+  "/map/ /map 308",
+  "/map /index.html 200"
 ].join("\n") + "\n";
 
 export function resolveMode(mode = "maintenance") {
@@ -42,13 +47,13 @@ async function keepAsset(path) {
 
 async function applyWebMode(destination, mode) {
   await writeFile(join(destination, "runtime-mode.json"), `${JSON.stringify({ mode }, null, 2)}\n`);
-  await writeFile(join(destination, "_redirects"), mode === "maintenance" ? maintenanceRedirects : "");
+  await writeFile(join(destination, "_redirects"), mode === "maintenance" ? maintenanceRedirects : deployedRedirects);
 
   if (mode !== "deployed") return;
 
   const manifestPath = join(destination, "manifest.webmanifest");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  manifest.start_url = "./index.html#map";
+  manifest.start_url = "./map";
   await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 

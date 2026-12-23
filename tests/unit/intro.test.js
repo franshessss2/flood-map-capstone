@@ -26,14 +26,14 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.match(intro, /Share flood observations safely\./);
   assert.match(intro, /Before you report/);
   assert.match(intro, /What happens next/);
-  assert.match(intro, /href="\.\/index\.html#map">Open flood map/);
+  assert.match(intro, /href="\.\/map">Open flood map/);
   assert.match(intro, /href="\.\/index\.html#report">Report a flood/);
   assert.doesNotMatch(intro, /resume-panel|resume-action|Continue where you left off/);
   assert.match(redirect, /document\.addEventListener\("click", resumeFromClick, true\)/);
   assert.match(redirect, /event\.preventDefault\(\)/);
   assert.match(redirect, /event\.stopImmediatePropagation\(\)/);
   assert.match(redirect, /location\.replace\(target\)/);
-  assert.match(server, /index\\.html\|intro\\.html/);
+  assert.match(server, /map\|index\\.html\|intro\\.html/);
   assert.doesNotMatch(intro, /intro-assets|data-arena-|rrweb|designarena\.ai|data-element-picker/i);
   assert.doesNotMatch(intro + css, /CAPSTONE PROTOTYPE|ILLUSTRATIVE MAP|AUTO-ADVANCES|data-source-loc/);
   assert.doesNotMatch(intro, /https?:\/\//);
@@ -93,7 +93,7 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
     runInNewContext(redirect, { location: { hash, replace: target => targets.push(target) } });
     return targets;
   };
-  assert.deepEqual(handoff("#map"), ["./index.html#map"]);
+  assert.deepEqual(handoff("#map"), ["./map"]);
   assert.deepEqual(handoff("#not-a-route"), []);
 
   const interactiveHandoff = value => {
@@ -125,6 +125,9 @@ test("the self-hosted orientation page is plain-language, CSP-safe, and free of 
   assert.equal(prevented, true);
   assert.equal(stopped, true);
   assert.deepEqual(resumed.targets, ["./index.html#report"]);
+  const resumedMap = interactiveHandoff({ version: 1, route: "map", reportStep: 1 });
+  resumedMap.listeners[0].listener({ preventDefault() {}, stopImmediatePropagation() {} });
+  assert.deepEqual(resumedMap.targets, ["./map"]);
   assert.equal(interactiveHandoff({ version: 1, route: "admin", reportStep: 3 }).listeners.length, 0);
   assert.equal(interactiveHandoff(null).listeners.length, 0);
 });

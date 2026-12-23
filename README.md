@@ -21,7 +21,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173). The bare entry opens a shor
 | Destination | Local URL |
 | --- | --- |
 | Orientation page | [http://127.0.0.1:4173/intro.html](http://127.0.0.1:4173/intro.html) |
-| Public map | [http://127.0.0.1:4173/index.html#map](http://127.0.0.1:4173/index.html#map) |
+| Public map | [http://127.0.0.1:4173/map](http://127.0.0.1:4173/map) |
 | CDRRMO reviewer sign-in | [http://127.0.0.1:4173/index.html#admin](http://127.0.0.1:4173/index.html#admin) |
 
 The public-map header includes **How it works** so map users can return to the orientation page without losing the direct map route. The original PPFM pin artwork is self-hosted in the header, orientation page, browser/PWA icons, and Android and Windows wrappers.
