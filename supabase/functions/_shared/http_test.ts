@@ -1,5 +1,6 @@
 import { equal, notEqual, throws } from "node:assert/strict";
-import { clientIp, digest, HttpError } from "./http.ts";
+import { clientIp } from "./client-ip.ts";
+import { digest, HttpError } from "./http.ts";
 
 function request(headers: HeadersInit = {}) {
   return new Request("https://example.test/submit-report", { headers });

@@ -7,11 +7,11 @@ The downloaded archive contains source features marked valid on 13 February 2025
 | Project file | Source member | Upstream ZIP CRC-32 | Selection and changes |
 | --- | --- | --- | --- |
 | `puerto-princesa-barangays.geojson` | `phl_admin4.geojson` | `64987de1` | Filtered to the 66 features whose `adm3_pcode` is `PH1705316`. Recorded the source code, kept the Polygon or MultiPolygon and all 173,696 coordinate positions, rounded coordinates to seven decimals, and matched display names and ten-digit barangay codes to the PSA roster by the three-digit barangay index. |
-| `../supabase/city-boundary.sql` | `phl_admin3.geojson` | `d0a01564` | Selected the single city feature `PH1705316`. Embedded its MultiPolygon geometry at source coordinate precision, including all 167,121 coordinate positions. |
+| `../supabase/city-boundary.sql` | `phl_admin3.geojson` and `phl_admin4.geojson` | `d0a01564` / `64987de1` | Selected the single city feature `PH1705316` and the 66 matching barangay features. Embedded the city MultiPolygon and each barangay Polygon or MultiPolygon at source coordinate precision. The database canonicalizes the barangay name and requires its polygon to cover every new report coordinate. |
 
 The current code for this city in the PSA roster is `1731500000` with correspondence code `175316000`. The roster lists 66 barangays. It supplies names for manual selection if geometry cannot load or a pin matches more than one feature. The roster website identifies CC BY 4.0 as its license unless otherwise stated. [PSA city roster](https://psa.gov.ph/classification/psgc/barangays/1731500000), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The source extent is approximately 9.489539°–10.310151° north and 118.408762°–119.158582° east. Browser coordinates use WGS 84 with longitude first in GeoJSON. The app uses the extracted barangay geometry as a selection aid and gives the resident the final choice. The database uses the separate city geometry to enforce placement. [GeoJSON specification](https://www.rfc-editor.org/rfc/rfc7946.html).
+The source extent is approximately 9.489539°–10.310151° north and 118.408762°–119.158582° east. Browser coordinates use WGS 84 with longitude first in GeoJSON. The app uses the extracted barangay geometry as a selection aid and gives the resident the final choice. The database stores the same admin4 polygons privately, canonicalizes the final name, and requires the selected barangay to cover the coordinate. The separate city geometry continues to enforce overall placement. [GeoJSON specification](https://www.rfc-editor.org/rfc/rfc7946.html).
 
 ## Applying the database boundary
 
@@ -25,4 +25,4 @@ The script is transactional and repeatable. PostGIS ignores ring direction for t
 
 ## Limitations
 
-The dataset supports indicative humanitarian mapping. Coastlines, city limits, and barangay borders can differ from survey-grade or newly adjudicated boundaries. The app uses a broad source-derived rectangle before the database polygon check. Pins in gaps or ambiguous barangay overlaps require manual selection, and the city polygon can reject coastal points outside the mapped land boundary. If the local government supplies revised boundaries with redistribution terms, update the browser file, the SQL, and the issued attribution together.
+The dataset supports indicative humanitarian mapping. Coastlines, city limits, and barangay borders can differ from survey-grade or newly adjudicated boundaries. The app uses a broad source-derived rectangle before the database polygon check. Pins in gaps or ambiguous barangay overlaps require manual selection, and the city polygon can reject coastal points outside the mapped land boundary. A server-side barangay mismatch is rejected even if a caller bypasses the browser. If the local government supplies revised boundaries with redistribution terms, update the browser file, the SQL, and the issued attribution together.

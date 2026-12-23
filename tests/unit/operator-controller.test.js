@@ -17,6 +17,24 @@ test("the private controller is a separate Android package without launcher navi
   assert.match(gradle, /applicationId\s*=\s*"com\.ppfm\.floodmap\.operator"/);
   assert.match(settings, /include\(":app",\s*":operator"\)/);
   assert.match(client, /operator-control/);
+  assert.match(client, /authFactorsUrl = URL\("\$supabaseUrl\/auth\/v1\/factors"\)/);
+  assert.match(client, /put\("factor_type", "totp"\)/);
+  assert.match(client, /put\("friendly_name", "PPFM operator authenticator"\)/);
+  assert.match(client, /totp\?\.optString\("secret"\)/);
+  assert.match(client, /totp\?\.optString\("uri"\)/);
+  assert.match(client, /OperatorSignInResult\(session, listOf\(enrollment\.factor\), enrollment\)/);
+  assert.match(client, /cancelMfaEnrollment/);
+  assert.match(client, /request\(url, "DELETE", null, accessToken, service\)/);
+  assert.match(client, /factors\/\$factorId/);
+  assert.match(client, /challengeUrl = authFactorUrl\(factorId, "challenge"\)/);
+  assert.match(client, /JSONObject\(\)\.put\("factorId", factorId\)/);
+  assert.match(client, /verifyUrl = authFactorUrl\(factorId, "verify"\)/);
+  assert.match(client, /put\("challenge_id", challengeId\)\.put\("code", code\)/);
+  assert.match(activity, /client\.verifyMfa\(signIn, factor\.id, code\)/);
+  assert.match(activity, /mfaSetupSecret\.text = enrollment\.secret/);
+  assert.match(activity, /mfaSetupUri\.text = enrollment\.uri/);
+  assert.match(activity, /Enter setup key/);
+  assert.match(activity, /window\.addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/);
   assert.doesNotMatch(client + activity, /ACTION_VIEW|startActivity|WebView\s*\(|pages\.dev/);
   assert.doesNotMatch(client + activity, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN|ghp_|github_pat_/);
 });
@@ -83,6 +101,14 @@ test("controller reports a missing operator service instead of blaming device co
 
   assert.match(client, /HTTP_NOT_FOUND/);
   assert.match(client, /operator service is not deployed yet/);
+  assert.match(client, /UnknownHostException/);
+  assert.match(client, /SocketTimeoutException/);
+  assert.match(client, /networkError\(error: IOException, service: String\)/);
+  assert.match(client, /\$service timed out/);
+  assert.match(client, /ResponseTooLargeException/);
+  assert.match(client, /MAX_RESPONSE_BYTES = 128 \* 1024/);
+  assert.match(client, /MAX_ENROLLMENT_RESPONSE_BYTES = 1024 \* 1024/);
+  assert.match(client, /Sign-in failed\. Check the operator email and password/);
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
@@ -97,6 +123,12 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(handler, /const workflow = "deploy-pages\.yml"/);
   assert.match(handler, /const approvedRef = "master"/);
   assert.match(handler, /GITHUB_DEPLOY_TOKEN/);
+  assert.match(handler, /\/rest\/v1\/rpc\/is_admin/);
+  assert.match(handler, /const \[authResponse, adminResponse\] = await Promise\.all\(/);
+  assert.match(handler, /AbortSignal\.timeout\(4_000\)/);
+  assert.match(handler, /AbortSignal\.timeout\(5_000\)/);
+  assert.match(handler, /authorization: `Bearer \$\{accessToken\}`/);
+  assert.doesNotMatch(handler, /\/rest\/v1\/admins\?/);
   assert.match(workflow, /environment: ppfm-production/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(docs, /never put it in the APK or a GitHub workflow file/);

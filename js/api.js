@@ -82,6 +82,7 @@ const publicErrorMessages = Object.freeze({
   challenge_required: "Complete the security check before submitting.",
   challenge_invalid: "Verification expired or failed. Complete a fresh security check.",
   duplicate: "A recent report already describes flooding nearby at this depth.",
+  barangay_mismatch: "Choose the barangay that contains the selected pin.",
   id_conflict: "This report ID was already used. Change the report details and try again.",
   invalid_photo: "Upload a valid JPEG no larger than 500 KB and 800 pixels per side.",
   invalid_report: "Check the report details and try again.",
@@ -155,6 +156,31 @@ function sdkError(error) {
 function result({ data, error, count }) {
   if (error) throw sdkError(error);
   return { data, count };
+}
+
+function reviewerMfaFactors(sdk) {
+  return Promise.resolve().then(async () => {
+    const assurance = result(await sdk.auth.mfa.getAuthenticatorAssuranceLevel()).data;
+    if (assurance?.currentLevel === "aal2") return null;
+    const factors = result(await sdk.auth.mfa.listFactors()).data;
+    const totp = (Array.isArray(factors?.totp) ? factors.totp : [])
+      .filter(factor => factor?.status === "verified" && typeof factor.id === "string")
+      .map(factor => ({ id: factor.id, label: factor.friendly_name || "Authenticator app" }));
+    if (!totp.length) {
+      throw new RequestError(
+        "A verified reviewer MFA factor is required. Ask the project owner to enroll an authenticator app.",
+        403,
+        "mfa_required",
+      );
+    }
+    return totp;
+  });
+}
+
+async function assertReviewer(sdk) {
+  if (!result(await sdk.rpc("is_admin")).data) {
+    throw new RequestError("The account is not an authorized PPFM reviewer.", 403, "forbidden");
+  }
 }
 
 export const API = {
@@ -235,14 +261,42 @@ export const API = {
     const sdk = await adminSdk();
     result(await sdk.auth.signInWithPassword({ email, password }));
     try {
-      if (!result(await sdk.rpc("is_admin")).data) {
-        throw new Error("This account is outside the CDRRMO reviewer allowlist.");
-      }
+      const factors = await reviewerMfaFactors(sdk);
+      if (factors) return { mfaRequired: true, factors };
+      await assertReviewer(sdk);
+      session = true;
+      return { mfaRequired: false, factors: [] };
     } catch (error) {
       await sdk.auth.signOut({ scope: "local" });
       throw error;
     }
-    session = true;
+  },
+
+  async verifyMfa(factorId, code) {
+    if (typeof factorId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(factorId)
+      || typeof code !== "string" || !/^\d{6,8}$/.test(code)) {
+      throw new RequestError("Enter the current code from your authenticator app.", 400, "mfa_invalid");
+    }
+    const sdk = await adminSdk();
+    try {
+      result(await sdk.auth.mfa.challengeAndVerify({ factorId, code }));
+    } catch (error) {
+      if (error instanceof RequestError && error.status >= 400 && error.status < 500) {
+        throw new RequestError("That verification code was not accepted. Check the code and try again.", error.status, "mfa_invalid");
+      }
+      throw error;
+    }
+    try {
+      const assurance = result(await sdk.auth.mfa.getAuthenticatorAssuranceLevel()).data;
+      if (assurance?.currentLevel !== "aal2") {
+        throw new RequestError("MFA verification did not produce a secure reviewer session.", 403, "mfa_required");
+      }
+      await assertReviewer(sdk);
+      session = true;
+    } catch (error) {
+      await sdk.auth.signOut({ scope: "local" }).catch(() => {});
+      throw error;
+    }
   },
 
   async logout() {

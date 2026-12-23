@@ -30,6 +30,7 @@ let bulkRequest = null;
 let verificationRequest = null;
 let dialogTrigger = null;
 let photoTrigger = null;
+let mfaPrompt = null;
 let sessionVersion = 0;
 let adminViewVersion = 0;
 
@@ -492,6 +493,7 @@ function onNew(event) {
 }
 
 export function leaveAdmin() {
+  cancelMfaPrompt();
   adminViewVersion++;
   viewVersion++;
   detailVersion++;
@@ -515,6 +517,57 @@ export function leaveAdmin() {
 function notifyAdminSession() {
   if (typeof globalThis.CustomEvent !== "function" || typeof globalThis.dispatchEvent !== "function") return;
   globalThis.dispatchEvent(new CustomEvent("ppfm:admin-session"));
+}
+
+function cancelMfaPrompt(message = "MFA verification was canceled.") {
+  const request = mfaPrompt;
+  if (!request) return;
+  mfaPrompt = null;
+  if ($("#mfa-dialog").open) $("#mfa-dialog").close("cancel");
+  request.reject(new Error(message));
+}
+
+function requestMfa(factors) {
+  const factorSelect = $("#mfa-factor");
+  options(factorSelect, factors.map(factor => [factor.id, factor.label]));
+  $("#mfa-factor-row").hidden = factors.length < 2;
+  $("#mfa-code").value = "";
+  $("#mfa-error").textContent = "";
+  $("#mfa-error").hidden = true;
+  $("#mfa-dialog").showModal();
+  return new Promise((resolve, reject) => {
+    mfaPrompt = { resolve, reject };
+    $("#mfa-code").focus();
+  });
+}
+
+async function submitMfa(event) {
+  event.preventDefault();
+  const request = mfaPrompt;
+  if (!request) return;
+  const code = $("#mfa-code").value.trim();
+  if (!/^\d{6,8}$/.test(code)) {
+    $("#mfa-error").textContent = "Enter the current 6 to 8 digit code from your authenticator app.";
+    $("#mfa-error").hidden = false;
+    $("#mfa-code").focus();
+    return;
+  }
+  $("#mfa-confirm").disabled = true;
+  try {
+    await API.verifyMfa($("#mfa-factor").value, code);
+    if (mfaPrompt !== request) return;
+    mfaPrompt = null;
+    $("#mfa-dialog").close("verified");
+    request.resolve();
+  } catch (error) {
+    if (mfaPrompt === request) {
+      $("#mfa-error").textContent = error.message;
+      $("#mfa-error").hidden = false;
+      $("#mfa-code").select();
+    }
+  } finally {
+    if (mfaPrompt === request) $("#mfa-confirm").disabled = false;
+  }
 }
 
 export function isAdminSessionActive() {
@@ -666,6 +719,12 @@ export function initAdmin() {
     }
   };
   $("#cancel-password-recovery").onclick = () => void leavePasswordRecovery();
+  $("#mfa-form").onsubmit = event => void submitMfa(event);
+  $("#mfa-cancel").onclick = () => cancelMfaPrompt();
+  $("#mfa-dialog").addEventListener("cancel", event => {
+    event.preventDefault();
+    cancelMfaPrompt();
+  });
 
   $("#lf").onsubmit = async event => {
     event.preventDefault();
@@ -673,9 +732,15 @@ export function initAdmin() {
     // Keyboard submission on older Android WebViews can leave SubmitEvent.submitter null.
     const submit = event.submitter ?? $("#lf button[type=\"submit\"]");
     let loginSession = null;
+    let mfaPending = false;
     submit.disabled = true;
     try {
-      await API.login($("#lem").value.trim(), $("#lpw").value);
+      const login = await API.login($("#lem").value.trim(), $("#lpw").value);
+      if (login?.mfaRequired) {
+        mfaPending = true;
+        await requestMfa(login.factors);
+        mfaPending = false;
+      }
       loginSession = ++sessionVersion;
       authed = true;
       notifyAdminSession();
@@ -691,7 +756,10 @@ export function initAdmin() {
       })]);
       if (currentSession(loginSession) && adminIsVisible()) $("#filter-status").focus();
     } catch (error) {
-      if (loginSession === null || currentSession(loginSession)) toast(error.message);
+      if (mfaPending) {
+        await API.logout().catch(() => {});
+      }
+      if (adminIsVisible() && (loginSession === null || currentSession(loginSession))) toast(error.message);
     } finally {
       $("#lpw").value = "";
       submit.disabled = false;

@@ -30,6 +30,14 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(api, /const remainingFragment = fragment\.toString\(\)/);
   assert.match(api, /history\.replaceState\(null, "", location\.pathname \+ \(remaining \? "\?" \+ remaining : ""\) \+\n {4}\(remainingFragment \? "#" \+ remainingFragment : ""\)\)/);
   assert.match(api, /async updatePassword\(password\)[\s\S]*?password\.length < REVIEWER_PASSWORD_MIN_LENGTH[\s\S]*?sdk\.auth\.updateUser\(\{ password \}\)/);
+  assert.match(api, /getAuthenticatorAssuranceLevel\(\)/);
+  assert.match(api, /listFactors\(\)/);
+  assert.match(api, /challengeAndVerify\(\{ factorId, code \}\)/);
+  assert.match(api, /mfa_required/);
+  assert.match(html, /id="mfa-dialog"/);
+  assert.match(admin, /await requestMfa\(login\.factors\)/);
+  assert.match(admin, /API\.verifyMfa\(\$\("#mfa-factor"\)\.value, code\)/);
+  assert.match(admin, /if \(mfaPending\)[\s\S]*?await API\.logout\(\)\.catch/);
   assert.match(admin, /If this email is eligible for reviewer sign-in, reset instructions are on the way\./);
   assert.doesNotMatch(admin, /Password reset could not be started/);
   assert.match(admin, /if \(password\.length < REVIEWER_PASSWORD_MIN_LENGTH\)/);

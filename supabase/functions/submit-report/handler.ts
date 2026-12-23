@@ -1,5 +1,4 @@
 import {
-  clientIp,
   digest,
   handleError,
   HttpError,
@@ -11,6 +10,7 @@ import {
   supabase,
   uuidPattern,
 } from "../_shared/http.ts";
+import { clientIp } from "../_shared/client-ip.ts";
 import { acceptedPhotoField, sanitizePhoto } from "../_shared/photo.ts";
 
 const action = "submit_report";
@@ -177,7 +177,7 @@ export function createSubmitReportHandler({
       if (result === "created") {
         return respond({ id: report.id, status: "pending", replayed: false }, 201, headers);
       }
-      if (!["replay", "duplicate", "conflict", "outside"].includes(result)) {
+      if (!["replay", "duplicate", "conflict", "outside", "barangay_mismatch"].includes(result)) {
         throw new Error("Invalid report insert response");
       }
       await removeUpload(photoPath);
@@ -193,6 +193,9 @@ export function createSubmitReportHandler({
       }
       if (result === "outside") {
         throw new HttpError(400, "invalid_report", "Choose a pin within Puerto Princesa City.");
+      }
+      if (result === "barangay_mismatch") {
+        throw new HttpError(400, "barangay_mismatch", "Choose the barangay that contains the selected pin.");
       }
       throw new HttpError(409, "id_conflict", "This report ID was already used.");
     } catch (error) {

@@ -1034,6 +1034,10 @@ test("a completed review moves focus to the refreshed report details", async ({ 
     const client = {
       auth: {
         signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        mfa: {
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
+          listFactors: async () => ({ data: { totp: [] }, error: null })
+        },
         signOut: async () => ({ error: null })
       },
       rpc: async (name, values = {}) => {
@@ -1108,6 +1112,10 @@ test("logging out cancels a private CSV that is still waiting on the reviewer se
     const client = {
       auth: {
         signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        mfa: {
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
+          listFactors: async () => ({ data: { totp: [] }, error: null })
+        },
         signOut: async () => ({ error: null })
       },
       rpc: async (name) => {
@@ -1189,6 +1197,10 @@ test("deleting a reviewer advisory keeps the next action named and focused", asy
     const client = {
       auth: {
         signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        mfa: {
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
+          listFactors: async () => ({ data: { totp: [] }, error: null })
+        },
         signOut: async () => ({ error: null })
       },
       rpc: async name => {
