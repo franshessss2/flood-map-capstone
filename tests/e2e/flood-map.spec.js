@@ -54,8 +54,24 @@ test("an already-open map tab leaves when the published mode changes to maintena
 
   mode = "maintenance";
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect(page).toHaveURL(/\/maintenance\.html$/);
+  await expect(page).toHaveURL(/\/maintenance\.html\?return=map$/);
   await expect(page.locator("#maintenance-title")).toHaveText("PPFM is under maintenance.");
+});
+
+test("an already-open maintenance page returns to its approved deployed route", async ({ page }) => {
+  let mode = "maintenance";
+  await page.route("**/runtime-mode.json*", route => route.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({ mode })
+  }));
+
+  await page.goto("/maintenance.html?return=intro");
+  await expect(page.locator("#maintenance-title")).toBeVisible();
+
+  mode = "deployed";
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page).toHaveURL(/\/intro\.html$/);
+  await expect(page.getByRole("heading", { name: "Share flood observations safely." })).toBeVisible();
 });
 
 test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
