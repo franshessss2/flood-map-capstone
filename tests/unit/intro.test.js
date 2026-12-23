@@ -145,35 +145,42 @@ test("the public entry and orientation pages follow the deployed mode marker", a
   assert.match(app, /const current = hasOwn\(views, hash\) \? hash : "map";/);
   assert.match(app, /admin: showAdmin/);
 
-  assert.match(entry, /location\?\.replace\?\.\("\.\/maintenance\.html"\)/);
+  assert.match(entry, /function maintenanceTarget\(\)/);
+  assert.match(entry, /location\?\.replace\?\.\(maintenanceTarget\(\)\)/);
+  assert.match(entry, /returnRoute = pathname\.endsWith\("\/intro\.html"\) \? "intro" : "map"/);
   assert.match(entry, /visibilitychange/);
   assert.match(entry, /pagehide/);
   assert.match(entry, /isBareApplicationDocument/);
   assert.match(entry, /current\?\.hash/);
   assert.match(entry, /current\?\.search/);
 
-  const targets = [];
-  let mode = "deployed";
-  let onVisibilityChange;
-  const context = {
-    location: { pathname: "/index.html", replace: target => targets.push(target) },
-    fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
-    setInterval: () => 1,
-    clearInterval() {},
-    addEventListener() {},
-    document: {
-      hidden: false,
-      addEventListener(type, listener) {
-        if (type === "visibilitychange") onVisibilityChange = listener;
+  async function runEntry(pathname) {
+    const targets = [];
+    let mode = "deployed";
+    let onVisibilityChange;
+    const context = {
+      location: { pathname, replace: target => targets.push(target) },
+      fetch: async () => ({ ok: true, json: async () => ({ mode }) }),
+      setInterval: () => 1,
+      clearInterval() {},
+      addEventListener() {},
+      document: {
+        hidden: false,
+        addEventListener(type, listener) {
+          if (type === "visibilitychange") onVisibilityChange = listener;
+        }
       }
-    }
-  };
-  runInNewContext(entry, context);
-  await new Promise(resolve => setImmediate(resolve));
-  mode = "maintenance";
-  onVisibilityChange();
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(targets, ["./maintenance.html"]);
+    };
+    runInNewContext(entry, context);
+    await new Promise(resolve => setImmediate(resolve));
+    mode = "maintenance";
+    onVisibilityChange();
+    await new Promise(resolve => setImmediate(resolve));
+    return targets;
+  }
+
+  assert.deepEqual(await runEntry("/index.html"), ["./maintenance.html?return=map"]);
+  assert.deepEqual(await runEntry("/intro.html"), ["./maintenance.html?return=intro"]);
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {

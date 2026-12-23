@@ -52,7 +52,9 @@ test("build mode writes the live marker and maintenance host redirects without c
     assert.equal(await readFile(join(maintenance, "js", "entry.js"), "utf8"), entry);
     assert.equal(JSON.parse(await readFile(join(maintenance, "manifest.webmanifest"), "utf8")).start_url, "./maintenance.html");
     assert.deepEqual(JSON.parse(await readFile(join(maintenance, "runtime-mode.json"), "utf8")), { mode: "maintenance" });
-    assert.match(await readFile(join(maintenance, "_redirects"), "utf8"), /^\/index\.html \/maintenance\.html 302$/m);
+    const redirects = await readFile(join(maintenance, "_redirects"), "utf8");
+    assert.match(redirects, /^\/index\.html \/maintenance\.html\?return=map 302$/m);
+    assert.match(redirects, /^\/intro\.html \/maintenance\.html\?return=intro 302$/m);
     await assert.rejects(() => publish(root, { mode: "preview" }), /PPFM_MODE must be either maintenance or deployed/);
   } finally {
     await rm(root, { recursive: true, force: true });

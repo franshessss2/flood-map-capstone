@@ -20,7 +20,7 @@ test("object guards work without the newer Object.hasOwn convenience method", ()
 test("public and reviewer browser paths avoid APIs missing from older Android WebViews", async () => {
   const paths = [
     "js/advisories.js", "js/admin.js", "js/api.js", "js/app.js", "js/domain.js", "js/dom.js",
-    "js/entry.js", "js/identity.js", "js/i18n.js", "js/intro-tour.js", "js/map.js", "js/report.js", "js/stats.js"
+    "js/entry.js", "js/identity.js", "js/i18n.js", "js/intro-tour.js", "js/map.js", "js/report.js", "js/stats.js", "js/maintenance-mode.js"
   ];
   const sources = await Promise.all(paths.map(source));
   for (const text of sources) {
