@@ -77,7 +77,7 @@ test("an already-open maintenance page returns to its approved deployed route", 
 test("the legacy intro map hash opens the live public map instead of an illustration", async ({ page }) => {
   await page.goto("/intro.html#map");
 
-  await expect(page).toHaveURL(/\/index\.html#map$/);
+  await expect(page).toHaveURL(/\/map$/);
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(page.locator("#map")).toBeVisible();
   await expect(page.locator("#service-notice")).toContainText("live CDRRMO service");

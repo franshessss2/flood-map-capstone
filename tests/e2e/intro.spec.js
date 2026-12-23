@@ -218,7 +218,7 @@ test("the orientation page links directly to the public map and report form", as
   await page.goto("/intro.html");
 
   await page.locator("#intro").getByRole("link", { name: "Open flood map" }).click();
-  await page.waitForURL(/\/index\.html#map$/);
+  await page.waitForURL(/\/map$/);
   await expect(page.locator("#v-map")).toBeVisible();
 
   // Opening the map records a valid public resume route in this tab. Clear that
@@ -231,10 +231,15 @@ test("the orientation page links directly to the public map and report form", as
 });
 
 test("direct map, CDRRMO, and query routes bypass the orientation page and remain reloadable", async ({ page }) => {
-  await page.goto("/index.html#map");
-  await expect(page).toHaveURL(/\/index\.html#map$/);
+  await page.goto("/map");
+  await expect(page).toHaveURL(/\/map$/);
   await expect(page.locator("#v-map")).toBeVisible();
   await page.reload();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(page.locator("#v-map")).toBeVisible();
+
+  // The old hash route remains a supported direct link.
+  await page.goto("/index.html#map");
   await expect(page).toHaveURL(/\/index\.html#map$/);
   await expect(page.locator("#v-map")).toBeVisible();
 

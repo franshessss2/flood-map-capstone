@@ -44,8 +44,8 @@ test("build mode writes the live marker and maintenance host redirects without c
     const deployed = await publish(root, { mode: "deployed" });
     assert.equal(await readFile(join(deployed, "js", "entry.js"), "utf8"), entry);
     assert.deepEqual(JSON.parse(await readFile(join(deployed, "runtime-mode.json"), "utf8")), { mode: "deployed" });
-    assert.equal(await readFile(join(deployed, "_redirects"), "utf8"), "");
-    assert.equal(JSON.parse(await readFile(join(deployed, "manifest.webmanifest"), "utf8")).start_url, "./index.html#map");
+    assert.equal(await readFile(join(deployed, "_redirects"), "utf8"), "/map/ /map 308\n/map /index.html 200\n");
+    assert.equal(JSON.parse(await readFile(join(deployed, "manifest.webmanifest"), "utf8")).start_url, "./map");
     assert.equal(await readFile(join(root, "js", "entry.js"), "utf8"), entry);
 
     const maintenance = await publish(root, { mode: "maintenance" });
@@ -54,6 +54,8 @@ test("build mode writes the live marker and maintenance host redirects without c
     assert.deepEqual(JSON.parse(await readFile(join(maintenance, "runtime-mode.json"), "utf8")), { mode: "maintenance" });
     const redirects = await readFile(join(maintenance, "_redirects"), "utf8");
     assert.match(redirects, /^\/index\.html \/maintenance\.html\?return=map 302$/m);
+    assert.match(redirects, /^\/map\/ \/map 308$/m);
+    assert.match(redirects, /^\/map \/maintenance\.html\?return=map 302$/m);
     assert.match(redirects, /^\/intro\.html \/maintenance\.html\?return=intro 302$/m);
     await assert.rejects(() => publish(root, { mode: "preview" }), /PPFM_MODE must be either maintenance or deployed/);
   } finally {

@@ -7,7 +7,7 @@ let modeRedirected = false;
 
 function deploymentTarget() {
   const returnRoute = new URLSearchParams(String(globalThis.location?.search ?? "")).get("return");
-  return returnRoute === "intro" ? "./intro.html" : "./index.html#map";
+  return returnRoute === "intro" ? "./intro.html" : "./map";
 }
 
 async function checkPublishedMode() {

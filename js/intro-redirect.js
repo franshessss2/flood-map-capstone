@@ -24,7 +24,7 @@ function readResume() {
 function setupResume() {
   const resume = readResume();
   if (!resume) return;
-  const target = "./index.html#" + resume.route;
+  const target = resume.route === "map" ? "./map" : "./index.html#" + resume.route;
   const resumeFromClick = event => {
     // Once a valid public handoff exists, every click on this page means “resume” —
     // including a click on a walkthrough control or an ordinary navigation link.
@@ -36,7 +36,7 @@ function setupResume() {
   document.addEventListener("click", resumeFromClick, true);
 }
 
-if (location.hash === "#map") location.replace("./index.html#map");
+if (location.hash === "#map") location.replace("./map");
 // This runs from the head without waiting for the walkthrough module, so a fast first tap
 // still resumes the saved public state.
 else if (globalThis.document) setupResume();

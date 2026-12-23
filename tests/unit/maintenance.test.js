@@ -43,7 +43,7 @@ test("maintenance page is isolated, mode-aware, and safe to publish", async () =
   assert.match(modeScript, /runtime-mode\.json/);
   assert.match(modeScript, /cache: "no-store"/);
   assert.match(modeScript, /payload\?\.mode !== "deployed"/);
-  assert.match(modeScript, /returnRoute === "intro" \? "\.\/intro\.html" : "\.\/index\.html#map"/);
+  assert.match(modeScript, /returnRoute === "intro" \? "\.\/intro\.html" : "\.\/map"/);
   assert.match(headers, /\/runtime-mode\.json[\s\S]*?Cache-Control: no-store/);
   assert.match(headers, /\/maintenance\.html[\s\S]*?Cache-Control: no-store/);
   assert.match(headers, /\/js\/maintenance-mode\.js[\s\S]*?Cache-Control: no-store/);
@@ -97,7 +97,7 @@ test("an open maintenance page returns to only the approved deployed route", asy
     return targets;
   }
 
-  assert.deepEqual(await run("?return=map"), ["./index.html#map"]);
+  assert.deepEqual(await run("?return=map"), ["./map"]);
   assert.deepEqual(await run("?return=intro"), ["./intro.html"]);
-  assert.deepEqual(await run("?return=https://example.invalid"), ["./index.html#map"]);
+  assert.deepEqual(await run("?return=https://example.invalid"), ["./map"]);
 });

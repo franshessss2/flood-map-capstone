@@ -68,8 +68,8 @@ jobs:
             grep -q '^/index.html /maintenance.html?return=map 302$' publish/_redirects
           else
             grep -q 'runtime-mode.json' publish/js/entry.js
-            grep -q '"start_url": "./index.html#map"' publish/manifest.webmanifest
-            test ! -s publish/_redirects
+            grep -q '"start_url": "./map"' publish/manifest.webmanifest
+            grep -q '^/map /index.html 200$' publish/_redirects
           fi
 
       - name: Publish to the production Pages project

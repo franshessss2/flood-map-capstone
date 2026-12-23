@@ -15,7 +15,7 @@ const types = new Map([
   [".webmanifest", "application/manifest+json; charset=utf-8"],
   [".woff2", "font/woff2"]
 ]);
-const route = /^\/(?:index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const route = /^\/(?:map|index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
 
 const args = process.argv.slice(2);
 const port = args.length === 0 ? 4173 : Number(args[1]);
@@ -59,8 +59,13 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const path = new URL(request.url, "http://127.0.0.1").pathname;
-  const asset = path === "/" ? "/index.html" : path;
+  const requestUrl = new URL(request.url, "http://127.0.0.1");
+  const path = requestUrl.pathname;
+  if (path === "/map/") {
+    response.writeHead(308, { Location: "/map" }).end();
+    return;
+  }
+  const asset = path === "/" || path === "/map" ? "/index.html" : path;
   const type = types.get(extname(asset));
   if (!type || !route.test(asset) || asset.split("/").some(segment => segment.startsWith("."))) {
     await notFound(response, request.method);

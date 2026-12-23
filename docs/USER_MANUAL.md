@@ -5,7 +5,7 @@ PPFM is a shared HTTPS service for community flood context in Puerto Princesa Ci
 ## Start, return to, or install PPFM
 
 - Open `https://flood-map-capstone.pages.dev` to read a short orientation page about safe reporting, review, and approximate public map releases.
-- Open `https://flood-map-capstone.pages.dev/index.html#map` to go straight to the public map, or `https://flood-map-capstone.pages.dev/index.html#admin` for CDRRMO reviewer sign-in.
+- Open `https://flood-map-capstone.pages.dev/map` to go straight to the public map, or `https://flood-map-capstone.pages.dev/index.html#admin` for CDRRMO reviewer sign-in. Legacy `index.html#map` links remain supported.
 - From the public map, select **How it works** in the header to return to the orientation page. The control stays available in the compact header.
 - A supported browser may offer its standard install option after loading the hosted site. The installed PWA, Android app, and Windows app all open the same orientation page and shared service; they do not contain a separate map or report database.
 
