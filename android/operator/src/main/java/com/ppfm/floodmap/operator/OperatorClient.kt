@@ -6,9 +6,12 @@ import org.json.JSONObject
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLException
 
 internal enum class LiveMode(val wireValue: String) {
     MAINTENANCE("maintenance"),
@@ -204,8 +207,8 @@ internal class OperatorClient {
                 ?: throw OperatorClientException("The control service must use HTTPS.")
         } catch (error: OperatorClientException) {
             throw error
-        } catch (_: IOException) {
-            throw OperatorClientException("The control service could not be reached. Check your connection.")
+        } catch (error: IOException) {
+            throw networkError(error)
         }
 
         return try {
@@ -228,11 +231,18 @@ internal class OperatorClient {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             HttpResponse(status, stream?.use { readLimited(it) } ?: "")
-        } catch (_: IOException) {
-            throw OperatorClientException("The control service could not be reached. Check your connection.")
+        } catch (error: IOException) {
+            throw networkError(error)
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun networkError(error: IOException): OperatorClientException = when (error) {
+        is UnknownHostException -> OperatorClientException("The operator service host could not be resolved. Check your internet connection and try again.")
+        is SocketTimeoutException -> OperatorClientException("The operator service timed out. Try again in a moment.")
+        is SSLException -> OperatorClientException("The operator service secure connection failed. Check your device date and time, then try again.")
+        else -> OperatorClientException("The operator service could not be reached. Check your connection and try again.")
     }
 
     private fun signInError(status: Int): OperatorClientException = when (status) {

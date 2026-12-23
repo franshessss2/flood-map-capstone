@@ -101,6 +101,9 @@ test("controller reports a missing operator service instead of blaming device co
 
   assert.match(client, /HTTP_NOT_FOUND/);
   assert.match(client, /operator service is not deployed yet/);
+  assert.match(client, /UnknownHostException/);
+  assert.match(client, /SocketTimeoutException/);
+  assert.match(client, /operator service timed out/);
 });
 
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
@@ -116,6 +119,9 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(handler, /const approvedRef = "master"/);
   assert.match(handler, /GITHUB_DEPLOY_TOKEN/);
   assert.match(handler, /\/rest\/v1\/rpc\/is_admin/);
+  assert.match(handler, /const \[authResponse, adminResponse\] = await Promise\.all\(/);
+  assert.match(handler, /AbortSignal\.timeout\(4_000\)/);
+  assert.match(handler, /AbortSignal\.timeout\(5_000\)/);
   assert.match(handler, /authorization: `Bearer \$\{accessToken\}`/);
   assert.doesNotMatch(handler, /\/rest\/v1\/admins\?/);
   assert.match(workflow, /environment: ppfm-production/);

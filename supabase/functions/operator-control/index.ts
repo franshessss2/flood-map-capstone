@@ -18,37 +18,36 @@ function publicAuthKey() {
 
 async function authenticate(accessToken: string): Promise<OperatorIdentity | null> {
   const baseUrl = requireEnv("SUPABASE_URL").replace(/\/$/, "");
-  const response = await fetch(baseUrl + authUserUrl, {
-    headers: {
-      apikey: publicAuthKey(),
-      authorization: `Bearer ${accessToken}`,
-    },
-    signal: AbortSignal.timeout(8_000),
-  });
+  const headers = {
+    apikey: publicAuthKey(),
+    authorization: `Bearer ${accessToken}`,
+  };
 
-  if (response.status === 401 || response.status === 403) return null;
-  if (!response.ok) throw new Error(`Supabase Auth request failed (${response.status})`);
+  // These two checks validate the same caller independently. Run them together so a
+  // hosted function request does not spend the full timeout budget waiting for Auth,
+  // then spend it again waiting for PostgREST.
+  const [authResponse, adminResponse] = await Promise.all([
+    fetch(baseUrl + authUserUrl, {
+      headers,
+      signal: AbortSignal.timeout(4_000),
+    }),
+    fetch(baseUrl + "/rest/v1/rpc/is_admin", {
+      method: "POST",
+      headers: { ...headers, "content-type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(4_000),
+    }),
+  ]);
 
-  const user = await response.json() as unknown;
+  if (authResponse.status === 401 || authResponse.status === 403
+    || adminResponse.status === 401 || adminResponse.status === 403) return null;
+  if (!authResponse.ok) throw new Error(`Supabase Auth request failed (${authResponse.status})`);
+  if (!adminResponse.ok) throw new Error(`Supabase reviewer authorization failed (${adminResponse.status})`);
+
+  const user = await authResponse.json() as unknown;
   if (!isRecord(user) || typeof user.id !== "string" || !uuidPattern.test(user.id)) {
     throw new Error("Supabase Auth returned an invalid user identity");
   }
-
-  // Ask PostgREST to evaluate the allowlist and the signed AAL claim with the
-  // operator's own token. A server-key table lookup would validate the UUID but
-  // could accidentally authorize an AAL1 password-only session.
-  const adminResponse = await fetch(baseUrl + "/rest/v1/rpc/is_admin", {
-    method: "POST",
-    headers: {
-      apikey: publicAuthKey(),
-      authorization: `Bearer ${accessToken}`,
-      "content-type": "application/json",
-    },
-    body: "{}",
-    signal: AbortSignal.timeout(8_000),
-  });
-  if (adminResponse.status === 401 || adminResponse.status === 403) return null;
-  if (!adminResponse.ok) throw new Error(`Supabase reviewer authorization failed (${adminResponse.status})`);
   const isAdmin = await adminResponse.json() as unknown;
   return isAdmin === true ? { userId: user.id } : null;
 }
@@ -74,7 +73,9 @@ async function dispatch(mode: OperatorMode, requestId: string) {
         ref: approvedRef,
         inputs: { mode, request_id: requestId },
       }),
-      signal: AbortSignal.timeout(10_000),
+      // Leave room for the two parallel caller checks inside the hosted function's
+      // request budget; GitHub dispatch normally responds well before this limit.
+      signal: AbortSignal.timeout(5_000),
     },
   );
 
