@@ -1632,16 +1632,48 @@ begin
     end
     $function$
   $sql$, spatial_schema);
+
+  -- Rounded public coordinates are a separate release surface. Validate the rounded
+  -- representative against the same polygon so a point near the city edge cannot be
+  -- published just because its original resident pin was inside the boundary.
+  execute format($sql$
+    create or replace function flood_private.enforce_public_report_city_boundary()
+    returns trigger
+    language plpgsql
+    security definer
+    set search_path = ''
+    as $function$
+    begin
+      if new.public_lat is null or new.public_lng is null then
+        return new;
+      end if;
+      if not exists (
+        select 1 from flood_private.report_city_boundary as boundary
+        where %1$I.st_covers(boundary.shape,
+          %1$I.st_setsrid(%1$I.st_makepoint(new.public_lng, new.public_lat), 4326))
+      ) then
+        raise exception using errcode = '22023', message = 'public_report_outside_city';
+      end if;
+      return new;
+    end
+    $function$
+  $sql$, spatial_schema);
 end
 $install$;
 
 alter table flood_private.report_city_boundary enable row level security;
 revoke all on flood_private.report_city_boundary from public, anon, authenticated;
-revoke all on function flood_private.enforce_report_city_boundary() from public, anon, authenticated;
+revoke all on function flood_private.enforce_report_city_boundary(),
+  flood_private.enforce_public_report_city_boundary() from public, anon, authenticated;
 
 drop trigger if exists reports_city_boundary on public.reports;
 create trigger reports_city_boundary
 before insert or update of lat, lng on public.reports
 for each row execute function flood_private.enforce_report_city_boundary();
+
+drop trigger if exists reports_public_city_boundary on public.reports;
+create trigger reports_public_city_boundary
+before insert or update of public_lat, public_lng on public.reports
+for each row execute function flood_private.enforce_public_report_city_boundary();
 
 commit;

@@ -9,7 +9,7 @@ async function source(path) {
 }
 
 test("public map fields require a reviewed release and omit raw notes and exact timestamps", async () => {
-  const [schema, api, aggregation, html, admin, map, rollout, testCases] = await Promise.all([
+  const [schema, api, aggregation, html, admin, map, rollout, testCases, cityBoundary] = await Promise.all([
     source("schema.sql"),
     source("js/api.js"),
     source("supabase/aggregation.sql"),
@@ -17,7 +17,8 @@ test("public map fields require a reviewed release and omit raw notes and exact 
     source("js/admin.js"),
     source("js/map.js"),
     source("docs/PRODUCTION_ROLLOUT.md"),
-    source("docs/TEST_CASES.md")
+    source("docs/TEST_CASES.md"),
+    source("supabase/city-boundary.sql")
   ]);
 
   assert.match(schema, /add column if not exists public_lat double precision/);
@@ -88,4 +89,9 @@ test("public map fields require a reviewed release and omit raw notes and exact 
   assert.match(map, /fmtDay\(row\.created_at\)/);
   assert.match(rollout, /reports\?select=lat,lng,note,photo_path,created_at,reviewed_at/);
   assert.match(testCases, /public_note.*public_reported_at/);
+  assert.match(cityBoundary, /create or replace function flood_private\.enforce_public_report_city_boundary/);
+  assert.match(cityBoundary, /new\.public_lat is null or new\.public_lng is null/);
+  assert.match(cityBoundary, /st_covers\(boundary\.shape,[\s\S]*?new\.public_lng,[\s\S]*?new\.public_lat/);
+  assert.match(cityBoundary, /message = 'public_report_outside_city'/);
+  assert.match(cityBoundary, /create trigger reports_public_city_boundary/);
 });
