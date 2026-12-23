@@ -1,5 +1,11 @@
 # Production rollout checklist
 
+## Hosted hardening status
+
+The connected project `lhpshpcdoxcaxpmanosr` has now received the transactional migration `ppfm_mfa_barangay_hardening`. It installs the signed `aal2` plus allowlist check in `public.is_admin()`, the private 66-row `flood_private.report_barangay_boundaries` table, canonical barangay/coordinate triggers, and the rounded-public-coordinate city trigger. The `submit-report` and `operator-control` Edge Functions are active with the matching PR code and JWT gateway verification remains intentionally disabled because each function performs its own checks. A read-only smoke check confirmed 66 valid boundary rows, anonymous `is_admin()` returns `false`, both functions boot, and the project still has zero reports and zero Storage objects.
+
+The hosted change does **not** complete the launch checklist below: an operator still must perform the authenticated password-only versus verified-MFA tests, a real Turnstile submission, reviewer release checks, and the remaining privacy, Storage, Realtime, and wrapper checks. Do not treat the database migration as approval to expose anonymous reporting until those checks pass.
+
 The frontend source is configured for the shared Supabase project and approved web origin:
 
 - Supabase project: `lhpshpcdoxcaxpmanosr`
