@@ -23,6 +23,8 @@ test("the PPFM public-map redesign keeps the established map route and self-host
   assert.match(html, /<h1>PPFM<\/h1>/);
   assert.match(html, /<div class="nav-actions">[\s\S]*?class="intro-link" href="\.\/intro\.html"/);
   assert.doesNotMatch(css, /\.site-nav \.intro-link \{ display: none;/);
+  assert.match(css, /\.site-civic-strip \{[\s\S]*?padding-top: 0;/);
+  assert.doesNotMatch(css, /\.site-civic-strip \{[\s\S]*?padding-top: env\(safe-area-inset-top\)/);
   assert.match(css, /@media \(max-width: 760px\) \{[\s\S]*?\.map-tools \{ display: grid; grid-template-columns: repeat\(3, 48px\); width: max-content;/);
   assert.match(css, /\.map-tools button \{ width: 48px; min-height: 48px; justify-content: center; padding: 0; \}/);
   assert.match(css, /\.map-tools button \{[\s\S]*?min-height: 44px;/);

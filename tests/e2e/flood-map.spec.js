@@ -253,6 +253,8 @@ test("phone header keeps the three PPFM actions together through the full compac
     expect(boxes.every(box => box.height >= 40)).toBe(true);
     expect(boxes.every(box => box.x >= navBox.x && box.x + box.width <= navBox.x + navBox.width + 1)).toBe(true);
     expect(Math.max(...boxes.map(box => box.y)) - Math.min(...boxes.map(box => box.y))).toBeLessThanOrEqual(1);
+    const civicStrip = await page.locator(".site-civic-strip").boundingBox();
+    expect(civicStrip.height).toBeLessThanOrEqual(48);
   }
 });
 

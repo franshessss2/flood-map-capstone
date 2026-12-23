@@ -49,7 +49,9 @@ header.site-header {
   box-shadow: none;
 }
 .site-civic-strip {
-  padding-top: env(safe-area-inset-top);
+  /* Native wrappers apply system-bar insets to the WebView itself. Do not add the
+     same top inset inside the page or the civic strip becomes a tall blank band. */
+  padding-top: 0;
   background: var(--ppfm-forest-800);
   color: #d3e3d8;
 }
