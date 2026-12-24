@@ -30,6 +30,14 @@ test("the alert webhook re-checks pending state before sending email", async () 
   assert.match(source, /skipped_not_pending/);
 });
 
+test("report rate-limit hashing fails closed for short secrets", async () => {
+  const source = await read("supabase/functions/submit-report/handler.ts");
+
+  assert.match(source, /function reportIpHashKey\(\)[\s\S]*?requireEnv\("IP_HASH_KEY"\)/);
+  assert.match(source, /TextEncoder\(\)\.encode\(secret\)\.byteLength < 32/);
+  assert.match(source, /digest\(ip, reportIpHashKey\(\)\)/);
+});
+
 test("the direct development intake script refuses accidental activation", async () => {
   const source = await read("supabase/dev-enable-direct-intake.sql");
 

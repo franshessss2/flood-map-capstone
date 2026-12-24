@@ -114,9 +114,15 @@ function normalizeAllowedOrigins(values: string[]) {
   return [...new Set(origins as string[])];
 }
 
+function reportIpHashKey() {
+  const secret = requireEnv("IP_HASH_KEY");
+  if (new TextEncoder().encode(secret).byteLength < 32) throw new Error("IP_HASH_KEY is too short");
+  return secret;
+}
+
 async function reserveReportAttempt(request: Request): Promise<ReportAttempt> {
   const ip = clientIp(request);
-  const rateKey = await digest(ip, requireEnv("IP_HASH_KEY"));
+  const rateKey = await digest(ip, reportIpHashKey());
   const wait = await rpc<number>("take_report_attempt", { hash: rateKey });
   if (!Number.isInteger(wait) || wait < 0) throw new Error("Invalid database rate limit response");
   return { ip, wait };
