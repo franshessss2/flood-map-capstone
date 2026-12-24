@@ -174,7 +174,12 @@ function renderRows() {
     body.append(row);
   });
   $("#page-info").textContent = `${rows.length} report${rows.length === 1 ? "" : "s"}`;
-  $("#queue-summary").innerHTML = `On this page: <strong>${rows.filter(report => report.status === "Pending").length} pending fixture report${rows.filter(report => report.status === "Pending").length === 1 ? "" : "s"}</strong> · ${rows.length} report${rows.length === 1 ? "" : "s"} shown · review decisions stay private until released.`;
+  const pendingCount = rows.filter(report => report.status === "Pending").length;
+  $("#queue-summary").replaceChildren(
+    document.createTextNode("On this page: "),
+    make("strong", "", `${pendingCount} pending fixture report${pendingCount === 1 ? "" : "s"}`),
+    document.createTextNode(` · ${rows.length} report${rows.length === 1 ? "" : "s"} shown · review decisions stay private until released.`)
+  );
   const selectedReport = REPORTS.find(report => report.id === state.selectedId) ?? rows[0] ?? REPORTS[0];
   if (selectedReport) renderDetails(selectedReport);
   updateSelection();

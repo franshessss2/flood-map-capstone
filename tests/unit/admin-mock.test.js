@@ -26,6 +26,7 @@ test("the local admin mock is fixture-only and outside the production publish se
   assert.match(script, /const REPORTS = \[/);
   assert.match(script, /Fixture filters applied/);
   assert.doesNotMatch(script, /fetch\s*\(/);
+  assert.doesNotMatch(script, /innerHTML|outerHTML|insertAdjacentHTML/);
   assert.doesNotMatch(script, /supabase|createClient|access_token|refresh_token/i);
   assert.match(serve, /localMockRoute = \/\^\\\/local\\\/admin-mock/);
   assert.match(serve, /PPFM_LOCAL_ENTRY === "admin-mock"/);
