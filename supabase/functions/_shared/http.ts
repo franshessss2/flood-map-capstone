@@ -24,6 +24,26 @@ export function serverKey() {
   return key;
 }
 
+export function canonicalSupabaseBaseUrl(value: unknown) {
+  try {
+    if (typeof value !== "string" || !value.trim()) throw new Error();
+    const url = new URL(value.trim());
+    if (
+      url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search ||
+      url.hash
+    ) {
+      throw new Error();
+    }
+    return url.origin;
+  } catch {
+    throw new Error("SUPABASE_URL must be an HTTPS origin");
+  }
+}
+
+export function supabaseBaseUrl() {
+  return canonicalSupabaseBaseUrl(requireEnv("SUPABASE_URL"));
+}
+
 export async function readJson(request: Request, limit: number): Promise<unknown> {
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     throw new HttpError(415, "unsupported_media_type", "Send the request as JSON.");
@@ -78,7 +98,7 @@ export function handleError(error: unknown, headers?: Headers) {
 }
 
 export async function supabase(path: string, options: RequestInit = {}) {
-  const url = requireEnv("SUPABASE_URL").replace(/\/$/, "");
+  const url = supabaseBaseUrl();
   const key = serverKey();
   const headers = new Headers(options.headers);
   headers.set("apikey", key);

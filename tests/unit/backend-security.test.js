@@ -38,6 +38,20 @@ test("report rate-limit hashing fails closed for short secrets", async () => {
   assert.match(source, /digest\(ip, reportIpHashKey\(\)\)/);
 });
 
+test("server-side Supabase requests reject credential-leaking URL configuration", async () => {
+  const [shared, operator] = await Promise.all([
+    read("supabase/functions/_shared/http.ts"),
+    read("supabase/functions/operator-control/index.ts")
+  ]);
+
+  assert.match(shared, /function canonicalSupabaseBaseUrl\([^)]*\)[\s\S]*?url\.protocol !== "https:"/);
+  assert.match(shared, /url\.username \|\| url\.password \|\| url\.pathname !== "\/" \|\| url\.search\s*\|\|\s*url\.hash/);
+  assert.match(shared, /function supabaseBaseUrl\(\)[\s\S]*?canonicalSupabaseBaseUrl\(requireEnv\("SUPABASE_URL"\)\)/);
+  assert.match(shared, /const url = supabaseBaseUrl\(\)/);
+  assert.match(operator, /const baseUrl = supabaseBaseUrl\(\)/);
+  assert.doesNotMatch(operator, /requireEnv\("SUPABASE_URL"\)\.replace/);
+});
+
 test("the direct development intake script refuses accidental activation", async () => {
   const source = await read("supabase/dev-enable-direct-intake.sql");
 

@@ -1,4 +1,13 @@
-import { digest, HttpError, isRecord, requireEnv, rpc, serverKey, uuidPattern } from "../_shared/http.ts";
+import {
+  digest,
+  HttpError,
+  isRecord,
+  requireEnv,
+  rpc,
+  serverKey,
+  supabaseBaseUrl,
+  uuidPattern,
+} from "../_shared/http.ts";
 import {
   createOperatorControlHandler,
   OperatorIdentity,
@@ -23,7 +32,7 @@ function dispatchProofSecret() {
 }
 
 async function authenticate(accessToken: string): Promise<OperatorIdentity | null> {
-  const baseUrl = requireEnv("SUPABASE_URL").replace(/\/$/, "");
+  const baseUrl = supabaseBaseUrl();
   const headers = {
     apikey: publicAuthKey(),
     authorization: `Bearer ${accessToken}`,

@@ -1,6 +1,6 @@
 import { equal, notEqual, throws } from "node:assert/strict";
 import { clientIp } from "./client-ip.ts";
-import { digest, HttpError, verifyHmacHex } from "./http.ts";
+import { canonicalSupabaseBaseUrl, digest, HttpError, verifyHmacHex } from "./http.ts";
 
 function request(headers: HeadersInit = {}) {
   return new Request("https://example.test/submit-report", { headers });
@@ -52,6 +52,25 @@ Deno.test("the rate key digest depends on the key and contains no raw address", 
   equal(await digest(address, "unit-test-key"), hash);
   notEqual(await digest(address, "another-test-key"), hash);
   notEqual(await digest(address), hash);
+});
+
+Deno.test("Supabase server URLs are canonical HTTPS origins without credentials or paths", () => {
+  equal(
+    canonicalSupabaseBaseUrl(" https://lhpshpcdoxcaxpmanosr.supabase.co/ "),
+    "https://lhpshpcdoxcaxpmanosr.supabase.co",
+  );
+  for (
+    const value of [
+      "http://lhpshpcdoxcaxpmanosr.supabase.co",
+      "https://user:password@lhpshpcdoxcaxpmanosr.supabase.co",
+      "https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1",
+      "https://lhpshpcdoxcaxpmanosr.supabase.co?redirect=elsewhere",
+      "https://lhpshpcdoxcaxpmanosr.supabase.co#fragment",
+      "not-a-url",
+    ]
+  ) {
+    throws(() => canonicalSupabaseBaseUrl(value));
+  }
 });
 
 Deno.test("deployment HMAC proofs verify only the exact signed claim", async () => {
