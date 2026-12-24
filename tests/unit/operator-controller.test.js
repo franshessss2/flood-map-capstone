@@ -108,7 +108,7 @@ test("controller reports a missing operator service instead of blaming device co
   assert.match(client, /ResponseTooLargeException/);
   assert.match(client, /MAX_RESPONSE_BYTES = 128 \* 1024/);
   assert.match(client, /MAX_ENROLLMENT_RESPONSE_BYTES = 1024 \* 1024/);
-  assert.match(client, /HTTP_TOO_MANY_REQUESTS/);
+  assert.match(client, /status == 429/);
   assert.match(client, /Check the Actions run before retrying/);
   assert.match(client, /Sign-in failed\. Check the operator email and password/);
 });
