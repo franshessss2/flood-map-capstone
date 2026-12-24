@@ -4,12 +4,14 @@
 
 This document is a rollout gate, not a live status feed. Source files, database migrations, and deployed
 Edge Function bundles can drift; a green source test does not prove that the connected Supabase project
-has the matching contract. The latest read-only audit found that the hosted `operator-control` bundle
+has the matching contract. The pre-repair read-only audit found that the hosted `operator-control` bundle
 was older than the repository contract and that `public.claim_operator_request` plus
-`flood_private.operator_control_requests` were absent. The hosted `admin-alert` function and its
-optional email path were also not active. Do not use the controller or enable anonymous reporting until
-the repair script, matching Edge Function deployment, and the required hosted checks below have been
-completed.
+`flood_private.operator_control_requests` were absent. A controlled repair subsequently applied the
+claim/consumption SQL and deployed the matching `operator-control` and `deployment-verify` bundles; a
+separate read-only verification confirmed the table, both RPCs, and both active functions. This is not a
+production activation: no Pages workflow was triggered, and the hosted `admin-alert` function plus its
+optional email path remain inactive. Re-run the required hosted checks below before using the controller
+or enabling anonymous reporting.
 
 Before treating the project as ready, independently verify that:
 
