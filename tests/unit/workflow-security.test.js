@@ -60,3 +60,21 @@ test("the required Supabase Deno lockfile is tracked instead of silently ignored
   assert.equal(JSON.parse(config).lock, true);
   assert.equal(JSON.parse(lock).version, "5");
 });
+
+test("Pages deployment secrets are scoped to the upload step", async () => {
+  const source = await readFile(new URL("../../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
+  const job = source.slice(source.indexOf("  deploy:"), source.length);
+  const publish = source.slice(source.indexOf("      - name: Publish to the production Pages project"));
+
+  assert.doesNotMatch(job.slice(0, job.indexOf("    steps:")), /CLOUDFLARE_(ACCOUNT_ID|API_TOKEN|PAGES_PROJECT)/);
+  assert.match(publish, /env:\n\s+CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+  assert.match(publish, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
+  assert.match(publish, /CLOUDFLARE_PAGES_PROJECT: \$\{\{ secrets\.CLOUDFLARE_PAGES_PROJECT \}\}/);
+});
+
+test("the protected Pages workflow accepts only a real UUID request claim", async () => {
+  const source = await readFile(new URL("../../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
+
+  assert.match(source, /\^\[0-9a-fA-F\]\{8\}-\[0-9a-fA-F\]\{4\}-\[1-5\]\[0-9a-fA-F\]\{3\}-\[89abAB\]\[0-9a-fA-F\]\{3\}-\[0-9a-fA-F\]\{12\}\$/);
+  assert.doesNotMatch(source, /\^\[0-9a-fA-F-\]\{36\}\$/);
+});

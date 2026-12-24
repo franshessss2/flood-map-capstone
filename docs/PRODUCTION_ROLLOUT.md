@@ -2,9 +2,27 @@
 
 ## Hosted hardening status
 
-The connected project `lhpshpcdoxcaxpmanosr` has now received the transactional migration `ppfm_mfa_barangay_hardening`. It installs the signed `aal2` plus allowlist check in `public.is_admin()`, the private 66-row `flood_private.report_barangay_boundaries` table, canonical barangay/coordinate triggers, and the rounded-public-coordinate city trigger. The `submit-report` and `operator-control` Edge Functions are active with the matching PR code and JWT gateway verification remains intentionally disabled because each function performs its own checks. A read-only smoke check confirmed 66 valid boundary rows, anonymous `is_admin()` returns `false`, both functions boot, and the project still has zero reports and zero Storage objects. The hosted Auth aggregate currently has one allowlist row but zero verified TOTP factors, so reviewer/operator access is intentionally fail-closed until the project owner enrolls and verifies an authenticator app for that account.
+This document is a rollout gate, not a live status feed. Source files, database migrations, and deployed
+Edge Function bundles can drift; a green source test does not prove that the connected Supabase project
+has the matching contract. The latest read-only audit found that the hosted `operator-control` bundle
+was older than the repository contract and that `public.claim_operator_request` plus
+`flood_private.operator_control_requests` were absent. The hosted `admin-alert` function and its
+optional email path were also not active. Do not use the controller or enable anonymous reporting until
+the repair script, matching Edge Function deployment, and the required hosted checks below have been
+completed.
 
-The hosted change does **not** complete the launch checklist below: an operator still must perform the authenticated password-only versus verified-MFA tests, a real Turnstile submission, reviewer release checks, and the remaining privacy, Storage, Realtime, and wrapper checks. Do not treat the database migration as approval to expose anonymous reporting until those checks pass.
+Before treating the project as ready, independently verify that:
+
+- the boundary, privacy, aggregation, and operator-claim SQL is applied;
+- `to_regclass('flood_private.operator_control_requests')` and
+  `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')` are non-null;
+- the deployed `operator-control` source includes the claim/replay/rate-limit path;
+- the live Edge Function list and alert configuration match the notification design;
+- each allowlisted Auth user has an appropriate verified TOTP factor and the hosted password,
+  notification, session, and recovery policies meet the requirements below.
+
+No source check, local build, connector read, or APK installation performs a hosted deployment,
+changes Auth, creates an administrator, or activates a Pages mode.
 
 The frontend source is configured for the shared Supabase project and approved web origin:
 

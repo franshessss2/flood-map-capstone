@@ -45,3 +45,24 @@ test("public prone-cell aggregation requires an explicit approximate release", a
 
   assert.match(source, /where status = 'verified' and location_visibility = 'approximate'/);
 });
+
+test("the operator claim repair script is idempotent and cannot create access", async () => {
+  const source = await read("supabase/operator-control-claim.sql");
+
+  assert.match(source, /^begin;/m);
+  assert.match(source, /create table if not exists flood_private\.operator_control_requests/);
+  assert.match(source, /create or replace function public\.claim_operator_request/);
+  assert.match(source, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\)\s+to service_role/);
+  assert.doesNotMatch(source, /insert into public\.admins/);
+  assert.doesNotMatch(source, /workflow_dispatch|api\.github\.com|GITHUB_DEPLOY_TOKEN/);
+  assert.match(source, /commit;/);
+});
+
+test("production rollout documentation treats hosted state as an explicit audit gate", async () => {
+  const source = await read("docs/PRODUCTION_ROLLOUT.md");
+
+  assert.match(source, /not a live status feed/);
+  assert.match(source, /claim_operator_request/);
+  assert.match(source, /operator-control[\s\S]*older than the repository contract/);
+  assert.doesNotMatch(source, /zero verified TOTP factors/);
+});

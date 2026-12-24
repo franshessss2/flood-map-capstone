@@ -8,6 +8,14 @@
    psql "$FLOOD_DATABASE_URL" -v ON_ERROR_STOP=1 -f schema.sql -f supabase/city-boundary.sql -f supabase/aggregation.sql -f supabase/verified-metrics.sql
    ```
 
+   If an existing project already has the privacy and boundary schema but the operator claim
+   table or RPC is missing, apply the small idempotent repair script
+   [`operator-control-claim.sql`](operator-control-claim.sql) as the database owner before
+   deploying `operator-control`. It does not create an administrator or activate a deployment.
+   Verify `to_regclass('flood_private.operator_control_requests')` and
+   `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')` are non-null before
+   moving to the controller deployment step.
+
 2. In Supabase Auth settings, turn off new user signups, keep TOTP MFA enabled, and require each CDRRMO reviewer or operator to enroll a verified authenticator-app factor before access is granted. Create each user's account in Authentication → Users and copy its UUID into the allowlist. The private master controller can start the one-time TOTP enrollment after password sign-in when no verified factor exists; the operator enters the displayed setup key in an authenticator app and submits the current code. New accounts have no moderation or deployment access until this row exists and the session reaches `aal2`.
 
    ```sql
