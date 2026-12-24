@@ -3,6 +3,13 @@ import { D } from "./config.js";
 import { hasOwn } from "./dom.js";
 
 export const FILIPINO = Object.freeze({
+  "Export CSV": "I-export ang CSV",
+  "Apply": "Ilapat",
+  "From": "Mula",
+  "To": "Hanggang",
+  "More filters": "Iba pang filter",
+  "Reviewers only. MFA required.": "Para sa mga tagasuri lamang. Kailangan ang MFA.",
+  "Rain 24h (estimate)": "Ulan 24h (tantiya)",
   "Community flood reports": "Mga ulat ng baha sa komunidad",
   "Puerto Princesa · Palawan": "Puerto Princesa · Palawan",
   "How it works": "Paano ito gumagana",

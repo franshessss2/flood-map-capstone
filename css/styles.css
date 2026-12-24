@@ -1776,3 +1776,101 @@ tbody tr:not(.sel):hover td { background: var(--surface-tint); }
   .br b { font-size: 14px; }
   dialog { padding: 16px; }
 }
+
+/* Admin workspace: compact reviewer console. Scoped to #v-admin. */
+body:has(#v-admin:not([hidden])) :is(#safety-panel, #service-notice, .site-footer, #mobile-report-bar) { display: none !important; }
+#v-admin > .view-header { margin: 0 0 10px; }
+#v-admin > .view-header h2 { margin: 0; font-size: 20px; }
+#v-admin .bar { gap: 8px; margin: 0 0 10px; }
+#v-admin .pan { padding: 12px; margin: 0; border-radius: 10px; box-shadow: none; }
+#v-admin button { min-height: 40px; }
+
+/* One joined status strip instead of four cards. */
+#v-admin .kp { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 10px; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--border-subtle); }
+#v-admin .kp > div { min-width: 0; padding: 8px 12px; border: 0; border-radius: 0; background: var(--surface-raised); box-shadow: none; }
+#v-admin .kp > div::before { display: none; }
+#v-admin .kp > div:last-child:nth-child(odd) { grid-column: auto; }
+#v-admin .kp small { font-size: 12px; }
+#v-admin .kp b { margin-top: 2px; font-size: 22px; }
+#v-admin .queue-summary { margin: 0 0 10px; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; }
+
+#v-admin .admin-actions { display: flex; align-items: center; margin: 0 0 10px; }
+#v-admin .admin-actions > * { width: auto; }
+#v-admin .admin-actions #lo { margin-left: auto; }
+#v-admin .admin-actions > small { flex-basis: 100%; }
+
+#v-admin .filters { position: static; display: flex; flex-wrap: wrap; align-items: flex-end; margin: 0 0 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+#v-admin .filters label { margin: 0; font-size: 12px; }
+#v-admin .more-filters > summary, #v-admin .advisory-admin > summary { cursor: pointer; font-weight: 700; }
+#v-admin .more-filters > summary { min-height: 40px; padding: 8px 4px; }
+#v-admin .more-filters[open] { order: 1; flex-basis: 100%; }
+#v-admin .more-filters-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 8px; }
+
+#v-admin .adm { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 10px; }
+#v-admin th, #v-admin td { padding: 6px 8px; }
+#v-admin .table-hint { display: none; }
+#v-admin #dt h3 { margin-top: 0; }
+#v-admin .pagination { margin: 10px 0 0; }
+#v-admin .advisory-admin { margin-top: 10px; }
+#v-admin .advisory-admin[open] > summary { margin-bottom: 10px; }
+#v-admin .admin-login { display: grid; gap: 10px; margin: 24px auto; padding: 20px; }
+
+@media (min-width: 1000px) {
+  #v-admin #dt { position: sticky; top: 140px; max-height: calc(100vh - 156px); overflow: auto; }
+  #v-admin .table-scroll { max-height: calc(100vh - 320px); min-height: 240px; }
+  #v-admin thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-raised); }
+}
+@media (max-width: 999px) {
+  #v-admin .adm { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Phone: report rows become two-line cards; no sideways scrolling. */
+@media (max-width: 760px) {
+  #v-admin .kp { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #v-admin .kp > div { padding: 6px 8px; }
+  #v-admin .kp small { font-size: 11px; line-height: 1.25; }
+  #v-admin .kp b { font-size: 18px; }
+  #v-admin .kp small + b + small { display: none; }
+  #v-admin .admin-actions #lo { margin-left: 0; }
+  #v-admin .admin-actions > button { flex: 1 1 auto; }
+  #v-admin .filters > label { flex: 1 1 0; }
+  #v-admin .more-filters-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #v-admin .more-filters-fields > label:first-child { grid-column: 1 / -1; }
+  #v-admin .table-scroll { overflow: visible; }
+  #v-admin table, #v-admin thead, #v-admin tbody { display: block; width: 100%; min-width: 0; }
+  #v-admin tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border-subtle); }
+  #v-admin td, #v-admin th { display: block; min-width: 0; padding: 0; border: 0; }
+  #v-admin thead th:not(:first-child) { display: none; }
+  #v-admin thead tr::after { content: "Select all"; font-size: 13px; color: var(--ink-muted); }
+  html[lang="fil"] #v-admin thead tr::after { content: "Piliin lahat"; }
+  #v-admin tbody td:nth-child(1) { grid-area: 1 / 1 / 3 / 2; }
+  #v-admin tbody td:nth-child(2) { grid-area: 1 / 2; }
+  #v-admin tbody td:nth-child(3) { grid-area: 2 / 2; font-size: 13px; }
+  #v-admin tbody td:nth-child(4) { grid-area: 2 / 3; justify-self: end; font-size: 12px; color: var(--ink-muted); }
+  #v-admin tbody td:nth-child(5) { grid-area: 1 / 3; justify-self: end; }
+  #v-admin tbody td:only-child { grid-area: auto; grid-column: 1 / -1; }
+  #v-admin input[type="checkbox"] { width: 22px; height: 22px; }
+  #v-admin .bulk-bar > button { flex: 1 1 0; }
+  #v-admin .bulk-bar:has(button:disabled) > button { display: none; }
+  #v-admin .bulk-bar > small { flex: 1 0 100%; }
+}
+#v-admin input[type="checkbox"] { width: 22px; height: 22px; min-width: 0; min-height: 0; padding: 0; }
+#v-admin .filters > button { width: auto; min-height: 44px; }
+#v-admin #a4 { font-size: 16px; white-space: nowrap; }
+@media (max-width: 760px) {
+  body:has(#v-admin:not([hidden])) .nav-actions :is(.intro-link, .p) { display: none; }
+  #v-admin .admin-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); display: grid; }
+  #v-admin .admin-actions > button { padding-inline: 6px; font-size: 13px; }
+  #v-admin .admin-actions > #new-reports, #v-admin .admin-actions > small { grid-column: 1 / -1; }
+  #v-admin .filters > label { flex: 1 1 0; width: auto; }
+  #v-admin .filters > button { flex: 0 0 auto; }
+  #v-admin .more-filters { flex: 1 0 100%; order: 1; }
+  #v-admin .more-filters-fields label { min-width: 0; }
+  #v-admin .kp small + b + small { display: none; }
+}
+
+/* Keep the three compact actions usable on the narrowest supported phones. */
+@media (max-width: 365px) {
+  #v-admin .admin-actions { grid-template-columns: minmax(0, 1fr); }
+  #v-admin .admin-actions > button { width: 100%; }
+}

@@ -120,6 +120,7 @@ function renderRows() {
     };
     checkboxCell.append(check);
     const place = node("td");
+    place.append(node("span", "Barangay", "mobile-cell-label visually-hidden"));
     const placeButton = button(row.barangay, () => {
       selected = row.id;
       body.querySelector(".sel")?.classList.remove("sel");
@@ -128,9 +129,13 @@ function renderRows() {
     }, "row-link");
     placeButton.dataset.noTranslate = "";
     place.append(placeButton);
+    const depth = node("td");
+    depth.append(node("span", "Depth", "mobile-cell-label visually-hidden"), dd(row.depth)[0]);
+    const time = node("td");
+    time.append(node("span", "Time (Manila)", "mobile-cell-label visually-hidden"), fmt(row.created_at));
     const status = node("td");
-    status.append(statusTag(row.status));
-    item.append(checkboxCell, place, node("td", dd(row.depth)[0]), node("td", fmt(row.created_at)), status);
+    status.append(node("span", "Status", "mobile-cell-label visually-hidden"), statusTag(row.status));
+    item.append(checkboxCell, place, depth, time, status);
     return item;
   }));
   if (!rows.length) {
