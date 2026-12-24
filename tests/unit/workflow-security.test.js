@@ -49,6 +49,15 @@ test("tagged releases package maintenance-safe artifacts without activating depl
   assert.match(source, /gh release create/);
 });
 
+test("release tag data is passed to PowerShell as data rather than script text", async () => {
+  const source = await readFile(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+  const rename = source.slice(source.indexOf("      - name: Rename and verify Windows asset"), source.indexOf("      - name: Upload Windows release asset"));
+
+  assert.match(rename, /RELEASE_TAG: \$\{\{ github\.ref_name \}\}/);
+  assert.match(rename, /\$env:RELEASE_TAG/);
+  assert.doesNotMatch(rename, /\$\{\{ github\.ref_name \}\}\.exe/);
+});
+
 test("the required Supabase Deno lockfile is tracked instead of silently ignored", async () => {
   const [ignore, config, lock] = await Promise.all([
     readFile(new URL("../../.gitignore", import.meta.url), "utf8"),
