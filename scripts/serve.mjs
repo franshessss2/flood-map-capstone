@@ -15,7 +15,7 @@ const types = new Map([
   [".webmanifest", "application/manifest+json; charset=utf-8"],
   [".woff2", "font/woff2"]
 ]);
-const route = /^\/(?:map|index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const route = /^\/(?:map|index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons|local)\/(?:[\w-]+\/)*[\w.-]+)$/;
 
 const args = process.argv.slice(2);
 const port = args.length === 0 ? 4173 : Number(args[1]);
