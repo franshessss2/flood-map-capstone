@@ -52,7 +52,7 @@ Target: WCAG 2.1 Level AA. Automated browser checks are useful coverage, not cer
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Mobile target size (44 × 44 CSS px) | Passed | Phone shell assertions cover 320, 360, and 390 px; the intro walkthrough progress segments now use a 44px button around their slim visual bars. |
+| Mobile target size (44 × 44 CSS px) | Passed | Phone shell assertions cover 320, 360, and 390 px; compact header, emergency, and walkthrough-link checks cover 320, 360, 390, and 600 px; the intro walkthrough progress segments use a 44px button around their slim visual bars. |
 | User preference: increased contrast | Passed | Unit test `higher contrast preference keeps muted text, controls and chart marks distinct`; e2e test `high contrast preference loads stronger light and dark focus tokens`. |
 | User preference: reduced motion | Passed | Unit test `map motion is gated by reduced-motion preference and pauses in hidden tabs` and E2E test `reduced-motion sessions skip marker entrance and pan animation`. |
 

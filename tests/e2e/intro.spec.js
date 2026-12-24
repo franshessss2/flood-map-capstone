@@ -33,6 +33,21 @@ test("the maintenance-first entry and direct orientation route remain safe and u
   expect(hasHorizontalOverflow).toBe(false);
 });
 
+test("the walkthrough header keeps its links thumb-sized on compact phones", async ({ page }) => {
+  for (const width of [320, 360, 390, 600]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/intro.html");
+
+    const targets = page.locator(".intro-header .brand, .intro-header .header-link");
+    await expect(targets).toHaveCount(2);
+    const boxes = await targets.evaluateAll(elements => elements.map(element => {
+      const box = element.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    }));
+    expect(boxes.every(box => box.width >= 44 && box.height >= 43.95)).toBe(true);
+  }
+});
+
 test("the walkthrough stays within the viewport and keeps progress controls tappable on phones", async ({ page }) => {
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 760 });
