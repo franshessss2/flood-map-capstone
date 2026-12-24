@@ -1,0 +1,153 @@
+name: Package tagged PPFM release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ppfm-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  web:
+    name: Package maintenance-safe web bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Verify tag matches the application version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          package_version=$(node -p "require('./package.json').version")
+          test "$tag_version" = "$package_version"
+      - name: Install dependencies
+        run: npm ci
+      - name: Run source checks and build maintenance mode
+        run: npm run release:check
+      - name: Create web release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="Puerto-Princesa-Flood-Map-web-maintenance-${GITHUB_REF_NAME}.zip"
+          zip -qr "$archive" publish
+          test -s "$archive"
+      - name: Upload web release asset
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: web-release
+          path: Puerto-Princesa-Flood-Map-web-maintenance-${{ github.ref_name }}.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  android:
+    name: Package Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - name: Build debug APK
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "Puerto-Princesa-Flood-Map-Android-debug-${GITHUB_REF_NAME}.apk"
+          test -s "Puerto-Princesa-Flood-Map-Android-debug-${GITHUB_REF_NAME}.apk"
+          unzip -t "Puerto-Princesa-Flood-Map-Android-debug-${GITHUB_REF_NAME}.apk" >/dev/null
+      - name: Upload Android release asset
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: android-release
+          path: android/Puerto-Princesa-Flood-Map-Android-debug-${{ github.ref_name }}.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    name: Package Windows portable executable
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Build and verify maintenance-mode runtime
+        working-directory: desktop
+        run: |
+          npm run prepare:runtime:maintenance
+          npm run verify:runtime
+      - name: Package Windows executable
+        working-directory: desktop
+        run: npm run dist:win:maintenance
+      - name: Rename and verify Windows asset
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $source = "dist/Puerto-Princesa-Flood-Map-Windows-x64.exe"
+          $target = "Puerto-Princesa-Flood-Map-Windows-x64-${{ github.ref_name }}.exe"
+          if (!(Test-Path $source)) { throw "Missing Windows package: $source" }
+          Copy-Item $source $target
+          if ((Get-Item $target).Length -le 0) { throw "Empty Windows package: $target" }
+      - name: Upload Windows release asset
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: windows-release
+          path: desktop/Puerto-Princesa-Flood-Map-Windows-x64-${{ github.ref_name }}.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Create GitHub release
+    needs: [web, android, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Verify release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          find release-assets -maxdepth 1 -type f -print -size +0c
+          test "$(find release-assets -maxdepth 1 -type f -size +0c | wc -l)" -eq 3
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Puerto Princesa Flood Map $GITHUB_REF_NAME" \
+            --generate-notes

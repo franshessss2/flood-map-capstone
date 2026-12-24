@@ -41,6 +41,9 @@ The frontend reads from the shared Supabase project. It does not create fictiona
 | Build the Android hosted-service wrapper | [Android guide](android/README.md) |
 | Build the private phone-only master controller | [Operator control contract](docs/OPERATOR_CONTROL.md) |
 | Build the Windows hosted-service wrapper | [Windows guide](desktop/README.md) |
+| Prepare and publish a tagged release | [Release process](docs/RELEASE_PROCESS.md) |
+| Contribute safely | [Contributing guide](CONTRIBUTING.md) |
+| Report a security issue | [Security policy](SECURITY.md) |
 
 ## Architecture
 
@@ -92,7 +95,20 @@ npm test
 npm run build
 ```
 
-`npm run build` recreates the deployable `publish/` tree; deploy that tree rather than an ad-hoc subset of source files. To run the browser suite locally, install the pinned Playwright browser first:
+`npm run build` recreates the deployable `publish/` tree; deploy that tree rather than an ad-hoc subset of source files. `npm run release:check` runs the source checks and creates a maintenance-mode package tree without activating deployed mode.
+
+## Releases and packages
+
+The tagged release workflow runs for tags matching `v<major>.<minor>.<patch>` after the tag's version matches the root `package.json`. It creates a GitHub release with:
+
+- a maintenance-safe static web bundle;
+- an Android debug APK;
+- an unsigned Windows x64 portable executable;
+- GitHub's automatic source archives.
+
+The release artifacts are application packages, not an npm library; the root package remains private. Production Pages deployment is a separate protected workflow and is never activated by creating a release tag. See the [release process](docs/RELEASE_PROCESS.md) and [changelog](CHANGELOG.md) for the release contract and known limitations.
+
+To run the browser suite locally, install the pinned Playwright browser first:
 
 ```sh
 npx playwright install chromium

@@ -2,6 +2,23 @@
   "name": "puerto-princesa-flood-map",
   "version": "1.0.0",
   "private": true,
+  "description": "A safety-focused flood reporting, verified-map, advisory, and reviewer portal for Puerto Princesa City.",
+  "keywords": [
+    "flood-map",
+    "flood-reporting",
+    "puerto-princesa",
+    "cdrrmo",
+    "disaster-response",
+    "pwa"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/franshessss2/flood-map-capstone.git"
+  },
+  "bugs": {
+    "url": "https://github.com/franshessss2/flood-map-capstone/issues"
+  },
+  "homepage": "https://github.com/franshessss2/flood-map-capstone#readme",
   "type": "module",
   "engines": {
     "node": "24.23.0"
@@ -14,6 +31,8 @@
     "start": "node scripts/serve.mjs",
     "lint": "eslint . --max-warnings=0",
     "test": "node --test tests/unit/*.test.js",
+    "check": "npm run lint && npm test",
+    "release:check": "npm run check && npm run build:maintenance",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
