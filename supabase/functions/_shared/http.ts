@@ -118,6 +118,21 @@ export async function digest(value: string, secret?: string) {
   return hex(await crypto.subtle.sign("HMAC", key, input));
 }
 
+export async function verifyHmacHex(value: string, secret: string, signature: string) {
+  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const parts = signature.match(/../g);
+  if (!parts) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const provided = Uint8Array.from(parts, (part) => Number.parseInt(part, 16));
+  return crypto.subtle.verify("HMAC", key, provided, new TextEncoder().encode(value));
+}
+
 function hex(buffer: ArrayBuffer) {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

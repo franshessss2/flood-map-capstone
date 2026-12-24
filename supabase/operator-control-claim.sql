@@ -1,5 +1,5 @@
 -- Repair migration for an existing deployment that already has schema.sql but is
--- missing the operator-control replay/rate-limit boundary.
+-- missing the operator-control replay/rate-limit/one-time consumption boundary.
 --
 -- Run as the database owner with ON_ERROR_STOP enabled before deploying the matching
 -- operator-control Edge Function. This script is intentionally idempotent and does not
@@ -14,8 +14,10 @@ create table if not exists flood_private.operator_control_requests (
   request_id uuid primary key,
   operator_id uuid not null,
   mode text not null check (mode in ('maintenance', 'deployed')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  consumed_at timestamptz
 );
+alter table flood_private.operator_control_requests add column if not exists consumed_at timestamptz;
 create index if not exists operator_control_requests_operator_created_idx
   on flood_private.operator_control_requests (operator_id, created_at desc);
 alter table flood_private.operator_control_requests enable row level security;
@@ -77,6 +79,34 @@ $$;
 revoke all on function public.claim_operator_request(uuid, uuid, text)
   from public, anon, authenticated;
 grant execute on function public.claim_operator_request(uuid, uuid, text)
+  to service_role;
+
+create or replace function public.consume_operator_request(
+  p_request_id uuid, p_mode text
+) returns text language plpgsql security definer set search_path = ''
+as $$
+declare
+  consumed_id uuid;
+begin
+  if p_request_id is null or p_mode is null or p_mode not in ('maintenance', 'deployed') then
+    raise exception using errcode = '22023', message = 'invalid_operator_request';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('operator-request:' || p_request_id::text, 0));
+  update flood_private.operator_control_requests
+    set consumed_at = clock_timestamp()
+    where request_id = p_request_id and mode = p_mode and consumed_at is null
+      and created_at >= clock_timestamp() - interval '1 hour'
+    returning request_id into consumed_id;
+  if consumed_id is null then
+    return 'unavailable';
+  end if;
+  return 'consumed';
+end;
+$$;
+revoke all on function public.consume_operator_request(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.consume_operator_request(uuid, text)
   to service_role;
 
 notify pgrst, 'reload schema';

@@ -48,7 +48,11 @@ The function performs all of the following before dispatching anything:
    request UUID can be accepted only once for the retention window; a replay returns the same
    accepted response without dispatching another workflow, conflicting reuse is rejected, and
    distinct operator requests are limited to five per fifteen minutes;
-5. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
+5. creates a one-time HMAC proof over the exact mode and request UUID, then includes it in the
+   fixed workflow dispatch. The workflow sends that proof to the private `deployment-verify`
+   Edge Function, which atomically consumes the claim before the Pages upload. A proof cannot be
+   reused after consumption;
+6. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
    `.github/workflows/deploy-pages.yml` workflow using a server-side GitHub token.
 
 A successful dispatch returns HTTP `202`:
@@ -90,6 +94,9 @@ An operator must configure these values outside the repository before enabling t
 
 - `GITHUB_DEPLOY_TOKEN`: a narrowly scoped GitHub token or GitHub App token that can dispatch
   this repository's Actions workflow; never put it in the APK or a GitHub workflow file.
+- `GITHUB_DISPATCH_PROOF`: an independent random value of at least 32 bytes shared by the
+  `operator-control` and `deployment-verify` Edge Functions. It is used to create and verify a
+  one-time HMAC proof; do not place this secret in the APK or GitHub Actions secrets.
 - the existing server-side Supabase key configuration used by the shared Edge Function helper;
   the function uses `SUPABASE_PUBLIC_KEY` or the managed `SUPABASE_ANON_KEY` as the API key
   while PostgREST evaluates `public.is_admin()` with the user's bearer token. The server key
@@ -98,7 +105,9 @@ An operator must configure these values outside the repository before enabling t
 
 The function is configured with `verify_jwt = false` because it performs the Auth token and
 allowlist checks itself. This is not an anonymous endpoint: a valid Supabase access token and
-an allowlisted user are both required.
+an allowlisted user are both required. The companion `deployment-verify` function also has JWT
+verification disabled, but accepts only the HMAC proof and atomically consumes a private claim;
+it never accepts a bearer token or a client-selected deployment URL.
 
 ### GitHub Actions production environment
 

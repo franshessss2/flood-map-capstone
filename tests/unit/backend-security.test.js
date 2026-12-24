@@ -16,7 +16,11 @@ test("operator request replay protection is private, rate-limited, and server-on
   assert.match(schema, /created_at >= clock_timestamp\(\) - interval '15 minutes'/);
   assert.match(schema, /if recent_count >= 5 then/);
   assert.match(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to service_role/);
+  assert.match(schema, /create or replace function public\.consume_operator_request/);
+  assert.match(schema, /consumed_at timestamptz/);
+  assert.match(schema, /grant execute on function public\.consume_operator_request\(uuid, text\) to service_role/);
   assert.doesNotMatch(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to (public|anon|authenticated)/);
+  assert.doesNotMatch(schema, /grant execute on function public\.consume_operator_request\(uuid, text\) to (public|anon|authenticated)/);
 });
 
 test("the alert webhook re-checks pending state before sending email", async () => {
@@ -52,7 +56,11 @@ test("the operator claim repair script is idempotent and cannot create access", 
   assert.match(source, /^begin;/m);
   assert.match(source, /create table if not exists flood_private\.operator_control_requests/);
   assert.match(source, /create or replace function public\.claim_operator_request/);
+  assert.match(source, /create or replace function public\.consume_operator_request/);
+  assert.match(source, /consumed_at timestamptz/);
+  assert.match(source, /created_at >= clock_timestamp\(\) - interval '1 hour'/);
   assert.match(source, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\)\s+to service_role/);
+  assert.match(source, /grant execute on function public\.consume_operator_request\(uuid, text\)\s+to service_role/);
   assert.doesNotMatch(source, /insert into public\.admins/);
   assert.doesNotMatch(source, /workflow_dispatch|api\.github\.com|GITHUB_DEPLOY_TOKEN/);
   assert.match(source, /commit;/);
@@ -63,6 +71,26 @@ test("production rollout documentation treats hosted state as an explicit audit 
 
   assert.match(source, /not a live status feed/);
   assert.match(source, /claim_operator_request/);
+  assert.match(source, /consume_operator_request/);
+  assert.match(source, /GITHUB_DISPATCH_PROOF/);
+  assert.match(source, /PPFM_CLAIM_VERIFY_URL/);
   assert.match(source, /operator-control[\s\S]*older than the repository contract/);
   assert.doesNotMatch(source, /zero verified TOTP factors/);
+});
+
+test("deployment verification is separate from operator authentication", async () => {
+  const [handler, index, config] = await Promise.all([
+    read("supabase/functions/deployment-verify/handler.ts"),
+    read("supabase/functions/deployment-verify/index.ts"),
+    read("supabase/config.toml")
+  ]);
+
+  assert.match(handler, /x-ppfm-deployment-proof/);
+  assert.match(handler, /claim_unavailable/);
+  assert.match(index, /GITHUB_DISPATCH_PROOF/);
+  assert.match(index, /verifyHmacHex\(`\$\{mode\}\\n\$\{requestId\}`/);
+  assert.match(index, /consume_operator_request/);
+  assert.match(config, /\[functions\.deployment-verify\]/);
+  assert.match(config, /verify_jwt = false/);
+  assert.doesNotMatch(handler + index, /CLOUDFLARE_API_TOKEN|GITHUB_DEPLOY_TOKEN/);
 });

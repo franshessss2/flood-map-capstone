@@ -1,6 +1,6 @@
 import { equal, notEqual, throws } from "node:assert/strict";
 import { clientIp } from "./client-ip.ts";
-import { digest, HttpError } from "./http.ts";
+import { digest, HttpError, verifyHmacHex } from "./http.ts";
 
 function request(headers: HeadersInit = {}) {
   return new Request("https://example.test/submit-report", { headers });
@@ -52,4 +52,15 @@ Deno.test("the rate key digest depends on the key and contains no raw address", 
   equal(await digest(address, "unit-test-key"), hash);
   notEqual(await digest(address, "another-test-key"), hash);
   notEqual(await digest(address), hash);
+});
+
+Deno.test("deployment HMAC proofs verify only the exact signed claim", async () => {
+  const value = "deployed\n22222222-2222-4222-8222-222222222222";
+  const secret = "a-secure-test-secret-that-is-long-enough";
+  const proof = await digest(value, secret);
+
+  equal(await verifyHmacHex(value, secret, proof), true);
+  equal(await verifyHmacHex(value.replace("deployed", "maintenance"), secret, proof), false);
+  equal(await verifyHmacHex(value, "a-different-secret-that-is-long-enough", proof), false);
+  equal(await verifyHmacHex(value, secret, proof.slice(0, -1)), false);
 });

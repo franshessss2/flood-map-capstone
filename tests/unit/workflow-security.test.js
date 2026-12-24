@@ -78,3 +78,18 @@ test("the protected Pages workflow accepts only a real UUID request claim", asyn
   assert.match(source, /\^\[0-9a-fA-F\]\{8\}-\[0-9a-fA-F\]\{4\}-\[1-5\]\[0-9a-fA-F\]\{3\}-\[89abAB\]\[0-9a-fA-F\]\{3\}-\[0-9a-fA-F\]\{12\}\$/);
   assert.doesNotMatch(source, /\^\[0-9a-fA-F-\]\{36\}\$/);
 });
+
+test("Pages consumes a one-time server proof before building or publishing", async () => {
+  const source = await readFile(new URL("../../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
+  const consumeIndex = source.indexOf("Consume the server-issued deployment claim");
+  const buildIndex = source.indexOf("Build the selected static release");
+  const publishIndex = source.indexOf("Publish to the production Pages project");
+
+  assert.match(source, /proof:\n\s+description: One-time server-issued deployment claim proof/);
+  assert.match(source, /deployment-verify/);
+  assert.match(source, /x-ppfm-deployment-proof/);
+  assert.match(source, /PPFM_DISPATCH_PROOF/);
+  assert.match(source, /PPFM_CLAIM_VERIFY_URL: https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/functions\/v1\/deployment-verify/);
+  assert.ok(consumeIndex >= 0 && consumeIndex < buildIndex && buildIndex < publishIndex);
+  assert.doesNotMatch(source, /GITHUB_DISPATCH_PROOF: \$\{\{ secrets\.GITHUB_DISPATCH_PROOF \}\}/);
+});

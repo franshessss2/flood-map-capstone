@@ -140,6 +140,9 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(handler, /AbortSignal\.timeout\(5_000\)/);
   assert.match(handler, /authorization: `Bearer \$\{accessToken\}`/);
   assert.match(handler, /claim_operator_request/);
+  assert.match(handler, /GITHUB_DISPATCH_PROOF/);
+  assert.match(handler, /digest\(`\$\{mode\}\\n\$\{requestId\}`/);
+  assert.match(handler, /inputs: \{ mode, request_id: requestId, proof \}/);
   assert.doesNotMatch(handler, /\/rest\/v1\/admins\?/);
   assert.match(schema, /create table if not exists flood_private\.operator_control_requests/);
   assert.match(schema, /create or replace function public\.claim_operator_request/);

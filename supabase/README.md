@@ -12,8 +12,9 @@
    table or RPC is missing, apply the small idempotent repair script
    [`operator-control-claim.sql`](operator-control-claim.sql) as the database owner before
    deploying `operator-control`. It does not create an administrator or activate a deployment.
-   Verify `to_regclass('flood_private.operator_control_requests')` and
-   `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')` are non-null before
+   Verify `to_regclass('flood_private.operator_control_requests')`,
+   `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')`, and
+   `to_regprocedure('public.consume_operator_request(uuid,text)')` are non-null before
    moving to the controller deployment step.
 
 2. In Supabase Auth settings, turn off new user signups, keep TOTP MFA enabled, and require each CDRRMO reviewer or operator to enroll a verified authenticator-app factor before access is granted. Create each user's account in Authentication → Users and copy its UUID into the allowlist. The private master controller can start the one-time TOTP enrollment after password sign-in when no verified factor exists; the operator enters the displayed setup key in an authenticator app and submits the current code. New accounts have no moderation or deployment access until this row exists and the session reaches `aal2`.
@@ -24,13 +25,13 @@
 
 3. Create a Cloudflare Turnstile site and permit the exact frontend hostname. Use the public site key in frontend config. The secret goes into the Edge Function environment. Use the project's public Supabase URL and publishable or legacy anon key in the frontend. [Turnstile setup](https://developers.cloudflare.com/turnstile/get-started/), [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys).
 
-4. Verify a sending domain in Resend. Copy [the Edge secrets template](../.env.example) into a private file such as `.env.local` and fill in the sender and destination, HTTPS admin URL, the origin allowlist, the Turnstile secret and two independently generated secrets. This Node command prints one 32-byte secret to store locally. Run it twice.
+4. Verify a sending domain in Resend. Copy [the Edge secrets template](../.env.example) into a private file such as `.env.local` and fill in the sender and destination, HTTPS admin URL, the origin allowlist, the Turnstile secret, and three independently generated secrets: `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and `GITHUB_DISPATCH_PROOF`. The proof secret must be the same in the `operator-control` and `deployment-verify` functions, but must not be copied to GitHub Actions. This Node command prints one 32-byte secret to store locally. Run it three times and assign the outputs to the three variables.
 
    ```sh
    node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
    ```
 
-5. Sign in to the Supabase CLI, set the secrets and deploy all three Edge Functions from the repository root. The protected `operator-control` function is required before the private controller can switch the hosted mode. Replace `YOUR_PROJECT_REF` with your project's public reference. Supabase injects the server key. The functions use their own intake, webhook, and operator authentication from [config.toml](config.toml). [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started), [Edge Functions configuration](https://supabase.com/docs/guides/functions/function-configuration), [Edge secrets](https://supabase.com/docs/guides/functions/secrets).
+5. Sign in to the Supabase CLI, set the secrets and deploy the Edge Functions from the repository root. The protected `operator-control` function is required before the private controller can switch the hosted mode, and `deployment-verify` must be deployed before the Pages workflow can publish. Replace `YOUR_PROJECT_REF` with your project's public reference. Supabase injects the server key. The functions use their own intake, webhook, operator authentication, and one-time deployment-claim verification from [config.toml](config.toml). [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started), [Edge Functions configuration](https://supabase.com/docs/guides/functions/function-configuration), [Edge secrets](https://supabase.com/docs/guides/functions/secrets).
 
    ```sh
    npx supabase@3.5.0 login
@@ -38,6 +39,7 @@
    npx supabase@3.5.0 functions deploy submit-report --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy admin-alert --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy operator-control --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   npx supabase@3.5.0 functions deploy deployment-verify --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    ```
 
 6. In Database → Webhooks, enable webhooks and add a webhook for `INSERT` on `public.reports`. Select HTTP POST and use `https://YOUR_PROJECT_REF.supabase.co/functions/v1/admin-alert`. Set the headers `Content-Type: application/json` and `x-flood-webhook-secret` using the same value as `REPORT_WEBHOOK_SECRET` in the function. Give webhook creation and viewing privileges only to trusted database operators. The function independently checks the report ID and sends a plain-text email with the dashboard link. [Database Webhooks](https://supabase.com/docs/guides/database/webhooks), [Resend domain verification](https://resend.com/docs/dashboard/domains/introduction), [Resend send email](https://resend.com/docs/api-reference/emails/send-email).

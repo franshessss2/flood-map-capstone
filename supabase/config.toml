@@ -13,3 +13,8 @@ verify_jwt = false
 # The function validates the Supabase access token and admins allowlist itself before
 # forwarding a fixed mode to the protected GitHub Actions deployment workflow.
 verify_jwt = false
+
+[functions.deployment-verify]
+# GitHub Actions presents a one-time HMAC proof; the function consumes the private
+# server-side claim before Pages can publish. Supabase JWT verification is not used.
+verify_jwt = false
