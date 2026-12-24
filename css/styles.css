@@ -1868,4 +1868,9 @@ body:has(#v-admin:not([hidden])) :is(#safety-panel, #service-notice, .site-foote
   #v-admin .more-filters-fields label { min-width: 0; }
   #v-admin .kp small + b + small { display: none; }
 }
-body:has(#v-admin:not([hidden])) #portal-status { display: none; }
+
+/* Keep the three compact actions usable on the narrowest supported phones. */
+@media (max-width: 365px) {
+  #v-admin .admin-actions { grid-template-columns: minmax(0, 1fr); }
+  #v-admin .admin-actions > button { width: 100%; }
+}
