@@ -326,14 +326,12 @@
         <h2 id="admin-title">CDRRMO admin</h2>
       </div>
       <form id="lf" class="pan admin-login" hidden>
-        <p class="admin-login-kicker">Authorized reviewer access</p>
         <label id="le">Email<input id="lem" type="email" autocomplete="username" required></label>
         <label>Password<input id="lpw" type="password" autocomplete="current-password" required></label>
-        <p class="admin-login-help">Only allowlisted reviewer accounts with a verified authenticator-app MFA factor can open protected reports and advisories.</p>
+        <p class="admin-login-help">Reviewers only. MFA required.</p>
         <div class="admin-login-actions"><button class="p" type="submit">Log in</button><button id="forgot-password" type="button" class="text-button">Forgot password?</button></div>
       </form>
       <form id="password-recovery" class="pan admin-login" aria-labelledby="password-recovery-title" hidden>
-        <p class="admin-login-kicker">Reviewer account recovery</p>
         <h3 id="password-recovery-title">Choose a new password</h3>
         <p class="admin-login-help">Use at least 12 characters. After saving, sign in again with the new password.</p>
         <label>New password<input id="reset-password" type="password" autocomplete="new-password" minlength="12" required aria-describedby="password-recovery-help"></label>
@@ -363,24 +361,29 @@
           <div><small>Pending</small><b id="a1">0</b></div>
           <div><small>Verified</small><b id="a2">0</b></div>
           <div><small>Rejected</small><b id="a3">0</b></div>
-          <div><small>Rainfall (24h, model estimate)</small><b id="a4">n/a</b><small>Open-Meteo</small></div>
+          <div><small>Rain 24h (estimate)</small><b id="a4">n/a</b><small>Open-Meteo</small></div>
         </div>
         <p id="queue-summary" class="queue-summary muted">On this page: Loading pending review details…</p>
         <div class="bar admin-actions">
           <button id="new-reports" type="button" class="p" hidden></button>
           <button id="refresh-reports" type="button">Refresh reports</button>
-          <button id="export-csv" type="button">Export filtered CSV</button>
+          <button id="export-csv" type="button">Export CSV</button>
           <button id="lo" type="button">Log out</button>
           <small id="realtime-status" role="status" class="muted"></small>
         </div>
         <form id="filter-form" class="bar filters">
           <label>Status<select id="filter-status"><option value="">All statuses</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
-          <label>Barangay<select id="filter-barangay"><option value="">All barangays</option></select></label>
-          <label>From date<input type="date" id="filter-from"></label>
-          <label>Through date<input type="date" id="filter-to"></label>
-          <button type="submit">Apply filters</button>
+          <details class="more-filters">
+            <summary>More filters</summary>
+            <div class="more-filters-fields">
+              <label>Barangay<select id="filter-barangay"><option value="">All barangays</option></select></label>
+              <label>From<input type="date" id="filter-from"></label>
+              <label>To<input type="date" id="filter-to"></label>
+            </div>
+          </details>
+          <button type="submit">Apply</button>
         </form>
-        <div class="bar">
+        <div class="bar bulk-bar">
           <button id="bulk-verify" type="button" disabled>Verify selected</button>
           <button id="bulk-reject" type="button" disabled>Reject selected</button>
           <small id="selection-count" aria-live="polite" class="muted">0 selected</small>
@@ -471,8 +474,8 @@
           </div>
           <img id="photo-large" alt="Larger resident-submitted flood photo">
         </dialog>
-        <section class="advisory-admin" aria-labelledby="manage-title">
-          <h3 id="manage-title">Manage advisories</h3>
+        <details class="advisory-admin pan" open>
+          <summary id="manage-title">Manage advisories</summary>
           <div class="adm">
             <div id="admin-notices" class="notices"></div>
             <form id="advisory-form" class="pan">
@@ -486,7 +489,7 @@
               </div>
             </form>
           </div>
-        </section>
+        </details>
       </div>
     </section>
 
