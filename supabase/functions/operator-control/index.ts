@@ -2,10 +2,16 @@ import {
   HttpError,
   isRecord,
   requireEnv,
+  rpc,
   serverKey,
   uuidPattern,
 } from "../_shared/http.ts";
-import { createOperatorControlHandler, OperatorIdentity, OperatorMode } from "./handler.ts";
+import {
+  createOperatorControlHandler,
+  OperatorIdentity,
+  OperatorMode,
+  OperatorRequestClaim,
+} from "./handler.ts";
 
 const repository = "franshessss2/flood-map-capstone";
 const workflow = "deploy-pages.yml";
@@ -58,7 +64,19 @@ function requireDeploymentToken() {
   return token;
 }
 
-async function dispatch(mode: OperatorMode, requestId: string) {
+async function claim(mode: OperatorMode, requestId: string, operator: OperatorIdentity): Promise<OperatorRequestClaim> {
+  const result = await rpc<string>("claim_operator_request", {
+    p_operator_id: operator.userId,
+    p_request_id: requestId,
+    p_mode: mode,
+  });
+  if (!["claimed", "replayed", "rate_limited", "conflict", "forbidden"].includes(result)) {
+    throw new Error("Invalid operator request claim response");
+  }
+  return result as OperatorRequestClaim;
+}
+
+async function dispatch(mode: OperatorMode, requestId: string, _operator: OperatorIdentity) {
   const response = await fetch(
     `https://api.github.com/repos/${repository}/actions/workflows/${workflow}/dispatches`,
     {
@@ -86,5 +104,6 @@ async function dispatch(mode: OperatorMode, requestId: string) {
 
 Deno.serve(createOperatorControlHandler({
   authenticate,
-  dispatch: (mode, requestId, _operator) => dispatch(mode, requestId),
+  claim,
+  dispatch,
 }));

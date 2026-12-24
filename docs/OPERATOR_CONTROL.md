@@ -44,14 +44,25 @@ The function performs all of the following before dispatching anything:
 1. validates the method, bearer token, JSON shape, exact mode, and UUID;
 2. asks Supabase Auth to validate the access token;
 3. asks PostgREST to evaluate `public.is_admin()` with the operator's own token, which checks both the existing `public.admins` allowlist and the signed `aal2` MFA claim;
-4. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
+4. records a private request claim keyed by the UUID, mode, and allowlisted operator. A
+   request UUID can be accepted only once for the retention window; a replay returns the same
+   accepted response without dispatching another workflow, conflicting reuse is rejected, and
+   distinct operator requests are limited to five per fifteen minutes;
+5. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
    `.github/workflows/deploy-pages.yml` workflow using a server-side GitHub token.
 
 A successful dispatch returns HTTP `202`:
 
 ```json
-{"status":"accepted","mode":"maintenance","request_id":"..."}
+{"status":"accepted","mode":"maintenance","request_id":"...","replayed":false}
 ```
+
+A repeated request with the same operator, UUID, and mode returns `202` with `replayed:true`
+without dispatching another workflow. Reusing a UUID for another operator or mode returns a
+conflict. The claim is deliberately recorded before the external GitHub call: this gives the
+control boundary at-most-once dispatch behavior. If a dispatch returns an unavailable error,
+inspect the fixed Actions workflow before issuing a new UUID; a lost response can be
+indeterminate and must not be retried blindly.
 
 The function never returns a GitHub URL or a deployment credential. Authentication failures,
 invalid requests, and dispatch failures return generic JSON errors without provider response
@@ -93,6 +104,8 @@ an allowlisted user are both required.
 
 Configure the `ppfm-production` environment on the repository with:
 
+- required deployment reviewers and any organization approval rules; an environment name alone
+  does not create an approval gate;
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`, restricted to the Pages deployment needed by this project
 - `CLOUDFLARE_PAGES_PROJECT`

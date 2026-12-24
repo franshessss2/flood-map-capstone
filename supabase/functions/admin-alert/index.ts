@@ -34,9 +34,13 @@ Deno.serve(async (request) => {
     }
 
     const id = event.record.id.toLowerCase();
-    const response = await supabase(`/rest/v1/reports?select=id,created_at&id=eq.${id}&limit=1`);
+    // Webhooks are asynchronous. Re-check the current row state so a delayed INSERT
+    // notification cannot email reviewers about a report that was already reviewed.
+    const response = await supabase(
+      `/rest/v1/reports?select=id,created_at,status&id=eq.${id}&status=eq.pending&limit=1`,
+    );
     const [report] = await response.json();
-    if (!report) return respond({ code: "report_missing" }, 404);
+    if (!report) return respond({ status: "skipped_not_pending" });
     const age = Date.now() - Date.parse(report.created_at);
     // Resend guarantees deduplication for 24 hours from the first successful delivery attempt.
     if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1_000 || age < -60_000) {

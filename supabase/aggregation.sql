@@ -55,7 +55,7 @@ begin
       select public_lat as lat, public_lng as lng,
         public_lat / cell_size as lat_index, public_lng / cell_size as lng_index
       from public.reports
-      where status = 'verified'
+      where status = 'verified' and location_visibility = 'approximate'
         and public_lat is not null and public_lng is not null
         and created_at >= current_ms - days * interval '24 hours'
         and created_at < current_ms + interval '1 millisecond'

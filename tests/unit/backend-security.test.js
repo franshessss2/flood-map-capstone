@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../../", import.meta.url);
+const read = path => readFile(new URL(path, root), "utf8");
+
+test("operator request replay protection is private, rate-limited, and server-only", async () => {
+  const schema = await read("schema.sql");
+
+  assert.match(schema, /create table if not exists flood_private\.operator_control_requests/);
+  assert.match(schema, /mode text not null check \(mode in \('maintenance', 'deployed'\)\)/);
+  assert.match(schema, /operator_control_requests_operator_created_idx/);
+  assert.match(schema, /previous_operator uuid/);
+  assert.match(schema, /previous_operator = p_operator_id and previous_mode = p_mode/);
+  assert.match(schema, /created_at >= clock_timestamp\(\) - interval '15 minutes'/);
+  assert.match(schema, /if recent_count >= 5 then/);
+  assert.match(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to service_role/);
+  assert.doesNotMatch(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to (public|anon|authenticated)/);
+});
+
+test("the alert webhook re-checks pending state before sending email", async () => {
+  const source = await read("supabase/functions/admin-alert/index.ts");
+
+  assert.match(source, /select=id,created_at,status&id=eq\.\$\{id\}&status=eq\.pending/);
+  assert.match(source, /skipped_not_pending/);
+});
+
+test("the direct development intake script refuses accidental activation", async () => {
+  const source = await read("supabase/dev-enable-direct-intake.sql");
+
+  assert.match(source, /current_setting\('ppfm\.allow_direct_intake', true\)/);
+  assert.match(source, /Direct intake is disabled/);
+});
+
+test("release packaging grants write permission only to the release job", async () => {
+  const source = await read(".github/workflows/release.yml");
+
+  assert.match(source, /permissions:\n[ ]{2}contents: read/);
+  assert.match(source, /[ ]{2}release:\n[\s\S]*?permissions:\n[ ]{6}contents: write/);
+});
+
+test("public prone-cell aggregation requires an explicit approximate release", async () => {
+  const source = await read("supabase/aggregation.sql");
+
+  assert.match(source, /where status = 'verified' and location_visibility = 'approximate'/);
+});

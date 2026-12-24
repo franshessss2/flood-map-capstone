@@ -302,8 +302,10 @@ internal class OperatorClient {
     private fun controlError(status: Int): OperatorClientException = when {
         status == HttpURLConnection.HTTP_NOT_FOUND ->
             OperatorClientException("The protected operator service is not deployed yet. Ask the administrator to deploy it.")
+        status == HttpURLConnection.HTTP_TOO_MANY_REQUESTS ->
+            OperatorClientException("Too many deployment requests. Wait a minute and try again.")
         status in 500..599 ->
-            OperatorClientException("The protected operator service is unavailable. Try again later.")
+            OperatorClientException("The protected operator service is unavailable. Check the Actions run before retrying.")
         else -> OperatorClientException("The protected operator service rejected the request. Try again later.")
     }
 

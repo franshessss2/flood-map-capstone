@@ -145,6 +145,21 @@ create table if not exists flood_private.report_ip_limits (
 );
 create index if not exists report_ip_limits_window_start_idx on flood_private.report_ip_limits (window_start);
 
+-- Durable operator-request records prevent a replayed UUID from dispatching the protected
+-- release workflow twice and provide a small server-side rate limit for distinct requests.
+-- Keep this audit surface private; the Edge Function uses the service role only after it has
+-- independently verified the caller's Auth token, MFA assurance, and allowlist membership.
+create table if not exists flood_private.operator_control_requests (
+  request_id uuid primary key,
+  operator_id uuid not null,
+  mode text not null check (mode in ('maintenance', 'deployed')),
+  created_at timestamptz not null default now()
+);
+create index if not exists operator_control_requests_operator_created_idx
+  on flood_private.operator_control_requests (operator_id, created_at desc);
+alter table flood_private.operator_control_requests enable row level security;
+revoke all on flood_private.operator_control_requests from public, anon, authenticated, service_role;
+
 create table if not exists public.advisories (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(btrim(title)) between 1 and 120),
@@ -427,7 +442,9 @@ begin
     raise exception using errcode = '42501', message = 'Admin access required';
   end if;
   if filter_status is not null and filter_status not in ('pending', 'verified', 'rejected')
-     or page_offset is null or page_offset < 0 or page_limit is null or page_limit not between 1 and 250
+     or filter_barangay is not null and char_length(filter_barangay) > 60
+     or page_offset is null or page_offset < 0 or page_offset > 100000
+     or page_limit is null or page_limit not between 1 and 250
      or (filter_from is not null and filter_to is not null and filter_from >= filter_to) then
     raise exception using errcode = '22023', message = 'Invalid report filter';
   end if;
@@ -530,6 +547,9 @@ as $$
 declare
   current_window timestamptz := date_bin(interval '15 minutes', clock_timestamp(), timestamptz '2000-01-01 00:00:00+00');
 begin
+  if hash is null or hash !~ '^[0-9a-f]{64}$' then
+    raise exception using errcode = '22023', message = 'invalid_rate_key';
+  end if;
   delete from flood_private.report_ip_limits where window_start < current_window - interval '1 hour';
   insert into flood_private.report_ip_limits as rate (ip_hash, window_start, attempts)
     values (hash, current_window, 1)
@@ -541,6 +561,64 @@ begin
   return greatest(1, ceil(extract(epoch from current_window + interval '15 minutes' - clock_timestamp()))::integer);
 end;
 $$;
+
+create or replace function public.claim_operator_request(
+  p_operator_id uuid, p_request_id uuid, p_mode text
+) returns text language plpgsql security definer set search_path = ''
+as $$
+declare
+  previous_mode text;
+  previous_operator uuid;
+  recent_count integer;
+begin
+  if p_operator_id is null or p_request_id is null or p_mode is null
+     or p_mode not in ('maintenance', 'deployed') then
+    raise exception using errcode = '22023', message = 'invalid_operator_request';
+  end if;
+
+  -- Serialize both the operator's rate-limit window and the request UUID. The second lock
+  -- makes same-UUID races across two operators resolve as a deterministic conflict instead of
+  -- leaking a database unique-violation response.
+  perform pg_advisory_xact_lock(hashtextextended('operator-control:' || p_operator_id::text, 0));
+  perform pg_advisory_xact_lock(hashtextextended('operator-request:' || p_request_id::text, 0));
+
+  -- Defense in depth: the Edge Function already checked AAL2 and the allowlist with the
+  -- caller's token, but the server-side claim must also reject an unknown or revoked operator
+  -- before considering a replay. A request UUID is never an authorization credential.
+  if not exists (select 1 from public.admins where user_id = p_operator_id) then
+    return 'forbidden';
+  end if;
+
+  -- Keep the audit table bounded while retaining enough history to reject accidental or
+  -- malicious request replay during the useful lifetime of a deployment action.
+  delete from flood_private.operator_control_requests
+    where created_at < clock_timestamp() - interval '90 days';
+
+  select operator_id, mode into previous_operator, previous_mode
+    from flood_private.operator_control_requests
+    where request_id = p_request_id;
+  if found then
+    if previous_operator = p_operator_id and previous_mode = p_mode then
+      return 'replayed';
+    end if;
+    return 'conflict';
+  end if;
+
+  select count(*) into recent_count
+    from flood_private.operator_control_requests
+    where operator_id = p_operator_id
+      and created_at >= clock_timestamp() - interval '15 minutes';
+  if recent_count >= 5 then
+    return 'rate_limited';
+  end if;
+
+  insert into flood_private.operator_control_requests (request_id, operator_id, mode)
+    values (p_request_id, p_operator_id, p_mode);
+  return 'claimed';
+end;
+$$;
+revoke all on function public.claim_operator_request(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function public.claim_operator_request(uuid, uuid, text) to service_role;
 
 create or replace function public.report_request_status(request_id uuid, request_hash text) returns text
 language sql stable security definer set search_path = ''
