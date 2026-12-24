@@ -13,9 +13,12 @@ function dialValue(value) {
 
 function emailValue(value) {
   const label = textValue(value);
-  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(label)
-    ? { label, href: "mailto:" + label }
-    : null;
+  if (!/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/.test(label)) {
+    return null;
+  }
+  // Keep the recipient separator but percent-encode URI delimiters in the local part.
+  // Otherwise a configured value containing "?bcc=" or "#" could change the mailto URI.
+  return { label, href: "mailto:" + encodeURIComponent(label).replace(/%40/g, "@") };
 }
 
 function webValue(value) {
