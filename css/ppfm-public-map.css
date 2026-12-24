@@ -546,6 +546,10 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
   .site-nav .nav-actions .language-toggle { min-height: 44px; }
   button, summary, input, select, textarea { min-height: 44px; }
   .site-nav .nav-actions { align-items: stretch; }
+  /* The safety panel actions are full-width on compact screens too; keep their
+     visual styles, but do not let the civic layer shrink their touch surfaces. */
+  .safety-actions .p,
+  .safety-actions > a:not(.p) { min-height: 44px; }
   .map-toolbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

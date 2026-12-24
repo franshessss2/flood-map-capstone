@@ -258,6 +258,21 @@ test("phone header keeps the three PPFM actions together through the full compac
   }
 });
 
+test("phone safety actions keep 44 pixel touch targets at every acceptance width", async ({ page }) => {
+  for (const width of [320, 360, 390, 600]) {
+    await page.setViewportSize({ width, height: 760 });
+    await page.goto("/index.html#stats");
+
+    const actions = page.locator("#safety-panel .safety-actions > a");
+    await expect(actions).toHaveCount(2);
+    const boxes = await actions.evaluateAll(elements => elements.map(element => {
+      const box = element.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    }));
+    expect(boxes.every(box => box.width > 0 && box.height >= 43.95)).toBe(true);
+  }
+});
+
 test("public and reviewer shells stay inside the viewport at every acceptance phone width", async ({ page }) => {
   const views = ["map", "report", "stats", "advisories", "admin"];
   const targetSelectors = [

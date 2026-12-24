@@ -37,6 +37,18 @@ test("source CI gates high-severity dependency advisories in both package roots"
   assert.match(source, /npm --prefix desktop audit --audit-level=high/);
 });
 
+test("tagged releases package maintenance-safe artifacts without activating deployed mode", async () => {
+  const source = await readFile(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
+
+  assert.match(source, /tags:\n\s+- ["']v\*\.\*\.\*["']/);
+  assert.match(source, /npm run release:check/);
+  assert.match(source, /prepare:runtime:maintenance/);
+  assert.match(source, /dist:win:maintenance/);
+  assert.match(source, /:app:assembleDebug/);
+  assert.doesNotMatch(source, /build:deployed|prepare:runtime:deployed|dist:win:deployed/);
+  assert.match(source, /gh release create/);
+});
+
 test("the required Supabase Deno lockfile is tracked instead of silently ignored", async () => {
   const [ignore, config, lock] = await Promise.all([
     readFile(new URL("../../.gitignore", import.meta.url), "utf8"),

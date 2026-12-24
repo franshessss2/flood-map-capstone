@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1c413b">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; frame-src 'none'; manifest-src 'none'">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="stylesheet" href="/css/tokens.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/ppfm-public-map.css">
+    <link rel="stylesheet" href="/local/admin-mock.css">
+    <title>CDRRMO admin mock · Puerto Princesa Flood Map</title>
+  </head>
+  <body class="admin-mock-body">
+    <header class="site-header">
+      <div class="site-civic-strip">
+        <div class="site-civic-strip-inner">
+          <span class="civic-strip-signal"><i aria-hidden="true"></i>Local reviewer workspace</span>
+          <span class="civic-strip-place">Puerto Princesa · Palawan</span>
+        </div>
+      </div>
+      <div class="site-header-main">
+        <div class="header-bar">
+          <div class="identity">
+            <img class="brand-mark" src="/icons/icon-192.png" width="46" height="46" alt="">
+            <div class="identity-copy">
+              <h1>PPFM</h1>
+              <p class="site-subtitle">Puerto Princesa Flood Map</p>
+              <p class="portal-status">Local admin mock · fixture data only</p>
+            </div>
+          </div>
+          <nav class="site-nav" aria-label="Main">
+            <div class="public-links">
+              <a href="../map"><span class="nav-link-text">Map</span><span class="nav-link-short" aria-hidden="true">Map</span></a>
+              <a href="../index.html#stats"><span class="nav-link-text">Statistics</span><span class="nav-link-short" aria-hidden="true">Stats</span></a>
+              <a href="../index.html#advisories"><span class="nav-link-text">Advisories</span><span class="nav-link-short" aria-hidden="true">Alerts</span></a>
+              <a class="staff-link" href="./admin-mock.html" aria-current="page"><span class="nav-link-text">CDRRMO admin</span><span class="nav-link-short" aria-hidden="true">Admin</span></a>
+            </div>
+            <div class="nav-actions">
+              <a class="intro-link" href="../intro.html">How it works</a>
+              <button type="button" class="language-toggle" id="language-toggle">Filipino</button>
+              <a class="p" href="../index.html#report">Report flood</a>
+            </div>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <aside class="admin-mock-banner" role="status" aria-label="Local mock notice">
+      <strong>Local mock</strong>
+      <span>This is the original reviewer dashboard layout with safe fixture data. It never contacts Supabase, Auth, or production services.</span>
+    </aside>
+
+    <main id="main" tabindex="-1">
+      <section id="v-admin" aria-labelledby="admin-title">
+        <div class="view-header">
+          <p class="eyebrow">Original admin surface</p>
+          <h2 id="admin-title">CDRRMO admin</h2>
+          <p class="section-lead">Review resident flood reports, choose what can be released publicly, and keep advisories current.</p>
+        </div>
+
+        <section class="pan admin-mock-session" aria-label="Mock reviewer session">
+          <div>
+            <p class="admin-login-kicker">Authorized reviewer access</p>
+            <strong>demo.reviewer@ppfm.local</strong>
+            <p class="muted">Fixture session · MFA satisfied in this mock</p>
+          </div>
+          <span class="tag verified"><span class="status-mark" aria-hidden="true">●</span>Mock session active</span>
+        </section>
+
+        <div id="ad">
+          <div class="kp" aria-label="Review queue summary">
+            <div><small>Pending</small><b id="a1">8</b><span class="admin-mock-kpi-note">Needs review</span></div>
+            <div><small>Verified</small><b id="a2">31</b><span class="admin-mock-kpi-note">This month</span></div>
+            <div><small>Rejected</small><b id="a3">4</b><span class="admin-mock-kpi-note">This month</span></div>
+            <div><small>Rainfall (24h, model estimate)</small><b id="a4">12.4 mm</b><span class="admin-mock-kpi-note">Open-Meteo fixture</span></div>
+          </div>
+
+          <p id="queue-summary" class="queue-summary">On this page: <strong>8 pending reports</strong> · 3 reports shown in this fixture page · review decisions stay private until released.</p>
+
+          <div class="bar admin-actions">
+            <button id="new-reports" type="button" class="p" data-mock-action="new" hidden>New reports</button>
+            <button id="refresh-reports" type="button" data-mock-action="refresh">Refresh reports</button>
+            <button id="export-csv" type="button" data-mock-action="export">Export filtered CSV</button>
+            <button id="lo" type="button" data-mock-action="logout">Log out</button>
+            <small id="realtime-status" role="status" class="muted">Local fixture · realtime disabled</small>
+          </div>
+
+          <form id="filter-form" class="bar filters">
+            <label>Status<select id="filter-status"><option value="">All statuses</option><option value="pending">Pending</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select></label>
+            <label>Barangay<select id="filter-barangay"><option value="">All barangays</option></select></label>
+            <label>From date<input type="date" id="filter-from"></label>
+            <label>Through date<input type="date" id="filter-to"></label>
+            <button type="submit">Apply filters</button>
+          </form>
+
+          <div class="bar admin-mock-selection">
+            <button id="bulk-verify" type="button" disabled data-mock-action="bulk-verify">Verify selected</button>
+            <button id="bulk-reject" type="button" disabled data-mock-action="bulk-reject">Reject selected</button>
+            <small id="selection-count" aria-live="polite" class="muted">0 selected</small>
+          </div>
+
+          <div class="adm">
+            <section class="pan" aria-labelledby="reports-heading">
+              <div class="admin-mock-panel-heading">
+                <div>
+                  <p class="eyebrow">Review queue</p>
+                  <h3 id="reports-heading">Flood reports</h3>
+                </div>
+                <span id="page-info" class="muted">3 reports</span>
+              </div>
+              <div class="table-scroll" tabindex="0" role="region" aria-label="Flood reports table">
+                <table>
+                  <thead>
+                    <tr><th scope="col"><input id="all-reports" type="checkbox" aria-label="Select all visible mock reports"></th><th scope="col">Barangay</th><th scope="col">Depth</th><th scope="col">Time (Manila)</th><th scope="col">Status</th></tr>
+                  </thead>
+                  <tbody id="tb"></tbody>
+                </table>
+              </div>
+              <small class="table-hint">Swipe or scroll sideways to see every column.</small>
+              <div class="bar pagination">
+                <button id="previous-page" type="button" disabled>Previous</button>
+                <small class="muted">Fixture page 1 of 1</small>
+                <button id="next-page" type="button" disabled>Next</button>
+              </div>
+            </section>
+
+            <article id="dt" class="pan admin-mock-details" aria-labelledby="details-heading"></article>
+          </div>
+
+          <section class="advisory-admin" aria-labelledby="manage-title">
+            <div class="admin-mock-section-heading">
+              <div>
+                <p class="eyebrow">Public notices</p>
+                <h3 id="manage-title">Manage advisories</h3>
+              </div>
+              <span class="muted">2 active fixtures</span>
+            </div>
+            <div class="adm">
+              <div id="admin-notices" class="notices">
+                <article class="pan notice severity-warning">
+                  <span class="tag severity-warning">Watch</span>
+                  <h3>Monitor low-lying roads after afternoon rain</h3>
+                  <p class="notice-body">Residents are advised to avoid standing water and follow local traffic guidance near drainage crossings.</p>
+                  <small class="muted">Expires 08 Dec 2026 · 18:00 Manila time</small>
+                  <div class="bar"><button type="button" data-mock-action="edit-advisory">Edit fixture</button><button type="button" data-mock-action="delete-advisory">Delete fixture</button></div>
+                </article>
+                <article class="pan notice severity-info">
+                  <span class="tag severity-info">Information</span>
+                  <h3>Report only from a safe place</h3>
+                  <p class="notice-body">PPFM does not dispatch responders. Call 911 for immediate danger and check official PAGASA guidance.</p>
+                  <small class="muted">Expires 10 Dec 2026 · 09:00 Manila time</small>
+                  <div class="bar"><button type="button" data-mock-action="edit-advisory">Edit fixture</button><button type="button" data-mock-action="delete-advisory">Delete fixture</button></div>
+                </article>
+              </div>
+              <form id="advisory-form" class="pan admin-mock-form">
+                <p class="admin-login-kicker">Fixture editor</p>
+                <label>Title<input id="at" value="New advisory title" maxlength="120"></label>
+                <label>Message<textarea id="ab" rows="4" maxlength="3000">Write a clear public safety update.</textarea></label>
+                <label>Severity<select id="as"><option value="info">Information</option><option value="watch">Watch</option><option value="warning">Warning</option></select></label>
+                <label>Expires (Manila time)<input id="ae" type="datetime-local" value="2026-12-08T18:00"></label>
+                <div class="bar"><button id="advisory-save" class="p" type="submit">Publish advisory</button><button id="advisory-cancel" type="button" data-mock-action="cancel-edit">Cancel edit</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </section>
+      <p id="mock-toast" class="admin-mock-toast" role="status" aria-live="polite" hidden></p>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-grid">
+        <section aria-labelledby="mock-footer-about"><h2 id="mock-footer-about">About this portal</h2><p>Local preview of the existing PPFM reviewer workspace. No report or reviewer data is changed.</p></section>
+        <section aria-labelledby="mock-footer-data"><h2 id="mock-footer-data">Data sources</h2><p>All queue rows, counts, advisories, and rainfall values on this page are local fixtures.</p></section>
+        <section aria-labelledby="mock-footer-safety"><h2 id="mock-footer-safety">Safety boundary</h2><p>Production reviewer access remains behind Supabase Auth, allowlisting, and verified MFA.</p></section>
+        <section aria-labelledby="mock-footer-next"><h2 id="mock-footer-next">Redesign next</h2><p>Use this surface to compare queue density, report detail, and advisory editing at phone widths.</p></section>
+      </div>
+    </footer>
+
+    <script src="/local/admin-mock.js"></script>
+  </body>
+</html>
