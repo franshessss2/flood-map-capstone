@@ -28,6 +28,14 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm --prefix desktop audit --audit-level=high
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json check
+      - name: Verify generated submit-report Dashboard bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=supabase/functions/submit-report/deploy.generated.ts
+          trap 'rm -f "$bundle"' EXIT
+          node scripts/build-submit-report-bundle.mjs
+          npx --yes deno@2.9.6 check --config supabase/functions/deno.json "$bundle"
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json lint
       - run: npx --yes deno@2.9.6 task --config supabase/functions/deno.json test
       - run: npx playwright install --with-deps chromium

@@ -37,6 +37,19 @@ test("source CI gates high-severity dependency advisories in both package roots"
   assert.match(source, /npm --prefix desktop audit --audit-level=high/);
 });
 
+test("source CI compiles the self-contained submit-report Dashboard bundle", async () => {
+  const [workflow, bundleScript] = await Promise.all([
+    readFile(new URL("../../.github/workflows/test.yml", import.meta.url), "utf8"),
+    readFile(new URL("../../scripts/build-submit-report-bundle.mjs", import.meta.url), "utf8")
+  ]);
+
+  assert.match(workflow, /build-submit-report-bundle\.mjs/);
+  assert.match(workflow, /deploy\.generated\.ts/);
+  assert.match(workflow, /deno@2\.9\.6 check --config supabase\/functions\/deno\.json/);
+  assert.match(bundleScript, /clientIp: await readFile\(new URL\("_shared\/client-ip\.ts"/);
+  assert.match(bundleScript, /sources\.clientIp\.trim\(\)/);
+});
+
 test("tagged releases package maintenance-safe artifacts without activating deployed mode", async () => {
   const source = await readFile(new URL("../../.github/workflows/release.yml", import.meta.url), "utf8");
 

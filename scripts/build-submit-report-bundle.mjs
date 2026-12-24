@@ -9,6 +9,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const root = new URL("../supabase/functions/", import.meta.url);
 const sources = {
   http: await readFile(new URL("_shared/http.ts", root), "utf8"),
+  clientIp: await readFile(new URL("_shared/client-ip.ts", root), "utf8"),
   photo: await readFile(new URL("_shared/photo.ts", root), "utf8"),
   handler: await readFile(new URL("submit-report/handler.ts", root), "utf8"),
 };
@@ -19,7 +20,11 @@ const without = (source, expression, name) => {
   return result;
 };
 
-sources.http = without(sources.http, /^import \{ isIP \} from "node:net";\n\n/, "node:net import");
+sources.clientIp = without(
+  sources.clientIp,
+  /^import \{ isIP \} from "node:net";\nimport \{ HttpError \} from "\.\/http\.ts";\n\n/,
+  "client IP module imports",
+);
 sources.photo = without(
   sources.photo,
   /^\/\/ Supabase bundles[^\n]*\n\/\/ deno-lint-ignore no-import-prefix\nimport jpeg from "npm:jpeg-js@0\.4\.4";\nimport \{ HttpError \} from "\.\/http\.ts";\n\n/,
@@ -27,7 +32,7 @@ sources.photo = without(
 );
 sources.handler = without(
   sources.handler,
-  /^import \{[\s\S]*?\} from "\.\.\/_shared\/http\.ts";\nimport \{ acceptedPhotoField, sanitizePhoto \} from "\.\.\/_shared\/photo\.ts";\n\n/,
+  /^import \{[\s\S]*?\} from "\.\.\/_shared\/http\.ts";\nimport \{ clientIp \} from "\.\.\/_shared\/client-ip\.ts";\nimport \{ acceptedPhotoField, sanitizePhoto \} from "\.\.\/_shared\/photo\.ts";\n\n/,
   "handler module imports",
 );
 
@@ -38,6 +43,8 @@ const output = [
   'import jpeg from "npm:jpeg-js@0.4.4";',
   "",
   sources.http.trim(),
+  "",
+  sources.clientIp.trim(),
   "",
   sources.photo.trim(),
   "",
