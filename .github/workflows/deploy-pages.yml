@@ -65,11 +65,18 @@ jobs:
           }));
           NODE
           )
-          curl --silent --show-error --fail --connect-timeout 5 --max-time 15 \
+          verify_response=$(curl --silent --show-error --fail --connect-timeout 5 --max-time 15 \
             -X POST "$PPFM_CLAIM_VERIFY_URL" \
             -H 'content-type: application/json' \
             -H "x-ppfm-deployment-proof: $PPFM_DISPATCH_PROOF" \
-            --data "$payload" >/dev/null
+            --data "$payload")
+          test "${#verify_response}" -le 4096
+          PPFM_VERIFY_RESPONSE="$verify_response" node --input-type=module <<'NODE'
+          const body = JSON.parse(process.env.PPFM_VERIFY_RESPONSE ?? "");
+          if (body?.status !== "verified" || body?.mode !== process.env.PPFM_MODE || body?.request_id !== process.env.PPFM_REQUEST_ID) {
+            throw new Error("Deployment claim verifier returned an invalid success response");
+          }
+          NODE
 
       - name: Build the selected static release
         shell: bash

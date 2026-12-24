@@ -61,8 +61,57 @@ function parseReport(value: unknown) {
   };
 }
 
+export function canonicalOrigin(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0 || value.length > 2_048) return null;
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    ) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function parseAllowedOrigins(value: string): string[] {
+  const entries = value.split(",").map((entry) => entry.trim());
+  if (entries.length === 0 || entries.some((entry) => !entry)) {
+    throw new Error("APP_ORIGINS must contain one or more HTTPS origins");
+  }
+  const origins = entries.map(canonicalOrigin);
+  if (origins.some((origin) => origin === null)) {
+    throw new Error("APP_ORIGINS must contain HTTPS origins without paths or credentials");
+  }
+  const unique = [...new Set(origins as string[])];
+  if (unique.length !== entries.length) {
+    throw new Error("APP_ORIGINS must not contain duplicate origins");
+  }
+  return unique;
+}
+
 function configuredOrigins() {
-  return requireEnv("APP_ORIGINS").split(",").map((entry) => entry.trim());
+  return parseAllowedOrigins(requireEnv("APP_ORIGINS"));
+}
+
+function requestOrigin(value: string | null) {
+  return canonicalOrigin(value);
+}
+
+function normalizeAllowedOrigins(values: string[]) {
+  if (!Array.isArray(values) || values.length === 0) {
+    throw new Error("APP_ORIGINS must contain one or more HTTPS origins");
+  }
+  const origins = values.map(canonicalOrigin);
+  if (origins.some((origin) => origin === null)) {
+    throw new Error("APP_ORIGINS must contain HTTPS origins without paths or credentials");
+  }
+  return [...new Set(origins as string[])];
 }
 
 async function reserveReportAttempt(request: Request): Promise<ReportAttempt> {
@@ -118,8 +167,9 @@ export function createSubmitReportHandler({
   return async (request: Request): Promise<Response> => {
     const headers = new Headers({ vary: "Origin" });
     try {
-      const origin = request.headers.get("origin");
-      if (!origin || !allowedOrigins().includes(origin)) {
+      const origin = requestOrigin(request.headers.get("origin"));
+      const origins = normalizeAllowedOrigins(allowedOrigins());
+      if (!origin || !origins.includes(origin)) {
         return respond({ code: "forbidden", error: "This site cannot submit reports." }, 403, headers);
       }
       headers.set("access-control-allow-origin", origin);

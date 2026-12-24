@@ -14,7 +14,7 @@ function parse(url) {
 
 function isAppUrl(url) {
   const parsed = parse(url);
-  return parsed?.origin === APP_ORIGIN && parsed.protocol === "https:";
+  return parsed?.origin === APP_ORIGIN && parsed.protocol === "https:" && !parsed.username && !parsed.password;
 }
 
 function safeExternalUrl(rawUrl) {
@@ -33,8 +33,7 @@ function openExternalIfSafe(rawUrl) {
 
 function permissionAllowed(webContents, permission, requestingOrigin) {
   if (!GEOLOCATION_PERMISSIONS.has(permission)) return false;
-  const origin = parse(requestingOrigin)?.origin;
-  return origin === APP_ORIGIN && isAppUrl(webContents.getURL());
+  return isAppUrl(requestingOrigin) && isAppUrl(webContents.getURL());
 }
 
 function createWindow() {

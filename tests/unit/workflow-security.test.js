@@ -90,6 +90,10 @@ test("Pages consumes a one-time server proof before building or publishing", asy
   assert.match(source, /x-ppfm-deployment-proof/);
   assert.match(source, /PPFM_DISPATCH_PROOF/);
   assert.match(source, /PPFM_CLAIM_VERIFY_URL: https:\/\/lhpshpcdoxcaxpmanosr\.supabase\.co\/functions\/v1\/deployment-verify/);
+  assert.match(source, /verify_response=\$\(curl/);
+  assert.match(source, /body\?\.status !== "verified"/);
+  assert.match(source, /body\?\.mode !== process\.env\.PPFM_MODE/);
+  assert.match(source, /body\?\.request_id !== process\.env\.PPFM_REQUEST_ID/);
   assert.ok(consumeIndex >= 0 && consumeIndex < buildIndex && buildIndex < publishIndex);
   assert.doesNotMatch(source, /GITHUB_DISPATCH_PROOF: \$\{\{ secrets\.GITHUB_DISPATCH_PROOF \}\}/);
 });
