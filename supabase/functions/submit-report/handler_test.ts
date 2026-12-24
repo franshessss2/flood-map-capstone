@@ -78,15 +78,17 @@ Deno.test("origin configuration accepts only unique HTTPS origins", () => {
     "https://flood-map-capstone.pages.dev",
     "https://staging.example.test",
   ]);
-  for (const value of [
-    "*",
-    "http://flood-map-capstone.pages.dev",
-    "https://flood-map-capstone.pages.dev/path",
-    "https://user:password@example.test",
-    "https://example.test?redirect=elsewhere",
-    "https://example.test,",
-    "https://example.test,https://example.test",
-  ]) {
+  for (
+    const value of [
+      "*",
+      "http://flood-map-capstone.pages.dev",
+      "https://flood-map-capstone.pages.dev/path",
+      "https://user:password@example.test",
+      "https://example.test?redirect=elsewhere",
+      "https://example.test,",
+      "https://example.test,https://example.test",
+    ]
+  ) {
     throws(() => parseAllowedOrigins(value));
   }
 });

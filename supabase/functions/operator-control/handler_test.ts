@@ -1,4 +1,4 @@
-import { equal, deepEqual } from "node:assert/strict";
+import { deepEqual, equal } from "node:assert/strict";
 import { createOperatorControlHandler, OperatorIdentity, OperatorMode } from "./handler.ts";
 
 const operator: OperatorIdentity = { userId: "11111111-1111-4111-8111-111111111111" };
@@ -96,11 +96,13 @@ Deno.test("an account outside the database allowlist cannot dispatch either mode
 });
 
 Deno.test("invalid modes, request IDs, and extra fields are rejected", async () => {
-  for (const body of [
-    { mode: "maintenance", request_id: "not-a-uuid" },
-    { mode: "preview", request_id: requestId },
-    { mode: "deployed", request_id: requestId, url: "https://example.test" },
-  ]) {
+  for (
+    const body of [
+      { mode: "maintenance", request_id: "not-a-uuid" },
+      { mode: "preview", request_id: requestId },
+      { mode: "deployed", request_id: requestId, url: "https://example.test" },
+    ]
+  ) {
     const { handler, dispatched } = handlerFor();
     const response = await handler(request(body));
     equal(response.status, 400);
