@@ -59,8 +59,6 @@ flowchart LR
     Turnstile[Cloudflare Turnstile]
     Intake[submit-report Edge Function]
     PublicPhoto[public-photo Edge Function]
-    Alert[admin-alert Edge Function]
-    Email[Resend email]
     Backend[Supabase Auth, PostgREST and Realtime]
     DB[(Postgres and RLS)]
     Media[(Private report-photos bucket)]
@@ -82,10 +80,12 @@ flowchart LR
     Site <-->|Public reads and allowlisted review| Backend
     Backend <--> DB
     Admin -->|Reviewer media| Media
-    DB -->|INSERT database webhook| Alert
-    Alert --> Email
-    Email --> Admin
 ```
+
+The default reviewer notification path is the authenticated Supabase Realtime queue and the
+pending-review dashboard; a report is not treated as email-notified. The Resend-backed
+`admin-alert` function is an optional, separately approved integration and is not part of the
+base production architecture until its hosted acceptance check passes.
 
 The [Supabase deployment guide](supabase/README.md) is the source of truth for database, storage, authentication, Edge Function, and security controls. The [production rollout checklist](docs/PRODUCTION_ROLLOUT.md) defines what must be verified before public reporting is enabled.
 
