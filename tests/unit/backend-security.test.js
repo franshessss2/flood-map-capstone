@@ -41,9 +41,10 @@ test("report rate-limit hashing fails closed for short secrets", async () => {
 });
 
 test("server-side Supabase requests reject credential-leaking URL configuration", async () => {
-  const [shared, operator] = await Promise.all([
+  const [shared, operator, alert] = await Promise.all([
     read("supabase/functions/_shared/http.ts"),
-    read("supabase/functions/operator-control/index.ts")
+    read("supabase/functions/operator-control/index.ts"),
+    read("supabase/functions/admin-alert/index.ts")
   ]);
 
   assert.match(shared, /function canonicalSupabaseBaseUrl\([^)]*\)[\s\S]*?url\.protocol !== "https:"/);
@@ -52,6 +53,9 @@ test("server-side Supabase requests reject credential-leaking URL configuration"
   assert.match(shared, /const url = supabaseBaseUrl\(\)/);
   assert.match(operator, /const baseUrl = supabaseBaseUrl\(\)/);
   assert.doesNotMatch(operator, /requireEnv\("SUPABASE_URL"\)\.replace/);
+  assert.match(alert, /function adminDashboardUrl\(\)[\s\S]*?app\.protocol !== "https:"/);
+  assert.match(alert, /app\.username \|\| app\.password \|\| app\.pathname !== "\/" \|\| app\.search\s*\|\|\s*app\.hash/);
+  assert.match(alert, /const dashboardUrl = adminDashboardUrl\(\)/);
 });
 
 test("the direct development intake script refuses accidental activation", async () => {

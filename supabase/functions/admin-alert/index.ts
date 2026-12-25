@@ -17,7 +17,24 @@ function matchesSignature(request: Request) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-Deno.serve(async (request) => {
+function adminDashboardUrl() {
+  const value = requireEnv("ADMIN_DASHBOARD_URL");
+  try {
+    const app = new URL(value);
+    if (
+      app.protocol !== "https:" || app.username || app.password || app.pathname !== "/" || app.search ||
+      app.hash
+    ) {
+      throw new Error();
+    }
+    app.hash = "admin";
+    return app.href;
+  } catch {
+    throw new Error("ADMIN_DASHBOARD_URL must be an HTTPS origin without credentials or URL components");
+  }
+}
+
+Deno.serve(async (request: Request) => {
   try {
     if (request.method !== "POST") {
       const headers = new Headers({ allow: "POST" });
@@ -47,11 +64,7 @@ Deno.serve(async (request) => {
       return respond({ status: "skipped_outside_delivery_window" });
     }
 
-    const app = new URL(requireEnv("ADMIN_DASHBOARD_URL"));
-    if (app.protocol !== "https:" || app.username || app.password) {
-      throw new Error("Admin dashboard requires a public HTTPS URL");
-    }
-    app.hash = "admin";
+    const dashboardUrl = adminDashboardUrl();
     const email = await fetch("https://api.resend.com/emails", {
       method: "POST",
       signal: AbortSignal.timeout(8000),
@@ -67,7 +80,7 @@ Deno.serve(async (request) => {
         text: [
           "A flood report entered the CDRRMO review queue.",
           `Report ID: ${id}`,
-          `Open the dashboard: ${app.href}`,
+          `Open the dashboard: ${dashboardUrl}`,
         ].join("\n"),
       }),
     });
