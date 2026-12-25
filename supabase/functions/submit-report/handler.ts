@@ -19,9 +19,15 @@ const allowedDepths = ["ankle", "knee", "waist", "chest"];
 const bodyLimit = 680_000;
 
 type ReportAttempt = { ip: string; wait: number };
+type ReportRequestStatus = "new" | "replay" | "conflict";
+type VerifyTurnstile = (token: unknown, ip: string, hostname: string) => Promise<void>;
+type InsertReport = (payload: Record<string, unknown>) => Promise<string>;
 type SubmitReportDependencies = {
   allowedOrigins?: () => string[];
-  reserveReportAttempt?: (request: Request) => Promise<ReportAttempt>;
+  reserveReportAttempt?: (request: Request, ip: string) => Promise<ReportAttempt>;
+  requestStatus?: (requestKey: { request_id: string; request_hash: string }) => Promise<ReportRequestStatus>;
+  verifyChallenge?: VerifyTurnstile;
+  insertReport?: InsertReport;
 };
 
 function validCoordinate(value: unknown, min: number, max: number): value is number {
@@ -120,8 +126,7 @@ function reportIpHashKey() {
   return secret;
 }
 
-async function reserveReportAttempt(request: Request): Promise<ReportAttempt> {
-  const ip = clientIp(request);
+async function reserveReportAttempt(request: Request, ip = clientIp(request)): Promise<ReportAttempt> {
   const rateKey = await digest(ip, reportIpHashKey());
   const wait = await rpc<number>("take_report_attempt", { hash: rateKey });
   if (!Number.isInteger(wait) || wait < 0) throw new Error("Invalid database rate limit response");
@@ -169,6 +174,9 @@ async function removeUpload(path: string | null) {
 export function createSubmitReportHandler({
   allowedOrigins = configuredOrigins,
   reserveReportAttempt: reserveAttempt = reserveReportAttempt,
+  requestStatus = (requestKey) => rpc<ReportRequestStatus>("report_request_status", requestKey),
+  verifyChallenge = verifyTurnstile,
+  insertReport = (payload) => rpc<string>("insert_resident_report", payload),
 }: SubmitReportDependencies = {}) {
   return async (request: Request): Promise<Response> => {
     const headers = new Headers({ vary: "Origin" });
@@ -194,20 +202,25 @@ export function createSubmitReportHandler({
       const report = parseReport(body);
       const requestHash = await digest(JSON.stringify(report));
       const requestKey = { request_id: report.id, request_hash: requestHash };
-      const previous = await rpc<string>("report_request_status", requestKey);
+      const previous = await requestStatus(requestKey);
       if (previous === "replay") {
         return respond({ id: report.id, status: "pending", replayed: true }, 200, headers);
       }
       if (previous === "conflict") {
         throw new HttpError(409, "id_conflict", "This report ID was already used.");
       }
+      if (previous !== "new") throw new Error("Invalid report request status response");
 
-      const { ip, wait } = await reserveAttempt(request);
+      // Turnstile is the anti-automation gate. Do not consume the shared resident
+      // submission quota until it succeeds; otherwise bogus challenges can deny service
+      // to every resident behind the same carrier or office NAT.
+      const ip = clientIp(request);
+      await verifyChallenge(isRecord(body) ? body.turnstile_token : null, ip, new URL(origin).hostname);
+      const { wait } = await reserveAttempt(request, ip);
       if (wait > 0) {
         throw new HttpError(429, "rate_limited", "Too many attempts. Try again in a few minutes.", wait);
       }
 
-      await verifyTurnstile(isRecord(body) ? body.turnstile_token : null, ip, new URL(origin).hostname);
       let photoPath = null;
       if (report.photo) {
         const jpeg = sanitizePhoto(report.photo);
@@ -221,7 +234,7 @@ export function createSubmitReportHandler({
 
       // If the database call fails ambiguously, keep the object so a committed report
       // never points to deleted media. The operator can reconcile stranded objects.
-      const result = await rpc<string>("insert_resident_report", {
+      const result = await insertReport({
         ...requestKey,
         report_barangay: report.barangay,
         report_lat: report.lat,

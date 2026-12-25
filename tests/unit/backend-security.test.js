@@ -40,6 +40,17 @@ test("report rate-limit hashing fails closed for short secrets", async () => {
   assert.match(source, /digest\(ip, reportIpHashKey\(\)\)/);
 });
 
+test("invalid Turnstile challenges do not consume the shared report quota", async () => {
+  const source = await read("supabase/functions/submit-report/handler.ts");
+  const challengeIndex = source.indexOf("await verifyChallenge(");
+  const reservationIndex = source.indexOf("const { wait } = await reserveAttempt(");
+
+  assert.ok(challengeIndex >= 0 && reservationIndex > challengeIndex);
+  assert.match(source, /verifyChallenge = verifyTurnstile/);
+  assert.match(source, /reserveReportAttempt\?: \(request: Request, ip: string\)/);
+  assert.match(source, /const ip = clientIp\(request\);[\s\S]*?await verifyChallenge\([\s\S]*?await reserveAttempt\(request, ip\)/);
+});
+
 test("server-side Supabase requests reject credential-leaking URL configuration", async () => {
   const [shared, operator, alert] = await Promise.all([
     read("supabase/functions/_shared/http.ts"),
