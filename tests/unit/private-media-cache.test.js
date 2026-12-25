@@ -23,5 +23,10 @@ test("reviewer media uses the no-store SDK path and public media uses the releas
   assert.match(handler, /storage\/v1\/object\/authenticated\/report-photos/);
   assert.match(handler, /content-type.*image\/jpeg/);
   assert.match(handler, /cache-control", "no-store"/);
+  assert.match(handler, /source\.body\.getReader\(\)/);
+  assert.match(handler, /new Uint8Array\(maxPhotoBytes\)/);
+  assert.match(handler, /value\.byteLength > maxPhotoBytes - size/);
+  assert.match(handler, /await reader\.cancel\(\)\.catch/);
+  assert.doesNotMatch(handler, /source\.arrayBuffer\(\)/);
   assert.match(config, /\[functions\.public-photo\][\s\S]*?verify_jwt = false/);
 });
