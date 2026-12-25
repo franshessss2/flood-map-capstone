@@ -85,10 +85,14 @@ test("the required Supabase Deno lockfile is tracked instead of silently ignored
 
 test("Pages deployment secrets are scoped to the upload step", async () => {
   const source = await readFile(new URL("../../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
-  const job = source.slice(source.indexOf("  deploy:"), source.length);
-  const publish = source.slice(source.indexOf("      - name: Publish to the production Pages project"));
+  const jobStart = source.indexOf("  deploy:");
+  const stepsStart = source.indexOf("    steps:", jobStart);
+  const publishStart = source.indexOf("      - name: Publish to the production Pages project", stepsStart);
+  const publish = source.slice(publishStart);
+  const prePublish = source.slice(jobStart, publishStart);
 
-  assert.doesNotMatch(job.slice(0, job.indexOf("    steps:")), /CLOUDFLARE_(ACCOUNT_ID|API_TOKEN|PAGES_PROJECT)/);
+  assert.ok(jobStart >= 0 && stepsStart > jobStart && publishStart > stepsStart);
+  assert.doesNotMatch(prePublish, /CLOUDFLARE_(ACCOUNT_ID|API_TOKEN|PAGES_PROJECT)/);
   assert.match(publish, /env:\n\s+CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
   assert.match(publish, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(publish, /CLOUDFLARE_PAGES_PROJECT: \$\{\{ secrets\.CLOUDFLARE_PAGES_PROJECT \}\}/);
