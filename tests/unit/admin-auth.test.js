@@ -9,11 +9,12 @@ async function source(path) {
 }
 
 test("reviewer sign-in offers a non-enumerating password recovery flow", async () => {
-  const [html, api, admin, config] = await Promise.all([
+  const [html, api, admin, config, authConfig] = await Promise.all([
     source("index.html"),
     source("js/api.js"),
     source("js/admin.js"),
-    source("js/config.js")
+    source("js/config.js"),
+    source("supabase/config.toml")
   ]);
 
   assert.match(html, /id="forgot-password" type="button"/);
@@ -22,6 +23,7 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(html, /id="reset-password-confirm" type="password"[^>]*minlength="12"/);
   assert.match(config, /PASSWORD_RESET_REDIRECT_URL: "https:\/\/flood-map-capstone\.pages\.dev"/);
   assert.match(config, /REVIEWER_PASSWORD_MIN_LENGTH = 12/);
+  assert.match(authConfig, /minimum_password_length = 12/);
   assert.match(api, /resetPasswordForEmail\(email, \{ redirectTo: CFG\.PASSWORD_RESET_REDIRECT_URL \}\)/);
   assert.match(api, /detectSessionInUrl: isPasswordRecoveryUrl\(\)/);
   assert.match(api, /query\.delete\(name\)/);

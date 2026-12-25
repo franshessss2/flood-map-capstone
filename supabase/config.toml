@@ -2,6 +2,8 @@ project_id = "flood-map-capstone"
 
 [auth]
 enable_signup = false
+# Keep local Auth aligned with the production reviewer password policy.
+minimum_password_length = 12
 
 # Keep local Auth aligned with the production reviewer-session boundary. The hosted
 # project must be checked separately because this file is not proof of remote state.
