@@ -145,15 +145,16 @@ export function createPublicPhotoHandler({
       const contentType = source.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
       const declaredLengthHeader = source.headers.get("content-length");
       const declaredLengthText = declaredLengthHeader?.trim() ?? null;
-      const declaredLength = declaredLengthText === null ? null : Number(declaredLengthText);
-      if (
-        contentType !== "image/jpeg" ||
-        (declaredLengthText !== null &&
-          (!/^\d+$/.test(declaredLengthText) ||
-            !Number.isSafeInteger(declaredLength) ||
-            declaredLength < 0 ||
-            declaredLength > maxPhotoBytes))
-      ) {
+      let declaredLengthInvalid = false;
+      if (declaredLengthText !== null) {
+        const declaredLength = Number(declaredLengthText);
+        declaredLengthInvalid =
+          !/^\d+$/.test(declaredLengthText) ||
+          !Number.isSafeInteger(declaredLength) ||
+          declaredLength < 0 ||
+          declaredLength > maxPhotoBytes;
+      }
+      if (contentType !== "image/jpeg" || declaredLengthInvalid) {
         await cancelBody(source);
         throw unavailable();
       }
