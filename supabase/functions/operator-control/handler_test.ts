@@ -151,6 +151,37 @@ Deno.test("a replayed request is accepted without dispatching a second workflow"
   equal(dispatched, 0);
 });
 
+Deno.test("a failed dispatch cannot be retried with the same claimed request ID", async () => {
+  let claims = 0;
+  let dispatches = 0;
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: () => {
+      claims += 1;
+      return Promise.resolve(claims === 1 ? "claimed" : "replayed");
+    },
+    dispatch: () => {
+      dispatches += 1;
+      return Promise.reject(new Error("GitHub dispatch failed"));
+    },
+  });
+
+  const first = await handler(request({ mode: "maintenance", request_id: requestId }));
+  equal(first.status, 503);
+  equal((await json(first)).code, "unavailable");
+
+  const second = await handler(request({ mode: "maintenance", request_id: requestId }));
+  equal(second.status, 202);
+  deepEqual(await json(second), {
+    status: "accepted",
+    mode: "maintenance",
+    request_id: requestId,
+    replayed: true,
+  });
+  equal(claims, 2);
+  equal(dispatches, 1);
+});
+
 Deno.test("the server-side operator request limit returns a retryable response", async () => {
   const handler = createOperatorControlHandler({
     authenticate: () => Promise.resolve(operator),
