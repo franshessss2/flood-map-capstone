@@ -66,14 +66,14 @@ The database blocks a new verification without an explicit location, photo, and 
 
 ## Upgrade legacy photos
 
-The schema moves existing `reports.photo` records into `flood_private.legacy_report_photos`. Old report IDs, moderation records and photo payloads are preserved. Legacy photos remain out of public and admin views until a trusted operator migrates them.
+The schema moves existing `reports.photo` records into `flood_private.legacy_report_photos`. Old report IDs, moderation records and photo payloads are preserved. Legacy photos remain out of public and admin views until a trusted operator migrates them. The data classes and limits are defined in [RETENTION_POLICY.md](../docs/RETENTION_POLICY.md); do not invent a longer local exception.
 
 1. Back up the original database. As the database owner, count and export the archived payloads in a private environment. Treat that export as sensitive media.
 2. Decode each archived data URL using the same [bounded image sanitizer](functions/_shared/photo.ts) as new uploads. Quarantine anything malformed or too large. Retype or resize accepted large photos in a trusted image tool before revalidating.
 3. Upload the sanitized bytes as `image/jpeg` to the private `report-photos` bucket from a server using a secret key. Use an object path of `<report-uuid>/<object-uuid>.jpg`. Record the path in `reports.photo_path` as database owner after Storage confirms upload.
-4. Verify pending image access using an admin account and verified image access using a public browser. Retain or remove the legacy copy according to the capstone's approved retention policy.
+4. Verify pending image access using an admin account and verified image access using a public browser. Record the migration or deletion decision, then remove the legacy copy within the approved 30-day decision window.
 
-An interrupted Storage upload/database handoff can leave a private object unreferenced. Use the query below as database owner to inspect candidates older than a day. For confirmed orphans, delete through the Storage dashboard or API so both the object and its metadata are removed. [Storage object deletion](https://supabase.com/docs/guides/storage/management/delete-objects).
+An interrupted Storage upload/database handoff can leave a private object unreferenced. Run the read-only [retention preview](retention-preview.sql) first, then inspect candidates older than the 24-hour grace period through the private Storage API. For confirmed orphans, delete through the Storage dashboard or API so both the object and its metadata are removed; never delete `storage.objects` rows directly. [Storage object deletion](https://supabase.com/docs/guides/storage/management/delete-objects).
 
 ```sql
 select o.name, o.created_at

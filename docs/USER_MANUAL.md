@@ -45,6 +45,7 @@ Reporting is intentionally unavailable when the protected production intake is n
 ## Privacy and limits
 
 - PPFM sends a resident submission to the shared service only after protected intake validation.
+- Unverified or rejected reports are kept for up to 30 days. Verified reports and any approved public map release are kept for up to 24 months; private photos follow the same report period. The operator retention run also removes short-lived idempotency and rate-limit records according to the [retention policy](RETENTION_POLICY.md).
 - It does not promise a review time, emergency response, route safety, weather warning, or flood forecast.
 - Rainfall is a model estimate, not an official rain gauge or warning. Consult official PAGASA and local-government channels for emergencies and planning.
 - Filipino interface text is a draft and needs native-speaker review before public launch.
