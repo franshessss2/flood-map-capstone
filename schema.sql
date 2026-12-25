@@ -591,10 +591,8 @@ begin
     return 'forbidden';
   end if;
 
-  -- Keep the audit table bounded while retaining enough history to reject accidental or
-  -- malicious request replay during the useful lifetime of a deployment action.
-  delete from flood_private.operator_control_requests
-    where created_at < clock_timestamp() - interval '90 days';
+  -- Keep every request ID as an immutable replay tombstone. A request ID must never become
+  -- claimable again after an audit-row cleanup, even if an old controller or workflow retries it.
 
   select operator_id, mode into previous_operator, previous_mode
     from flood_private.operator_control_requests

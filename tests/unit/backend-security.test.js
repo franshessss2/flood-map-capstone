@@ -14,6 +14,8 @@ test("operator request replay protection is private, rate-limited, and server-on
   assert.match(schema, /previous_operator uuid/);
   assert.match(schema, /previous_operator = p_operator_id and previous_mode = p_mode/);
   assert.match(schema, /created_at >= clock_timestamp\(\) - interval '15 minutes'/);
+  assert.match(schema, /immutable replay tombstone/);
+  assert.doesNotMatch(schema, /delete from flood_private\.operator_control_requests/);
   assert.match(schema, /if recent_count >= 5 then/);
   assert.match(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to service_role/);
   assert.match(schema, /create or replace function public\.consume_operator_request/);
@@ -81,6 +83,8 @@ test("the operator claim repair script is idempotent and cannot create access", 
   assert.match(source, /create or replace function public\.consume_operator_request/);
   assert.match(source, /consumed_at timestamptz/);
   assert.match(source, /created_at >= clock_timestamp\(\) - interval '1 hour'/);
+  assert.match(source, /immutable replay tombstone/);
+  assert.doesNotMatch(source, /delete from flood_private\.operator_control_requests/);
   assert.match(source, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\)\s+to service_role/);
   assert.match(source, /grant execute on function public\.consume_operator_request\(uuid, text\)\s+to service_role/);
   assert.doesNotMatch(source, /insert into public\.admins/);

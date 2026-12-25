@@ -45,9 +45,9 @@ The function performs all of the following before dispatching anything:
 2. asks Supabase Auth to validate the access token;
 3. asks PostgREST to evaluate `public.is_admin()` with the operator's own token, which checks both the existing `public.admins` allowlist and the signed `aal2` MFA claim;
 4. records a private request claim keyed by the UUID, mode, and allowlisted operator. A
-   request UUID can be accepted only once for the retention window; a replay returns the same
-   accepted response without dispatching another workflow, conflicting reuse is rejected, and
-   distinct operator requests are limited to five per fifteen minutes;
+   request UUID is an immutable one-time claim and can never be accepted again; a replay returns
+   the same accepted response without dispatching another workflow, conflicting reuse is rejected,
+   and distinct operator requests are limited to five per fifteen minutes;
 5. creates a one-time HMAC proof over the exact mode and request UUID, then includes it in the
    fixed workflow dispatch. The workflow sends that proof to the private `deployment-verify`
    Edge Function, which atomically consumes the claim before the Pages upload. A proof cannot be
@@ -63,10 +63,11 @@ A successful dispatch returns HTTP `202`:
 
 A repeated request with the same operator, UUID, and mode returns `202` with `replayed:true`
 without dispatching another workflow. Reusing a UUID for another operator or mode returns a
-conflict. The claim is deliberately recorded before the external GitHub call: this gives the
-control boundary at-most-once dispatch behavior. If a dispatch returns an unavailable error,
-inspect the fixed Actions workflow before issuing a new UUID; a lost response can be
-indeterminate and must not be retried blindly.
+conflict. Request IDs remain as private replay tombstones; database maintenance must not delete
+them or a previously used UUID could become claimable again. The claim is deliberately recorded
+before the external GitHub call: this gives the control boundary at-most-once dispatch behavior.
+If a dispatch returns an unavailable error, inspect the fixed Actions workflow before issuing a
+new UUID; a lost response can be indeterminate and must not be retried blindly.
 
 The function never returns a GitHub URL or a deployment credential. Authentication failures,
 invalid requests, and dispatch failures return generic JSON errors without provider response
