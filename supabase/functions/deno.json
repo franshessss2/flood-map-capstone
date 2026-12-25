@@ -2,7 +2,7 @@
   "nodeModulesDir": "none",
   "lock": true,
   "tasks": {
-    "check": "deno check submit-report/index.ts admin-alert/index.ts operator-control/index.ts deployment-verify/index.ts",
+    "check": "deno check submit-report/index.ts public-photo/index.ts admin-alert/index.ts operator-control/index.ts deployment-verify/index.ts",
     "test": "deno test --no-prompt",
     "lint": "deno lint"
   },

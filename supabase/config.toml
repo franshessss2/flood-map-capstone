@@ -6,6 +6,11 @@ enable_signup = false
 [functions.submit-report]
 verify_jwt = false
 
+[functions.public-photo]
+# The function checks the frontend origin and the database's explicit public release
+# before proxying a private JPEG; Supabase JWT verification is not used.
+verify_jwt = false
+
 [functions.admin-alert]
 verify_jwt = false
 

@@ -58,6 +58,7 @@ flowchart LR
     Weather[Open-Meteo v1]
     Turnstile[Cloudflare Turnstile]
     Intake[submit-report Edge Function]
+    PublicPhoto[public-photo Edge Function]
     Alert[admin-alert Edge Function]
     Email[Resend email]
     Backend[Supabase Auth, PostgREST and Realtime]
@@ -75,9 +76,12 @@ flowchart LR
     Intake -->|Siteverify| Turnstile
     Intake -->|Private JPEG| Media
     Intake -->|Limits and pending insert| DB
+    Site -->|Released photo path| PublicPhoto
+    PublicPhoto -->|Release check| DB
+    PublicPhoto -->|Matching JPEG only| Media
     Site <-->|Public reads and allowlisted review| Backend
     Backend <--> DB
-    Site -->|RLS-controlled JPEG read| Media
+    Admin -->|Reviewer media| Media
     DB -->|INSERT database webhook| Alert
     Alert --> Email
     Email --> Admin

@@ -85,6 +85,7 @@ const publicErrorMessages = Object.freeze({
   barangay_mismatch: "Choose the barangay that contains the selected pin.",
   id_conflict: "This report ID was already used. Change the report details and try again.",
   invalid_photo: "Upload a valid JPEG no larger than 500 KB and 800 pixels per side.",
+  photo_unavailable: "The public photo is unavailable.",
   invalid_report: "Check the report details and try again.",
   rate_limited: "Too many report attempts. Try again in a few minutes.",
   unavailable: "The shared service is temporarily unavailable. Try again later."
@@ -403,7 +404,9 @@ export const API = {
       // third download argument is an AbortSignal, not a RequestInit object.
       photo = result(await sdk.storage.from("report-photos").download(report.photo_path)).data;
     } else {
-      photo = await (await request("/storage/v1/object/authenticated/report-photos/" + report.photo_path)).blob();
+      photo = await (await request(
+        "/functions/v1/public-photo?path=" + encodeURIComponent(report.photo_path),
+      )).blob();
     }
     return photo.type === "image/jpeg" && photo.size <= CFG.MAX_PHOTO_BYTES ? URL.createObjectURL(photo) : null;
   }
