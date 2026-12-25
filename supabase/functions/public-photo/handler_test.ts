@@ -88,3 +88,55 @@ Deno.test("photo delivery rejects non-JPEG and oversized Storage responses", asy
   const oversized = handlerFor({ bytes: new Uint8Array(500_001) });
   equal((await oversized.handler(request(photoPath))).status, 404);
 });
+
+Deno.test("photo delivery accepts a bounded JPEG stream without Content-Length", async () => {
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array([0xff, 0xd8]));
+      controller.enqueue(new Uint8Array([0xff, 0xd9]));
+      controller.close();
+    },
+  });
+  const handler = createPublicPhotoHandler({
+    allowedOrigins: () => [appOrigin],
+    lookupRelease: () => Promise.resolve(true),
+    downloadPhoto: () => Promise.resolve(new Response(stream, {
+      headers: { "content-type": "image/jpeg" },
+    })),
+  });
+
+  const response = await handler(request(photoPath));
+  equal(response.status, 200);
+  deepEqual([...new Uint8Array(await response.arrayBuffer())], [0xff, 0xd8, 0xff, 0xd9]);
+});
+
+Deno.test("photo delivery cancels an oversized stream before reading another chunk", async () => {
+  let pulls = 0;
+  let canceled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      pulls += 1;
+      if (pulls === 1) {
+        controller.enqueue(new Uint8Array(500_000));
+      } else if (pulls === 2) {
+        controller.enqueue(new Uint8Array(1));
+      } else {
+        throw new Error("the photo stream was read after the size limit");
+      }
+    },
+    cancel() {
+      canceled = true;
+    },
+  });
+  const handler = createPublicPhotoHandler({
+    allowedOrigins: () => [appOrigin],
+    lookupRelease: () => Promise.resolve(true),
+    downloadPhoto: () => Promise.resolve(new Response(stream, {
+      headers: { "content-type": "image/jpeg" },
+    })),
+  });
+
+  equal((await handler(request(photoPath))).status, 404);
+  equal(pulls, 2);
+  equal(canceled, true);
+});

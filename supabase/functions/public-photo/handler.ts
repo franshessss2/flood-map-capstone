@@ -135,15 +135,40 @@ export function createPublicPhotoHandler({
 
       const source = await downloadPhoto(photo.path);
       const contentType = source.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
-      const declaredLength = Number(source.headers.get("content-length"));
+      const declaredLengthHeader = source.headers.get("content-length");
+      const declaredLength = declaredLengthHeader === null ? null : Number(declaredLengthHeader);
       if (
         contentType !== "image/jpeg" ||
-        (Number.isFinite(declaredLength) && declaredLength > maxPhotoBytes)
+        (declaredLength !== null &&
+          (!Number.isSafeInteger(declaredLength) || declaredLength < 0 || declaredLength > maxPhotoBytes))
       ) {
         throw unavailable();
       }
-      const bytes = new Uint8Array(await source.arrayBuffer());
-      if (bytes.length === 0 || bytes.length > maxPhotoBytes) throw unavailable();
+
+      // Do not call arrayBuffer() on an untrusted Storage response: a missing or
+      // misleading Content-Length must not let a malformed private object allocate
+      // unbounded memory in the public proxy. Enforce the limit while consuming the
+      // stream and stop reading as soon as the bound is crossed.
+      if (!source.body) throw unavailable();
+      const reader = source.body.getReader();
+      const buffer = new Uint8Array(maxPhotoBytes);
+      let size = 0;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value.byteLength > maxPhotoBytes - size) {
+            await reader.cancel().catch(() => {});
+            throw unavailable();
+          }
+          buffer.set(value, size);
+          size += value.byteLength;
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      if (size === 0) throw unavailable();
+      const bytes = buffer.subarray(0, size);
 
       headers.set("cache-control", "no-store");
       headers.set("content-type", "image/jpeg");
