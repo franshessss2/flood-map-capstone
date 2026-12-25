@@ -115,6 +115,6 @@ jobs:
           test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -n "$CLOUDFLARE_API_TOKEN"
           test -n "$CLOUDFLARE_PAGES_PROJECT"
-          npx --yes wrangler@4.176.1 pages deploy publish \
+          ./node_modules/.bin/wrangler pages deploy publish \
             --project-name "$CLOUDFLARE_PAGES_PROJECT" \
             --branch master

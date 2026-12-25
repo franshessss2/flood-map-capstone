@@ -6,10 +6,12 @@ const root = new URL("../../", import.meta.url);
 const source = path => readFile(new URL(path, root), "utf8");
 
 test("inactivity warning has an explicit stay action and tracks authenticated admin routes", async () => {
-  const [html, guard, app] = await Promise.all([
+  const [html, guard, app, authConfig, rollout] = await Promise.all([
     source("index.html"),
     source("js/inactivity.js"),
-    source("js/app.js")
+    source("js/app.js"),
+    source("supabase/config.toml"),
+    source("docs/PRODUCTION_ROLLOUT.md")
   ]);
   assert.match(html, /id="inactivity-warning"[^>]*role="alertdialog"/);
   assert.match(html, /Still there\?/);
@@ -26,6 +28,10 @@ test("inactivity warning has an explicit stay action and tracks authenticated ad
   assert.match(app, /if \(details\.route === "admin"\) \{[\s\S]*?expireAdminSession\(\)/);
   assert.match(app, /location\.replace\("\.\/intro\.html"\)/);
   assert.doesNotMatch(app, /rememberPublicRoute\("admin"/);
+  assert.match(authConfig, /\[auth\.sessions\]\s+timebox = "12h"\s+inactivity_timeout = "30m"/);
+  assert.match(rollout, /sessions_inactivity_timeout.*30 minutes/);
+  assert.match(rollout, /sessions_timebox.*12 hours/);
+  assert.match(rollout, /zero or missing values as a release blocker/);
 });
 
 test("report markup and privacy copy describe refresh recovery without persisting photos", async () => {

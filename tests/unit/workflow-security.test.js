@@ -92,6 +92,24 @@ test("Pages deployment secrets are scoped to the upload step", async () => {
   assert.match(publish, /env:\n\s+CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
   assert.match(publish, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(publish, /CLOUDFLARE_PAGES_PROJECT: \$\{\{ secrets\.CLOUDFLARE_PAGES_PROJECT \}\}/);
+  assert.match(publish, /\.\/node_modules\/\.bin\/wrangler pages deploy/);
+  assert.doesNotMatch(publish, /npx --yes wrangler/);
+});
+
+test("the Pages uploader is installed before secrets enter the job", async () => {
+  const [workflow, packageJson, lock] = await Promise.all([
+    readFile(new URL("../../.github/workflows/deploy-pages.yml", import.meta.url), "utf8"),
+    readFile(new URL("../../package.json", import.meta.url), "utf8"),
+    readFile(new URL("../../package-lock.json", import.meta.url), "utf8")
+  ]);
+  const buildIndex = workflow.indexOf("Build the selected static release");
+  const publishIndex = workflow.indexOf("Publish to the production Pages project");
+  const dependencies = JSON.parse(packageJson).devDependencies;
+
+  assert.equal(dependencies.wrangler, "4.176.1");
+  assert.match(lock, /node_modules\/wrangler/);
+  assert.ok(buildIndex >= 0 && buildIndex < publishIndex);
+  assert.match(workflow.slice(0, publishIndex), /npm ci/);
 });
 
 test("the protected Pages workflow accepts only a real UUID request claim", async () => {
