@@ -9,11 +9,12 @@ async function source(path) {
 }
 
 test("reviewer sign-in offers a non-enumerating password recovery flow", async () => {
-  const [html, api, admin, config] = await Promise.all([
+  const [html, api, admin, config, authConfig] = await Promise.all([
     source("index.html"),
     source("js/api.js"),
     source("js/admin.js"),
-    source("js/config.js")
+    source("js/config.js"),
+    source("supabase/config.toml")
   ]);
 
   assert.match(html, /id="forgot-password" type="button"/);
@@ -22,6 +23,7 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
   assert.match(html, /id="reset-password-confirm" type="password"[^>]*minlength="12"/);
   assert.match(config, /PASSWORD_RESET_REDIRECT_URL: "https:\/\/flood-map-capstone\.pages\.dev"/);
   assert.match(config, /REVIEWER_PASSWORD_MIN_LENGTH = 12/);
+  assert.match(authConfig, /minimum_password_length = 12/);
   assert.match(api, /resetPasswordForEmail\(email, \{ redirectTo: CFG\.PASSWORD_RESET_REDIRECT_URL \}\)/);
   assert.match(api, /detectSessionInUrl: isPasswordRecoveryUrl\(\)/);
   assert.match(api, /query\.delete\(name\)/);
@@ -59,7 +61,11 @@ test("reviewer sign-in offers a non-enumerating password recovery flow", async (
 });
 
 test("admin route changes and session changes invalidate private UI work", async () => {
-  const [admin, app] = await Promise.all([source("js/admin.js"), source("js/app.js")]);
+  const [admin, app, api] = await Promise.all([
+    source("js/admin.js"),
+    source("js/app.js"),
+    source("js/api.js")
+  ]);
 
   assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?busy = false;\s*verificationRequest = null;[\s\S]*?bulkRequest = null;[\s\S]*?revokePhoto\(\);[\s\S]*?#bulk-confirm-dialog/);
   assert.match(admin, /let signOutInFlight = false;/);
@@ -75,5 +81,10 @@ test("admin route changes and session changes invalidate private UI work", async
   assert.match(admin, /export function leaveAdmin\(\) \{[\s\S]*?resetAdvisoryEditor\(\);\s*\}/);
   assert.match(admin, /if \(session === sessionVersion && view === adminViewVersion\) exportButton\.disabled = false;/);
   assert.match(admin, /loginSession = \+\+sessionVersion;[\s\S]*?currentSession\(loginSession\).*?disconnect = cleanup/);
-  assert.match(app, /if \(current !== "admin"\) leaveAdmin\(\);/);
+  assert.match(admin, /clearTimeout\(notificationTimer\);[\s\S]*?rows = \[\];[\s\S]*?\$\("#tb"\)\.replaceChildren\(\);[\s\S]*?\$\("#dt"\)\.replaceChildren\(\);/);
+  assert.match(app, /if \(current !== "admin"\) \{[\s\S]*?leaveAdmin\(\);[\s\S]*?previousRoute === "admin"[\s\S]*?expireAdminSession\("Your reviewer session ended\. Sign in again\."\)/);
+  assert.match(app, /ppfm:auth-expired/);
+  assert.match(api, /auth\.onAuthStateChange/);
+  assert.match(api, /event === "SIGNED_OUT" \|\| event === "TOKEN_REFRESH_FAILED"/);
+  assert.match(api, /if \(denied\) notifyAuthExpired\("protected-request-denied"\)/);
 });

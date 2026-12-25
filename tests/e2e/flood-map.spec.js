@@ -1017,6 +1017,84 @@ test("shared review requires an account instead of a browser-local practice pass
   await expect(page.locator("#ad")).toBeHidden();
 });
 
+test("an Auth session loss clears private reviewer rows, details, and media", async ({ page }) => {
+  await page.addInitScript(() => {
+    let authStateCallback;
+    const report = {
+      id: "00000000-0000-4000-8000-000000000004",
+      barangay: "San Manuel",
+      lat: 9.77807129,
+      lng: 118.76037558,
+      depth: "waist",
+      note: "Private reviewer note",
+      photo_path: "00000000-0000-4000-8000-000000000004/11111111-1111-4111-8111-111111111111.jpg",
+      created_at: new Date().toISOString(),
+      reviewed_at: null,
+      reviewed_by: null,
+      reject_reason: null,
+      location_visibility: "withheld",
+      photo_visibility: "withheld",
+      note_visibility: "withheld",
+      public_note: null,
+      status: "pending"
+    };
+    const advisoryQuery = {
+      select() { return advisoryQuery; },
+      order() { return advisoryQuery; },
+      range: async () => ({ data: [], count: 0, error: null })
+    };
+    const channel = {
+      on() { return channel; },
+      subscribe(callback) { callback("SUBSCRIBED"); return channel; }
+    };
+    const client = {
+      auth: {
+        onAuthStateChange(callback) {
+          authStateCallback = callback;
+          return { data: { subscription: { unsubscribe() {} } } };
+        },
+        signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        mfa: {
+          getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
+          listFactors: async () => ({ data: { totp: [] }, error: null })
+        },
+        signOut: async () => ({ error: null })
+      },
+      storage: {
+        from() {
+          return { download: async () => ({ data: new Blob(["jpeg"], { type: "image/jpeg" }), error: null }) };
+        }
+      },
+      rpc: async name => {
+        if (name === "is_admin") return { data: true, error: null };
+        if (name === "admin_report_page") return { data: { rows: [report], count: 1 }, error: null };
+        if (name === "admin_report_counts") return { data: { pending: 1, verified: 0, rejected: 0 }, error: null };
+        return { data: null, error: null };
+      },
+      from() { return advisoryQuery; },
+      channel() { return channel; },
+      removeChannel: async () => {}
+    };
+    globalThis.supabase = { createClient: () => client };
+    globalThis.__expireReviewer = () => authStateCallback?.("SIGNED_OUT", null);
+  });
+
+  await page.goto("/#admin");
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "San Manuel", exact: true }).click();
+  await expect(page.locator("#dt")).toContainText("Private reviewer note");
+  await expect(page.locator("#dt img")).toBeVisible();
+
+  await page.evaluate(() => globalThis.__expireReviewer());
+  await expect(page.locator("#lf")).toBeVisible();
+  await expect(page.locator("#ad")).toBeHidden();
+  await expect(page.locator("#tb")).not.toContainText("San Manuel");
+  await expect(page.locator("#dt")).not.toContainText("Private reviewer note");
+  await expect(page.locator("#dt")).toContainText("Select a report to review its location, photo, and notes.");
+});
+
 test("a completed review moves focus to the refreshed report details", async ({ page }) => {
   await page.addInitScript(() => {
     let status = "pending";
@@ -1082,6 +1160,10 @@ test("a completed review moves focus to the refreshed report details", async ({ 
   await expect(page.locator("#v-map")).toBeVisible();
   await expect(page.locator("#verify-dialog")).toBeHidden();
   await page.evaluate(() => { location.hash = "#admin"; });
+  await expect(page.locator("#lf")).toBeVisible();
+  await page.locator("#lem").fill("reviewer@example.com");
+  await page.locator("#lpw").fill("safe-password");
+  await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.locator("#v-admin")).toBeVisible();
   await page.getByRole("button", { name: "San Manuel", exact: true }).click();
   await page.getByRole("button", { name: "Verify", exact: true }).click();

@@ -76,6 +76,16 @@ test("a cross-origin seal, unsafe website and malformed hotline are ignored", ()
   assert.deepEqual(settings.contacts, []);
 });
 
+test("email contact URI delimiters are encoded instead of becoming mailto parameters", () => {
+  const settings = portalIdentity({
+    ...CFG,
+    OFFICIAL_PORTAL: true,
+    CDRRMO_CONTACT: { phone: "", email: "help?bcc=attacker@example.invalid", website: "" }
+  }, "https://preview.example");
+
+  assert.equal(settings.contacts[0]?.[1].href, "mailto:help%3Fbcc%3Dattacker@example.invalid");
+});
+
 test("configured contact lists replace their hidden empty-state copy", () => {
   const originalDocument = globalThis.document;
   const originalOfficial = CFG.OFFICIAL_PORTAL;

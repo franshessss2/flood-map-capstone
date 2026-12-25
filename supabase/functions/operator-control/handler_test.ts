@@ -1,4 +1,4 @@
-import { equal, deepEqual } from "node:assert/strict";
+import { deepEqual, equal } from "node:assert/strict";
 import { createOperatorControlHandler, OperatorIdentity, OperatorMode } from "./handler.ts";
 
 const operator: OperatorIdentity = { userId: "11111111-1111-4111-8111-111111111111" };
@@ -17,6 +17,7 @@ function handlerFor({ authenticated = operator }: { authenticated?: OperatorIden
   const dispatched: Array<{ mode: OperatorMode; requestId: string; userId: string }> = [];
   const handler = createOperatorControlHandler({
     authenticate: () => Promise.resolve(authenticated),
+    claim: () => Promise.resolve("claimed"),
     dispatch: (mode, id, identity) => {
       dispatched.push({ mode, requestId: id, userId: identity.userId });
       return Promise.resolve();
@@ -34,8 +35,35 @@ Deno.test("a valid maintenance request dispatches only after operator authentica
   const response = await handler(request({ mode: "maintenance", request_id: requestId }));
 
   equal(response.status, 202);
-  deepEqual(await json(response), { status: "accepted", mode: "maintenance", request_id: requestId });
+  deepEqual(await json(response), {
+    status: "accepted",
+    mode: "maintenance",
+    request_id: requestId,
+    replayed: false,
+  });
   deepEqual(dispatched, [{ mode: "maintenance", requestId, userId: operator.userId }]);
+});
+
+Deno.test("the claim is bound to the authenticated operator before dispatch", async () => {
+  let claimed: { mode: OperatorMode; requestId: string; userId: string } | null = null;
+  let dispatchObservedClaim = false;
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: (mode, id, identity) => {
+      claimed = { mode, requestId: id, userId: identity.userId };
+      return Promise.resolve("claimed");
+    },
+    dispatch: () => {
+      dispatchObservedClaim = claimed !== null;
+      return Promise.resolve();
+    },
+  });
+
+  const response = await handler(request({ mode: "deployed", request_id: requestId }));
+
+  equal(response.status, 202);
+  deepEqual(claimed, { mode: "deployed", requestId, userId: operator.userId });
+  equal(dispatchObservedClaim, true);
 });
 
 Deno.test("a valid deployed request passes the exact requested mode to the dispatcher", async () => {
@@ -68,11 +96,13 @@ Deno.test("an account outside the database allowlist cannot dispatch either mode
 });
 
 Deno.test("invalid modes, request IDs, and extra fields are rejected", async () => {
-  for (const body of [
-    { mode: "maintenance", request_id: "not-a-uuid" },
-    { mode: "preview", request_id: requestId },
-    { mode: "deployed", request_id: requestId, url: "https://example.test" },
-  ]) {
+  for (
+    const body of [
+      { mode: "maintenance", request_id: "not-a-uuid" },
+      { mode: "preview", request_id: requestId },
+      { mode: "deployed", request_id: requestId, url: "https://example.test" },
+    ]
+  ) {
     const { handler, dispatched } = handlerFor();
     const response = await handler(request(body));
     equal(response.status, 400);
@@ -88,6 +118,7 @@ Deno.test("non-POST requests do not invoke authentication or deployment", async 
       authenticated = true;
       return Promise.resolve(operator);
     },
+    claim: () => Promise.resolve("claimed"),
     dispatch: () => Promise.reject(new Error("must not dispatch")),
   });
   const response = await handler(request({}, { method: "GET", body: undefined }));
@@ -95,4 +126,85 @@ Deno.test("non-POST requests do not invoke authentication or deployment", async 
   equal(response.status, 405);
   equal(authenticated, false);
   equal(response.headers.get("allow"), "POST");
+});
+
+Deno.test("a replayed request is accepted without dispatching a second workflow", async () => {
+  let dispatched = 0;
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: () => Promise.resolve("replayed"),
+    dispatch: () => {
+      dispatched += 1;
+      return Promise.reject(new Error("must not dispatch a replay"));
+    },
+  });
+
+  const response = await handler(request({ mode: "maintenance", request_id: requestId }));
+
+  equal(response.status, 202);
+  deepEqual(await json(response), {
+    status: "accepted",
+    mode: "maintenance",
+    request_id: requestId,
+    replayed: true,
+  });
+  equal(dispatched, 0);
+});
+
+Deno.test("a failed dispatch cannot be retried with the same claimed request ID", async () => {
+  let claims = 0;
+  let dispatches = 0;
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: () => {
+      claims += 1;
+      return Promise.resolve(claims === 1 ? "claimed" : "replayed");
+    },
+    dispatch: () => {
+      dispatches += 1;
+      return Promise.reject(new Error("GitHub dispatch failed"));
+    },
+  });
+
+  const first = await handler(request({ mode: "maintenance", request_id: requestId }));
+  equal(first.status, 503);
+  equal((await json(first)).code, "unavailable");
+
+  const second = await handler(request({ mode: "maintenance", request_id: requestId }));
+  equal(second.status, 202);
+  deepEqual(await json(second), {
+    status: "accepted",
+    mode: "maintenance",
+    request_id: requestId,
+    replayed: true,
+  });
+  equal(claims, 2);
+  equal(dispatches, 1);
+});
+
+Deno.test("the server-side operator request limit returns a retryable response", async () => {
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: () => Promise.resolve("rate_limited"),
+    dispatch: () => Promise.reject(new Error("must not dispatch")),
+  });
+
+  const response = await handler(request({ mode: "deployed", request_id: requestId }));
+
+  equal(response.status, 429);
+  equal(response.headers.get("retry-after"), "60");
+  equal((await json(response)).code, "rate_limited");
+});
+
+Deno.test("a request ID conflict cannot dispatch a different mode", async () => {
+  const handler = createOperatorControlHandler({
+    authenticate: () => Promise.resolve(operator),
+    claim: () => Promise.resolve("conflict"),
+    dispatch: () => Promise.reject(new Error("must not dispatch a conflict")),
+  });
+
+  const response = await handler(request({ mode: "deployed", request_id: requestId }));
+
+  equal(response.status, 409);
+  equal((await json(response)).code, "request_conflict");
 });

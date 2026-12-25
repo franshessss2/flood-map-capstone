@@ -108,15 +108,26 @@ test("controller reports a missing operator service instead of blaming device co
   assert.match(client, /ResponseTooLargeException/);
   assert.match(client, /MAX_RESPONSE_BYTES = 128 \* 1024/);
   assert.match(client, /MAX_ENROLLMENT_RESPONSE_BYTES = 1024 \* 1024/);
+  assert.match(client, /status == 429/);
+  assert.match(client, /Check the Actions run before retrying/);
   assert.match(client, /Sign-in failed\. Check the operator email and password/);
 });
 
+test("MFA enrollment cancellation does not hide a failed server cleanup", async () => {
+  const activity = await read("android/operator/src/main/java/com/ppfm/floodmap/operator/OperatorActivity.kt");
+
+  assert.doesNotMatch(activity, /runCatching \{ client\.cancelMfaEnrollment\(setup\) \}/);
+  assert.match(activity, /client\.cancelMfaEnrollment\(setup\)[\s\S]*?catch \(error: OperatorClientException\)/);
+  assert.match(activity, /MFA setup could not be canceled/);
+});
+
 test("the server contract dispatches a fixed production workflow with server-only credentials", async () => {
-  const [handler, workflow, docs, supabaseReadme] = await Promise.all([
+  const [handler, workflow, docs, supabaseReadme, schema] = await Promise.all([
     read("supabase/functions/operator-control/index.ts"),
     read(".github/workflows/deploy-pages.yml"),
     read("docs/OPERATOR_CONTROL.md"),
-    read("supabase/README.md")
+    read("supabase/README.md"),
+    read("schema.sql")
   ]);
 
   assert.match(handler, /const repository = "franshessss2\/flood-map-capstone"/);
@@ -128,7 +139,14 @@ test("the server contract dispatches a fixed production workflow with server-onl
   assert.match(handler, /AbortSignal\.timeout\(4_000\)/);
   assert.match(handler, /AbortSignal\.timeout\(5_000\)/);
   assert.match(handler, /authorization: `Bearer \$\{accessToken\}`/);
+  assert.match(handler, /claim_operator_request/);
+  assert.match(handler, /GITHUB_DISPATCH_PROOF/);
+  assert.match(handler, /digest\(`\$\{mode\}\\n\$\{requestId\}`/);
+  assert.match(handler, /inputs: \{ mode, request_id: requestId, proof \}/);
   assert.doesNotMatch(handler, /\/rest\/v1\/admins\?/);
+  assert.match(schema, /create table if not exists flood_private\.operator_control_requests/);
+  assert.match(schema, /create or replace function public\.claim_operator_request/);
+  assert.match(schema, /grant execute on function public\.claim_operator_request\(uuid, uuid, text\) to service_role/);
   assert.match(workflow, /environment: ppfm-production/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(docs, /never put it in the APK or a GitHub workflow file/);

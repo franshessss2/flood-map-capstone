@@ -23,8 +23,8 @@ function desktopNavigationHelpers(sourceCode) {
       throw new Error("Unexpected module: " + name);
     }
   };
-  runInNewContext(sourceCode.slice(0, boundary) + "\nmodule.exports = { openExternalIfSafe };", context);
-  return { openExternalIfSafe: context.module.exports.openExternalIfSafe, opened };
+  runInNewContext(sourceCode.slice(0, boundary) + "\nmodule.exports = { isAppUrl, openExternalIfSafe };", context);
+  return { isAppUrl: context.module.exports.isAppUrl, openExternalIfSafe: context.module.exports.openExternalIfSafe, opened };
 }
 
 test("native wrappers reject credential-bearing HTTPS URLs before external navigation", async () => {
@@ -32,7 +32,12 @@ test("native wrappers reject credential-bearing HTTPS URLs before external navig
     source("desktop/main.cjs"),
     source("android/app/src/main/java/com/ppfm/floodmap/MainActivity.kt")
   ]);
-  const { openExternalIfSafe, opened } = desktopNavigationHelpers(desktop);
+  const { isAppUrl, openExternalIfSafe, opened } = desktopNavigationHelpers(desktop);
+
+  assert.equal(isAppUrl("https://flood-map-capstone.pages.dev/map"), true);
+  assert.equal(isAppUrl("https://user:password@flood-map-capstone.pages.dev/map"), false);
+  assert.equal(isAppUrl("http://flood-map-capstone.pages.dev/map"), false);
+  assert.equal(isAppUrl("https://flood-map-capstone.pages.dev.evil.example/map"), false);
 
   openExternalIfSafe("https://official.example/flood-guidance");
   openExternalIfSafe("https://official.example@lookalike.example/flood-guidance");

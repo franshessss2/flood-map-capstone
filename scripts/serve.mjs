@@ -15,7 +15,8 @@ const types = new Map([
   [".webmanifest", "application/manifest+json; charset=utf-8"],
   [".woff2", "font/woff2"]
 ]);
-const route = /^\/(?:map|index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons|local)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const route = /^\/(?:map|index\.html|intro\.html|maintenance\.html|runtime-mode\.json|(?:manifest\.(?:webmanifest|json)|sw\.js|service-worker\.js|favicon\.ico)|(?:css|js|data|vendor|icons)\/(?:[\w-]+\/)*[\w.-]+)$/;
+const localMockRoute = /^\/local\/admin-mock\.(?:html|css|js)$/;
 
 const args = process.argv.slice(2);
 const localEntry = process.env.PPFM_LOCAL_ENTRY === "admin-mock" ? "/local/admin-mock.html" : null;
@@ -69,7 +70,8 @@ const server = createServer(async (request, response) => {
   const mockEntryPath = localEntry && new Set(["/", "/admin", "/admin-mock"]).has(path);
   const asset = mockEntryPath ? localEntry : (path === "/" || path === "/map" ? "/index.html" : path);
   const type = types.get(extname(asset));
-  if (!type || !route.test(asset) || asset.split("/").some(segment => segment.startsWith("."))) {
+  const allowedAsset = route.test(asset) || (localEntry && localMockRoute.test(asset));
+  if (!type || !allowedAsset || asset.split("/").some(segment => segment.startsWith("."))) {
     await notFound(response, request.method);
     return;
   }

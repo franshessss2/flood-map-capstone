@@ -114,12 +114,50 @@ begin
     or has_function_privilege('public.set_report_publication(uuid[],text,text,text,text)', 'EXECUTE')
     or has_function_privilege('public.admin_report_page(text,text,timestamp with time zone,timestamp with time zone,integer,integer)', 'EXECUTE')
     or has_function_privilege('public.report_request_status(uuid,text)', 'EXECUTE')
-    or has_function_privilege('public.insert_resident_report(uuid,text,text,double precision,double precision,text,text,text)', 'EXECUTE') then
+    or has_function_privilege('public.insert_resident_report(uuid,text,text,double precision,double precision,text,text,text)', 'EXECUTE')
+    or has_function_privilege('public.claim_operator_request(uuid,uuid,text)', 'EXECUTE')
+    or has_function_privilege('public.consume_operator_request(uuid,text)', 'EXECUTE') then
     raise exception 'Anonymous access exceeded public report permissions';
   end if;
 end
 $$;
 
+reset role;
+
+-- Request claims are tested through the only role allowed to call the RPC. A replay is bound
+-- to both the authenticated operator UUID and the selected mode; neither a second operator nor
+-- a mode change may reuse the original UUID, and five distinct requests exhaust the window.
+insert into auth.users (id, email) values
+  ('11111111-1111-4111-8111-111111111111', 'operator-one@example.test'),
+  ('33333333-3333-4333-8333-333333333333', 'operator-two@example.test');
+insert into public.admins (user_id) values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('33333333-3333-4333-8333-333333333333');
+set local role service_role;
+do $$
+declare
+  first_id uuid := '22222222-2222-4222-8222-222222222222';
+  operator_one uuid := '11111111-1111-4111-8111-111111111111';
+  operator_two uuid := '33333333-3333-4333-8333-333333333333';
+begin
+  if public.claim_operator_request(operator_one, first_id, 'maintenance') <> 'claimed'
+    or public.claim_operator_request(operator_one, first_id, 'maintenance') <> 'replayed'
+    or public.consume_operator_request(first_id, 'maintenance') <> 'consumed'
+    or public.consume_operator_request(first_id, 'maintenance') <> 'unavailable'
+    or public.claim_operator_request(operator_one, first_id, 'deployed') <> 'conflict'
+    or public.claim_operator_request(operator_two, first_id, 'maintenance') <> 'conflict'
+    or public.claim_operator_request(operator_one, '44444444-4444-4444-8444-444444444444', 'deployed') <> 'claimed'
+    or public.consume_operator_request('44444444-4444-4444-8444-444444444444', 'maintenance') <> 'unavailable'
+    or public.consume_operator_request('44444444-4444-4444-8444-444444444444', 'deployed') <> 'consumed'
+    or public.consume_operator_request('44444444-4444-4444-8444-444444444444', 'deployed') <> 'unavailable'
+    or public.claim_operator_request(operator_one, '55555555-5555-4555-8555-555555555555', 'maintenance') <> 'claimed'
+    or public.claim_operator_request(operator_one, '66666666-6666-4666-8666-666666666666', 'deployed') <> 'claimed'
+    or public.claim_operator_request(operator_one, '77777777-7777-4777-8777-777777777777', 'maintenance') <> 'claimed'
+    or public.claim_operator_request(operator_one, '88888888-8888-4888-8888-888888888888', 'deployed') <> 'rate_limited' then
+    raise exception 'Operator request replay, binding or rate limit contract failed';
+  end if;
+end
+$$;
 reset role;
 
 -- The function's verified filter must also apply to callers that can see unverified rows.

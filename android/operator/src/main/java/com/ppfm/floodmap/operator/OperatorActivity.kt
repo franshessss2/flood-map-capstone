@@ -465,13 +465,42 @@ class OperatorActivity : android.app.Activity() {
         mfaCancelButton.isEnabled = false
         showStatus("Canceling MFA setup…", error = false)
         executor.execute {
-            runCatching { client.cancelMfaEnrollment(setup) }
-            main.post {
-                if (!isUsable()) return@post
-                requestInFlight = false
-                if (BuildConfig.DEBUG) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                showLogin()
-                showStatus("MFA setup canceled. Sign in again when ready.", error = false)
+            try {
+                client.cancelMfaEnrollment(setup)
+                main.post {
+                    if (!isUsable()) return@post
+                    requestInFlight = false
+                    if (BuildConfig.DEBUG) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    showLogin()
+                    showStatus("MFA setup canceled. Sign in again when ready.", error = false)
+                }
+            } catch (error: SessionExpiredException) {
+                main.post {
+                    if (isUsable()) {
+                        requestInFlight = false
+                        session = null
+                        showLogin()
+                        showStatus(getString(R.string.expired_status), error = true)
+                    }
+                }
+            } catch (error: OperatorClientException) {
+                main.post {
+                    if (isUsable()) {
+                        requestInFlight = false
+                        mfaVerifyButton.isEnabled = pendingMfa != null
+                        mfaCancelButton.isEnabled = pendingMfa != null
+                        showStatus(error.message ?: "MFA setup could not be canceled.", error = true)
+                    }
+                }
+            } catch (_: RuntimeException) {
+                main.post {
+                    if (isUsable()) {
+                        requestInFlight = false
+                        mfaVerifyButton.isEnabled = pendingMfa != null
+                        mfaCancelButton.isEnabled = pendingMfa != null
+                        showStatus("MFA setup could not be canceled. Try again.", error = true)
+                    }
+                }
             }
         }
     }

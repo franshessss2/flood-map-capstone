@@ -509,8 +509,24 @@ export function leaveAdmin() {
   bulkRequest = null;
   reviewIds = [];
   dialogTrigger = null;
+  clearTimeout(notificationTimer);
+  void disconnect?.();
+  disconnect = null;
+  selected = null;
+  page = 0;
+  count = 0;
+  unread = 0;
+  rows = [];
+  checked.clear();
   revokePhoto();
   $("#export-csv").disabled = false;
+  $("#tb").replaceChildren();
+  $("#dt").replaceChildren();
+  $("#filter-form").reset();
+  $("#realtime-status").textContent = "";
+  $("#queue-summary").textContent = "";
+  $("#page-info").textContent = "";
+  updateBadge();
   if ($("#verify-dialog").open) $("#verify-dialog").close("route");
   if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
@@ -599,6 +615,7 @@ async function signOutAdmin(message = "") {
   leaveAdmin();
   $("#tb").replaceChildren();
   $("#dt").replaceChildren();
+  void showDetails(null);
   $("#filter-form").reset();
   $("#realtime-status").textContent = "";
   resetAdvisoryEditor();
@@ -615,13 +632,13 @@ async function signOutAdmin(message = "") {
   }
   notifyAdminSession();
   await showAdmin();
-  $("#lpw").focus();
+  if (adminIsVisible()) $("#lpw").focus();
   if (message) toast(message);
 }
 
-export async function expireAdminSession() {
+export async function expireAdminSession(message = "You were signed out after inactivity.") {
   if (!isAdminSessionActive()) return;
-  await signOutAdmin("You were signed out after inactivity.");
+  await signOutAdmin(message);
 }
 
 async function leavePasswordRecovery(message = "") {

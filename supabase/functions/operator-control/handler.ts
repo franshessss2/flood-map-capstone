@@ -6,8 +6,15 @@ export type OperatorIdentity = {
   userId: string;
 };
 
+export type OperatorRequestClaim = "claimed" | "replayed" | "rate_limited" | "conflict" | "forbidden";
+
 type OperatorControlDependencies = {
   authenticate: (accessToken: string) => Promise<OperatorIdentity | null>;
+  claim: (
+    mode: OperatorMode,
+    requestId: string,
+    operator: OperatorIdentity,
+  ) => Promise<OperatorRequestClaim>;
   dispatch: (mode: OperatorMode, requestId: string, operator: OperatorIdentity) => Promise<void>;
 };
 
@@ -37,7 +44,7 @@ function parseRequestId(value: unknown) {
   return value.toLowerCase();
 }
 
-export function createOperatorControlHandler({ authenticate, dispatch }: OperatorControlDependencies) {
+export function createOperatorControlHandler({ authenticate, claim, dispatch }: OperatorControlDependencies) {
   return async function operatorControl(request: Request) {
     try {
       if (request.method !== "POST") {
@@ -60,8 +67,23 @@ export function createOperatorControlHandler({ authenticate, dispatch }: Operato
         throw new Error("Operator identity was not a valid UUID");
       }
 
+      const claimResult = await claim(mode, requestId, operator);
+      if (claimResult === "forbidden") {
+        return respond({ code: "forbidden", error: "The account is not an authorized PPFM operator." }, 403);
+      }
+      if (claimResult === "rate_limited") {
+        throw new HttpError(429, "rate_limited", "Too many deployment requests. Try again later.", 60);
+      }
+      if (claimResult === "conflict") {
+        throw new HttpError(409, "request_conflict", "This deployment request ID was already used.");
+      }
+      if (claimResult === "replayed") {
+        return respond({ status: "accepted", mode, request_id: requestId, replayed: true }, 202);
+      }
+      if (claimResult !== "claimed") throw new Error("Invalid operator request claim response");
+
       await dispatch(mode, requestId, operator);
-      return respond({ status: "accepted", mode, request_id: requestId }, 202);
+      return respond({ status: "accepted", mode, request_id: requestId, replayed: false }, 202);
     } catch (error) {
       return handleError(error);
     }

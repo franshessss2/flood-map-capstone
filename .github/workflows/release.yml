@@ -6,7 +6,7 @@ on:
       - "v*.*.*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ppfm-release-${{ github.ref_name }}
@@ -113,9 +113,11 @@ jobs:
       - name: Rename and verify Windows asset
         shell: pwsh
         working-directory: desktop
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $source = "dist/Puerto-Princesa-Flood-Map-Windows-x64.exe"
-          $target = "Puerto-Princesa-Flood-Map-Windows-x64-${{ github.ref_name }}.exe"
+          $target = "Puerto-Princesa-Flood-Map-Windows-x64-$env:RELEASE_TAG.exe"
           if (!(Test-Path $source)) { throw "Missing Windows package: $source" }
           Copy-Item $source $target
           if ((Get-Item $target).Length -le 0) { throw "Empty Windows package: $target" }
@@ -131,6 +133,8 @@ jobs:
     name: Create GitHub release
     needs: [web, android, windows]
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

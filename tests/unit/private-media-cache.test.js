@@ -4,11 +4,29 @@ import test from "node:test";
 
 const root = new URL("../../", import.meta.url);
 
-test("private media uses the no-store SDK fetch without misusing Storage download's abort signal", async () => {
-  const api = await readFile(new URL("js/api.js", root), "utf8");
+test("reviewer media uses the no-store SDK path and public media uses the release-gated function", async () => {
+  const [api, handler, config] = await Promise.all([
+    readFile(new URL("js/api.js", root), "utf8"),
+    readFile(new URL("supabase/functions/public-photo/handler.ts", root), "utf8"),
+    readFile(new URL("supabase/config.toml", root), "utf8")
+  ]);
 
   assert.match(api, /global: \{ fetch: noStoreFetch \}/);
   assert.match(api, /sdk\.storage\.from\("report-photos"\)\.download\(report\.photo_path\)/);
-  assert.match(api, /request\("\/storage\/v1\/object\/authenticated\/report-photos\/" \+ report\.photo_path\)/);
+  assert.match(api, /\/functions\/v1\/public-photo\?path=" \+ encodeURIComponent\(report\.photo_path\)/);
+  assert.doesNotMatch(api, /\/storage\/v1\/object\/authenticated\/report-photos\/" \+ report\.photo_path/);
   assert.doesNotMatch(api, /download\(report\.photo_path, \{\}, \{ cache: "no-store" \}\)/);
+  assert.match(handler, /rows\[0\]\.public_photo_path === path/);
+  assert.match(handler, /rows\[0\]\.status === "verified"/);
+  assert.match(handler, /rows\[0\]\.location_visibility === "approximate"/);
+  assert.match(handler, /rows\[0\]\.photo_visibility === "public"/);
+  assert.match(handler, /storage\/v1\/object\/authenticated\/report-photos/);
+  assert.match(handler, /content-type.*image\/jpeg/);
+  assert.match(handler, /cache-control", "no-store"/);
+  assert.match(handler, /source\.body\.getReader\(\)/);
+  assert.match(handler, /new Uint8Array\(maxPhotoBytes\)/);
+  assert.match(handler, /value\.byteLength > maxPhotoBytes - size/);
+  assert.match(handler, /await reader\.cancel\(\)\.catch/);
+  assert.doesNotMatch(handler, /source\.arrayBuffer\(\)/);
+  assert.match(config, /\[functions\.public-photo\][\s\S]*?verify_jwt = false/);
 });

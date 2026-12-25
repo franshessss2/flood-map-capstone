@@ -17,7 +17,24 @@ function matchesSignature(request: Request) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-Deno.serve(async (request) => {
+function adminDashboardUrl() {
+  const value = requireEnv("ADMIN_DASHBOARD_URL");
+  try {
+    const app = new URL(value);
+    if (
+      app.protocol !== "https:" || app.username || app.password || app.pathname !== "/" || app.search ||
+      app.hash
+    ) {
+      throw new Error();
+    }
+    app.hash = "admin";
+    return app.href;
+  } catch {
+    throw new Error("ADMIN_DASHBOARD_URL must be an HTTPS origin without credentials or URL components");
+  }
+}
+
+Deno.serve(async (request: Request) => {
   try {
     if (request.method !== "POST") {
       const headers = new Headers({ allow: "POST" });
@@ -34,20 +51,20 @@ Deno.serve(async (request) => {
     }
 
     const id = event.record.id.toLowerCase();
-    const response = await supabase(`/rest/v1/reports?select=id,created_at&id=eq.${id}&limit=1`);
+    // Webhooks are asynchronous. Re-check the current row state so a delayed INSERT
+    // notification cannot email reviewers about a report that was already reviewed.
+    const response = await supabase(
+      `/rest/v1/reports?select=id,created_at,status&id=eq.${id}&status=eq.pending&limit=1`,
+    );
     const [report] = await response.json();
-    if (!report) return respond({ code: "report_missing" }, 404);
+    if (!report) return respond({ status: "skipped_not_pending" });
     const age = Date.now() - Date.parse(report.created_at);
     // Resend guarantees deduplication for 24 hours from the first successful delivery attempt.
     if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1_000 || age < -60_000) {
       return respond({ status: "skipped_outside_delivery_window" });
     }
 
-    const app = new URL(requireEnv("ADMIN_DASHBOARD_URL"));
-    if (app.protocol !== "https:" || app.username || app.password) {
-      throw new Error("Admin dashboard requires a public HTTPS URL");
-    }
-    app.hash = "admin";
+    const dashboardUrl = adminDashboardUrl();
     const email = await fetch("https://api.resend.com/emails", {
       method: "POST",
       signal: AbortSignal.timeout(8000),
@@ -63,7 +80,7 @@ Deno.serve(async (request) => {
         text: [
           "A flood report entered the CDRRMO review queue.",
           `Report ID: ${id}`,
-          `Open the dashboard: ${app.href}`,
+          `Open the dashboard: ${dashboardUrl}`,
         ].join("\n"),
       }),
     });

@@ -11,7 +11,7 @@ PPFM is a shared HTTPS service for community flood context in Puerto Princesa Ci
 
 The map, verified reports, advisories, resident submissions, and reviewer decisions use the shared service. While you work, PPFM keeps only unfinished report fields in session-only storage for the current browser tab so a refresh can restore the location, barangay, depth, notes, and current step. Use **Clear unfinished report** to remove it; submission and **Report another** also start clean. Photo files are never saved in the tab and must be selected again after a refresh. Review decisions and an offline submission queue are not kept on your device.
 
-If a public page is inactive for 10 minutes in production, PPFM shows a 30-second **Still there?** countdown. Select **Stay on this page** to continue. The localhost/127.0.0.1 demo uses 20 seconds of inactivity and a 5-second warning so the flow can be tested quickly. A timeout returns only public routes to the orientation page; click anywhere on that page, including its links or walkthrough controls, to reopen the last public route and report step. Authenticated reviewer pages use the same warning and sign the reviewer out after the countdown; private admin state is cleared and the sign-in form is shown again.
+If a public page is inactive for 10 minutes in production, PPFM shows a 30-second **Still there?** countdown. Select **Stay on this page** to continue. The localhost/127.0.0.1 demo uses 20 seconds of inactivity and a 5-second warning so the flow can be tested quickly. A timeout returns only public routes to the orientation page; click anywhere on that page, including its links or walkthrough controls, to reopen the last public route and report step. Authenticated reviewer pages use the same warning and sign the reviewer out after the countdown; leaving the reviewer route also signs out immediately. Auth session loss or a denied protected request uses the same cleanup, so private admin state is cleared and the sign-in form is shown again.
 
 ## Public map
 
@@ -45,6 +45,7 @@ Reporting is intentionally unavailable when the protected production intake is n
 ## Privacy and limits
 
 - PPFM sends a resident submission to the shared service only after protected intake validation.
+- Unverified or rejected reports are kept for up to 30 days. Verified reports and any approved public map release are kept for up to 24 months; private photos follow the same report period. The operator retention run also removes short-lived idempotency and rate-limit records according to the [retention policy](RETENTION_POLICY.md).
 - It does not promise a review time, emergency response, route safety, weather warning, or flood forecast.
 - Rainfall is a model estimate, not an official rain gauge or warning. Consult official PAGASA and local-government channels for emergencies and planning.
 - Filipino interface text is a draft and needs native-speaker review before public launch.

@@ -75,6 +75,9 @@ function startInactivityGuard() {
 }
 
 window.addEventListener("ppfm:admin-session", () => inactivityGuard?.sync());
+window.addEventListener("ppfm:auth-expired", () => {
+  void expireAdminSession("Your reviewer session ended. Sign in again.");
+});
 
 document.addEventListener("invalid", event => {
   if (event.target instanceof HTMLElement && event.target.id !== "hp") event.target.setAttribute("aria-invalid", "true");
@@ -103,7 +106,10 @@ function route(focus = false) {
   const previousRoute = currentRoute;
   currentRoute = current;
   if (previousRoute !== current) inactivityGuard?.recordActivity();
-  if (current !== "admin") leaveAdmin();
+  if (current !== "admin") {
+    leaveAdmin();
+    if (previousRoute === "admin") void expireAdminSession("Your reviewer session ended. Sign in again.");
+  }
   if (current !== "admin") {
     rememberPublicRoute(current, current === "report" ? getActiveReportStep() : null);
   }

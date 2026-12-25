@@ -2,8 +2,21 @@ project_id = "flood-map-capstone"
 
 [auth]
 enable_signup = false
+# Keep local Auth aligned with the production reviewer password policy.
+minimum_password_length = 12
+
+# Keep local Auth aligned with the production reviewer-session boundary. The hosted
+# project must be checked separately because this file is not proof of remote state.
+[auth.sessions]
+timebox = "12h"
+inactivity_timeout = "30m"
 
 [functions.submit-report]
+verify_jwt = false
+
+[functions.public-photo]
+# The function checks the frontend origin and the database's explicit public release
+# before proxying a private JPEG; Supabase JWT verification is not used.
 verify_jwt = false
 
 [functions.admin-alert]
@@ -12,4 +25,9 @@ verify_jwt = false
 [functions.operator-control]
 # The function validates the Supabase access token and admins allowlist itself before
 # forwarding a fixed mode to the protected GitHub Actions deployment workflow.
+verify_jwt = false
+
+[functions.deployment-verify]
+# GitHub Actions presents a one-time HMAC proof; the function consumes the private
+# server-side claim before Pages can publish. Supabase JWT verification is not used.
 verify_jwt = false

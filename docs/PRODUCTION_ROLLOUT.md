@@ -2,14 +2,43 @@
 
 ## Hosted hardening status
 
-The connected project `lhpshpcdoxcaxpmanosr` has now received the transactional migration `ppfm_mfa_barangay_hardening`. It installs the signed `aal2` plus allowlist check in `public.is_admin()`, the private 66-row `flood_private.report_barangay_boundaries` table, canonical barangay/coordinate triggers, and the rounded-public-coordinate city trigger. The `submit-report` and `operator-control` Edge Functions are active with the matching PR code and JWT gateway verification remains intentionally disabled because each function performs its own checks. A read-only smoke check confirmed 66 valid boundary rows, anonymous `is_admin()` returns `false`, both functions boot, and the project still has zero reports and zero Storage objects. The hosted Auth aggregate currently has one allowlist row but zero verified TOTP factors, so reviewer/operator access is intentionally fail-closed until the project owner enrolls and verifies an authenticator app for that account.
+This document is a rollout gate, not a live status feed. Source files, database migrations, and deployed
+Edge Function bundles can drift; a green source test does not prove that the connected Supabase project
+has the matching contract. The pre-repair read-only audit found that the hosted `operator-control` bundle
+was older than the repository contract and that `public.claim_operator_request` plus
+`flood_private.operator_control_requests` were absent. A controlled repair subsequently applied the
+claim/consumption SQL and deployed the matching `operator-control` and `deployment-verify` bundles; a
+separate read-only verification confirmed the table, both RPCs, and both active functions. This is not a
+production activation: no Pages workflow was triggered, and the hosted `admin-alert` function plus its
+optional email path remain inactive. Re-run the required hosted checks below before using the controller
+or enabling anonymous reporting.
 
-The hosted change does **not** complete the launch checklist below: an operator still must perform the authenticated password-only versus verified-MFA tests, a real Turnstile submission, reviewer release checks, and the remaining privacy, Storage, Realtime, and wrapper checks. Do not treat the database migration as approval to expose anonymous reporting until those checks pass.
+Before treating the project as ready, independently verify that:
+
+- the boundary, privacy, aggregation, and operator-claim SQL is applied;
+- `to_regclass('flood_private.operator_control_requests')`,
+  `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')`, and
+  `to_regprocedure('public.consume_operator_request(uuid,text)')` are non-null;
+- the deployed `operator-control` source includes the claim/replay/rate-limit/HMAC-proof path;
+- the deployed `deployment-verify` function consumes each claim exactly once;
+- the live Edge Function list and alert configuration match the notification design;
+- each allowlisted Auth user has an appropriate verified TOTP factor and the hosted password,
+  notification, session, and recovery policies meet the requirements below.
+
+No source check, local build, connector read, or APK installation performs a hosted deployment,
+changes Auth, creates an administrator, or activates a Pages mode.
 
 The frontend source is configured for the shared Supabase project and approved web origin:
 
 - Supabase project: `lhpshpcdoxcaxpmanosr`
 - Web origin: `https://flood-map-capstone.pages.dev`
+
+The protected Pages workflow intentionally pins `PPFM_CLAIM_VERIFY_URL` to
+`https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/deployment-verify`; it is not a
+workflow input and must not become one. Before activation, verify that this URL belongs to the
+same Supabase project named above and that its deployed bundle matches this branch. A project
+migration requires a coordinated, reviewed update to this workflow and the other project-bound
+frontend/controller configuration; changing only the URL is not a valid deployment.
 
 The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting yet:** the application intentionally fails closed until every item below is complete.
 
@@ -23,21 +52,24 @@ The public map, statistics, advisories, and reviewer UI use that shared service.
 
 ## Operator-owned prerequisites
 
-1. Apply `schema.sql`, `supabase/city-boundary.sql`, `supabase/aggregation.sql`, and `supabase/verified-metrics.sql` with an owner PostgreSQL connection. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. The metrics patch must be applied to remove the former public approval-rate aggregate, which could reveal pending/rejected report volume. The schema also fails closed for privacy: exact coordinates, original notes, precise submission times, and original photo paths become reviewer-only. Existing phase-one public releases are hidden until an allowlisted reviewer makes a fresh location, note, and photo release decision. Verify `flood_private.report_city_boundary` and `flood_private.report_barangay_boundaries` exist, the `reports_city_boundary`, `reports_barangay_boundary`, and `reports_public_city_boundary` triggers are installed, a mismatched barangay is rejected by `insert_resident_report`, and a test point outside Puerto Princesa returns `outside`. The `public.is_admin()` function must require a signed `aal2` session.
+1. Apply `schema.sql`, `supabase/city-boundary.sql`, `supabase/aggregation.sql`, and `supabase/verified-metrics.sql` with an owner PostgreSQL connection. For an existing project that already has the privacy-release schema but lacks the publication audit fields, apply the idempotent `supabase/publication-audit.sql` migration before deploying the matching frontend. The boundary SQL is large; use the direct/session-pooler `psql` process described in `supabase/README.md`, not a browser-console paste. The metrics patch must be applied to remove the former public approval-rate aggregate, which could reveal pending/rejected report volume. The schema also fails closed for privacy: exact coordinates, original notes, precise submission times, and original photo paths become reviewer-only. Existing phase-one public releases are hidden until an allowlisted reviewer makes a fresh location, note, and photo release decision. Verify `flood_private.report_city_boundary` and `flood_private.report_barangay_boundaries` exist, the `reports_city_boundary`, `reports_barangay_boundary`, and `reports_public_city_boundary` triggers are installed, a mismatched barangay is rejected by `insert_resident_report`, and a test point outside Puerto Princesa returns `outside`. The `public.is_admin()` function must require a signed `aal2` session; the publication audit migration must make later release changes record `auth.uid()` and server time.
 2. In Cloudflare Turnstile, create a site for exactly `flood-map-capstone.pages.dev` and configure the `submit_report` action. Put the public site key in `js/config.js`; keep the secret out of the repository. The Arena/local preview cannot use this hostname-bound production key; its report screen links to the approved published site instead of bypassing the check.
-3. Generate independent `IP_HASH_KEY` and `REPORT_WEBHOOK_SECRET` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and, only if email alerts are desired, the documented Resend settings.
-4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `admin-alert` only after its mail secrets and webhook are configured.
+3. Generate independent `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, and `GITHUB_DISPATCH_PROOF` values, then create the required Edge secrets: `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `REPORT_WEBHOOK_SECRET`, `GITHUB_DISPATCH_PROOF`, and, only if email alerts are desired, the documented Resend settings. The proof secret must be identical in `operator-control` and `deployment-verify`, must never be put in GitHub Actions, and must not be reused for another purpose.
+4. Deploy `submit-report` with JWT verification disabled only because it independently verifies Turnstile, origin, rate limit, request idempotency, and the database RPC. Deploy `public-photo` with JWT verification disabled only because it independently verifies the origin, exact object path, and database release before proxying a JPEG. The default reviewer notification path is the authenticated Realtime queue and pending dashboard; do not list email as available unless the optional `admin-alert` function, mail secrets, webhook, and HST-09 have all passed. Apply the operator claim repair SQL or full schema first, then deploy the matching `operator-control` and `deployment-verify` bundles with the proof secret; do not enable the controller until both functions and `consume_operator_request` are verified together.
 5. Verify each Supabase Auth user matches an existing `public.admins` allowlist row. The private master controller can start a one-time TOTP enrollment for an authenticated account with no verified factor; the operator must add the displayed setup key to an authenticator app and submit the current code. Do not add an unreviewed administrator automatically. Test a password-only reviewer token and confirm `public.is_admin()` returns false; after a successful MFA challenge, confirm it returns true for the allowlisted account.
 6. In Supabase Auth, enforce a minimum reviewer password length of **12 characters**, enable breached-password screening, keep TOTP MFA enabled, and enable the password-changed notification email. These are server-side controls: the recovery form repeats the password minimum for immediate feedback but cannot replace the hosted Auth policy.
+7. In the hosted Auth session settings, set `sessions_inactivity_timeout` to **30 minutes** and `sessions_timebox` to **12 hours**. The checked-in `[auth.sessions]` block in `supabase/config.toml` keeps local Auth parity but does not change the hosted project by itself; read the hosted values back after applying them and treat zero or missing values as a release blocker. The browser inactivity warning remains a user-facing early sign-out, not the security boundary.
+8. Approve and activate [RETENTION_POLICY.md](RETENTION_POLICY.md) before intake. Configure an owner-controlled scheduled reconciliation that starts with `supabase/retention-preview.sql`, deletes Storage objects through the Storage API before deleting expired report rows, preserves released objects until their report expires, records dry-run/execute counts, and retains no raw resident fields in the audit output. Verify the scheduler, private bucket behavior, and a staging purge before enabling public intake; the source policy and preview do not activate deletion by themselves.
 
 ## Required hosted acceptance checks
 
 - Submit one valid report from the Pages origin with a fresh Turnstile token; expect one pending row and, if enabled, one sanitized private JPEG object.
 - Confirm an outside-city pin is rejected by the exact boundary RPC and no photo remains.
-- Sign in as the existing allowlisted reviewer, inspect a pending record, and verify it. The reviewer must explicitly choose an approximate (roughly 220-metre grid-snapped) public location or withhold it; for every resident note, choose to withhold it, publish the original, or enter a one-report redaction; and explicitly choose whether any photo is public. Confirm withheld reports have no public map pin, withheld notes are absent from the map popup, the displayed report date has no time, and withheld photos cannot download.
+- Sign in as the existing allowlisted reviewer, inspect a pending record, and verify it. The reviewer must explicitly choose an approximate (roughly 220-metre grid-snapped) public location or withhold it; for every resident note, choose to withhold it, publish the original, or enter a one-report redaction; and explicitly choose whether any photo is public. Confirm withheld reports have no public map pin, withheld notes are absent from the map popup, the displayed report date has no time, withheld photos cannot download, and a released photo loads through `public-photo` without exposing the private Storage route.
 - From a fresh anonymous and a non-allowlisted Auth session, request `reports?select=lat,lng,note,photo_path,created_at,reviewed_at`; expect a column-permission error. Confirm the public map requests only `public_lat`, `public_lng`, `public_note`, `public_photo_path`, and `public_reported_at` aliases and never receives private fields.
 - Review all pre-phase-two public reports using **Change public release** before deciding whether any should return to the public map. Do not bulk-copy exact locations, raw notes, precise timestamps, or photo paths into public fields.
 - Request a password reset for the allowlisted reviewer, open the one-time email link at the approved Pages origin, set a new password, and confirm the reviewer can sign in again. Check that the reset token is not left in the address bar.
+- In an isolated staging project or a separately approved controlled check, dispatch one operator request and confirm the first workflow verification consumes it; submit the same mode, request ID, and proof again and expect claim rejection before build/upload. Also confirm an altered mode or proof cannot consume the claim. Do not use a live production claim as a test fixture.
 - Confirm non-allowlisted Auth users cannot review, edit advisories, or access pending/private media.
-- Check Realtime review notification, private photo access, rate-limit behavior, and any configured alert delivery.
+- Check Realtime review notification, private reviewer photo access, release-gated public-photo delivery, rate-limit behavior, and any configured alert delivery.
 - Only after those checks pass, publish rebuilt Android and Windows wrappers with the explicitly selected maintenance or deployed build mode. Both wrappers use the same PPFM artwork and retain direct access to the shared application routes on the same Pages origin; they must not be released as independent local-data clients. The CI workflows intentionally retain their build outputs only as short-lived Actions artifacts; a signed/public release is an operator decision after this checklist passes.

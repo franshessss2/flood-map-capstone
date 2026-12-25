@@ -4,7 +4,9 @@ export class HttpError extends Error {
   }
 }
 
-export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+// Match UUIDs with an RFC 4122 version and variant so the operator and workflow
+// boundaries reject nil/versionless identifiers before they create a durable claim.
+export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-)[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -22,6 +24,26 @@ export function serverKey() {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!key) throw new Error("Missing Supabase server key");
   return key;
+}
+
+export function canonicalSupabaseBaseUrl(value: unknown) {
+  try {
+    if (typeof value !== "string" || !value.trim()) throw new Error();
+    const url = new URL(value.trim());
+    if (
+      url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search ||
+      url.hash
+    ) {
+      throw new Error();
+    }
+    return url.origin;
+  } catch {
+    throw new Error("SUPABASE_URL must be an HTTPS origin");
+  }
+}
+
+export function supabaseBaseUrl() {
+  return canonicalSupabaseBaseUrl(requireEnv("SUPABASE_URL"));
 }
 
 export async function readJson(request: Request, limit: number): Promise<unknown> {
@@ -78,7 +100,7 @@ export function handleError(error: unknown, headers?: Headers) {
 }
 
 export async function supabase(path: string, options: RequestInit = {}) {
-  const url = requireEnv("SUPABASE_URL").replace(/\/$/, "");
+  const url = supabaseBaseUrl();
   const key = serverKey();
   const headers = new Headers(options.headers);
   headers.set("apikey", key);
@@ -116,6 +138,21 @@ export async function digest(value: string, secret?: string) {
     ["sign"],
   );
   return hex(await crypto.subtle.sign("HMAC", key, input));
+}
+
+export async function verifyHmacHex(value: string, secret: string, signature: string) {
+  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const parts = signature.match(/../g);
+  if (!parts) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const provided = Uint8Array.from(parts, (part) => Number.parseInt(part, 16));
+  return crypto.subtle.verify("HMAC", key, provided, new TextEncoder().encode(value));
 }
 
 function hex(buffer: ArrayBuffer) {

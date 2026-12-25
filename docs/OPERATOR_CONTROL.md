@@ -44,14 +44,30 @@ The function performs all of the following before dispatching anything:
 1. validates the method, bearer token, JSON shape, exact mode, and UUID;
 2. asks Supabase Auth to validate the access token;
 3. asks PostgREST to evaluate `public.is_admin()` with the operator's own token, which checks both the existing `public.admins` allowlist and the signed `aal2` MFA claim;
-4. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
+4. records a private request claim keyed by the UUID, mode, and allowlisted operator. A
+   request UUID is an immutable one-time claim and can never be accepted again; a replay returns
+   the same accepted response without dispatching another workflow, conflicting reuse is rejected,
+   and distinct operator requests are limited to five per fifteen minutes;
+5. creates a one-time HMAC proof over the exact mode and request UUID, then includes it in the
+   fixed workflow dispatch. The workflow sends that proof to the private `deployment-verify`
+   Edge Function, which atomically consumes the claim before the Pages upload. A proof cannot be
+   reused after consumption;
+6. dispatches the fixed `master` ref of the fixed PPFM repository to the fixed
    `.github/workflows/deploy-pages.yml` workflow using a server-side GitHub token.
 
 A successful dispatch returns HTTP `202`:
 
 ```json
-{"status":"accepted","mode":"maintenance","request_id":"..."}
+{"status":"accepted","mode":"maintenance","request_id":"...","replayed":false}
 ```
+
+A repeated request with the same operator, UUID, and mode returns `202` with `replayed:true`
+without dispatching another workflow. Reusing a UUID for another operator or mode returns a
+conflict. Request IDs remain as private replay tombstones; database maintenance must not delete
+them or a previously used UUID could become claimable again. The claim is deliberately recorded
+before the external GitHub call: this gives the control boundary at-most-once dispatch behavior.
+If a dispatch returns an unavailable error, inspect the fixed Actions workflow before issuing a
+new UUID; a lost response can be indeterminate and must not be retried blindly.
 
 The function never returns a GitHub URL or a deployment credential. Authentication failures,
 invalid requests, and dispatch failures return generic JSON errors without provider response
@@ -79,6 +95,9 @@ An operator must configure these values outside the repository before enabling t
 
 - `GITHUB_DEPLOY_TOKEN`: a narrowly scoped GitHub token or GitHub App token that can dispatch
   this repository's Actions workflow; never put it in the APK or a GitHub workflow file.
+- `GITHUB_DISPATCH_PROOF`: an independent random value of at least 32 bytes shared by the
+  `operator-control` and `deployment-verify` Edge Functions. It is used to create and verify a
+  one-time HMAC proof; do not place this secret in the APK or GitHub Actions secrets.
 - the existing server-side Supabase key configuration used by the shared Edge Function helper;
   the function uses `SUPABASE_PUBLIC_KEY` or the managed `SUPABASE_ANON_KEY` as the API key
   while PostgREST evaluates `public.is_admin()` with the user's bearer token. The server key
@@ -87,12 +106,16 @@ An operator must configure these values outside the repository before enabling t
 
 The function is configured with `verify_jwt = false` because it performs the Auth token and
 allowlist checks itself. This is not an anonymous endpoint: a valid Supabase access token and
-an allowlisted user are both required.
+an allowlisted user are both required. The companion `deployment-verify` function also has JWT
+verification disabled, but accepts only the HMAC proof and atomically consumes a private claim;
+it never accepts a bearer token or a client-selected deployment URL.
 
 ### GitHub Actions production environment
 
 Configure the `ppfm-production` environment on the repository with:
 
+- required deployment reviewers and any organization approval rules; an environment name alone
+  does not create an approval gate;
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`, restricted to the Pages deployment needed by this project
 - `CLOUDFLARE_PAGES_PROJECT`
