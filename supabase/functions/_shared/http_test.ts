@@ -1,6 +1,6 @@
 import { equal, notEqual, throws } from "node:assert/strict";
 import { clientIp } from "./client-ip.ts";
-import { canonicalSupabaseBaseUrl, digest, HttpError, verifyHmacHex } from "./http.ts";
+import { canonicalSupabaseBaseUrl, digest, HttpError, uuidPattern, verifyHmacHex } from "./http.ts";
 
 function request(headers: HeadersInit = {}) {
   return new Request("https://example.test/submit-report", { headers });
@@ -70,6 +70,28 @@ Deno.test("Supabase server URLs are canonical HTTPS origins without credentials 
     ]
   ) {
     throws(() => canonicalSupabaseBaseUrl(value));
+  }
+});
+
+Deno.test("UUID identifiers require an RFC version and variant", () => {
+  for (
+    const value of [
+      "11111111-1111-4111-8111-111111111111",
+      "22222222-2222-4222-8222-222222222222",
+      "ABCDEFAB-CDEF-5ABC-9ABC-ABCDEFABCDEF",
+    ]
+  ) {
+    equal(uuidPattern.test(value), true);
+  }
+  for (
+    const value of [
+      "00000000-0000-0000-0000-000000000000",
+      "11111111-1111-0111-8111-111111111111",
+      "11111111-1111-4111-7111-111111111111",
+      "not-a-uuid",
+    ]
+  ) {
+    equal(uuidPattern.test(value), false);
   }
 });
 

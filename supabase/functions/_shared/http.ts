@@ -4,7 +4,9 @@ export class HttpError extends Error {
   }
 }
 
-export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+// Match UUIDs with an RFC 4122 version and variant so the operator and workflow
+// boundaries reject nil/versionless identifiers before they create a durable claim.
+export const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-)[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
