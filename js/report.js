@@ -28,6 +28,16 @@ let sending = false;
 let activeStep = 1;
 let photoPreview;
 let photoSelection = 0;
+
+function localPhotoUrl(value) {
+  if (typeof value !== "string" || !value.startsWith("blob:")) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "blob:" && url.origin === globalThis.location?.origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
 // Keep an attempted report's UUID only in memory. If a response is lost after the
 // server commits, the next user-initiated retry can resolve as the same submission.
 let reportRequestId;
@@ -483,8 +493,9 @@ function updateSummary() {
   $("#summary-depth").textContent = selectedDepth ? D[selectedDepth.value][0] : "—";
   $("#summary-note").textContent = $("#fn").value.trim() || "No note provided";
   $("#summary-photo-text").textContent = $("#fp").files[0] ? "Photo attached" : "No photo attached";
-  $("#summary-photo").hidden = !photoPreview;
-  if (photoPreview) $("#summary-photo").src = photoPreview;
+  const safePreview = localPhotoUrl(photoPreview);
+  $("#summary-photo").hidden = !safePreview;
+  if (safePreview) $("#summary-photo").src = safePreview;
   else $("#summary-photo").removeAttribute("src");
 }
 
