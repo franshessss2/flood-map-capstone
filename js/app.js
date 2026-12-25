@@ -47,6 +47,19 @@ const views = {
   accessibility: () => {}
 };
 
+function renderView(name) {
+  switch (name) {
+    case "map": return views.map();
+    case "report": return views.report();
+    case "stats": return views.stats();
+    case "advisories": return views.advisories();
+    case "admin": return views.admin();
+    case "privacy": return views.privacy();
+    case "accessibility": return views.accessibility();
+    default: return views.map();
+  }
+}
+
 let currentRoute = "map";
 let inactivityGuard;
 
@@ -138,7 +151,7 @@ function route(focus = false) {
     heading.focus();
   }
   scheduleAdaptiveViewport();
-  Promise.resolve(views[current]()).catch(error => toast(error.message));
+  Promise.resolve(renderView(current)).catch(error => toast(error.message));
   requestAnimationFrame(alignVisitedView);
 }
 
