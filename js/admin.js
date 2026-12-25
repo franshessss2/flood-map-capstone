@@ -615,6 +615,7 @@ async function signOutAdmin(message = "") {
   leaveAdmin();
   $("#tb").replaceChildren();
   $("#dt").replaceChildren();
+  void showDetails(null);
   $("#filter-form").reset();
   $("#realtime-status").textContent = "";
   resetAdvisoryEditor();
