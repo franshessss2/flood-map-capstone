@@ -20,7 +20,7 @@ function handlerFor({
 }: {
   released?: boolean;
   contentType?: string;
-  bytes?: Uint8Array;
+  bytes?: Uint8Array<ArrayBuffer>;
 } = {}) {
   const lookups: Array<{ reportId: string; path: string }> = [];
   const downloads: string[] = [];
@@ -146,7 +146,7 @@ Deno.test("photo delivery cancels an oversized stream before reading another chu
     cancel() {
       canceled = true;
     },
-  });
+  }, { highWaterMark: 0 });
   const handler = createPublicPhotoHandler({
     allowedOrigins: () => [appOrigin],
     lookupRelease: () => Promise.resolve(true),
