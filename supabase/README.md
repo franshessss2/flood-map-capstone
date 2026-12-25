@@ -15,7 +15,12 @@
    Verify `to_regclass('flood_private.operator_control_requests')`,
    `to_regprocedure('public.claim_operator_request(uuid,uuid,text)')`, and
    `to_regprocedure('public.consume_operator_request(uuid,text)')` are non-null before
-   moving to the controller deployment step.
+   moving to the controller deployment step. For an existing project whose privacy-release
+   functions predate the publication audit fields, apply the idempotent
+   [`publication-audit.sql`](publication-audit.sql) migration as the database owner before
+   deploying the matching frontend. Verify `to_regclass('public.reports')` has
+   `publication_updated_by` and `publication_updated_at`, and that the reviewer RPC definitions
+   return and assign both fields.
 
 2. In Supabase Auth settings, turn off new user signups, set the hosted minimum password length to `12`, keep TOTP MFA enabled, and require each CDRRMO reviewer or operator to enroll a verified authenticator-app factor before access is granted. The `minimum_password_length = 12` value in [config.toml](config.toml) keeps local parity but does not prove hosted state. Set the hosted session inactivity timeout to `30m` and the session timebox to `12h`; read all three values back after saving. The `[auth.sessions]` block in [config.toml](config.toml) documents local parity but does not prove hosted state. Create each user's account in Authentication → Users and copy its UUID into the allowlist. The private master controller can start the one-time TOTP enrollment after password sign-in when no verified factor exists; the operator enters the displayed setup key in an authenticator app and submits the current code. New accounts have no moderation or deployment access until this row exists and the session reaches `aal2`. A browser inactivity timer is only an early cleanup path; hosted Auth expiry remains authoritative.
 
