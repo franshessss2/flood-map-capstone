@@ -45,6 +45,12 @@ function noStoreFetch(input, init = {}) {
   return globalThis.fetch(input, { ...init, cache: "no-store" });
 }
 
+function notifyAuthExpired(reason) {
+  session = false;
+  if (typeof globalThis.CustomEvent !== "function" || typeof globalThis.dispatchEvent !== "function") return;
+  globalThis.dispatchEvent(new CustomEvent("ppfm:auth-expired", { detail: { reason } }));
+}
+
 function rememberFreshness(key, response) {
   if (!key) return;
   const sharedCachedAt = Number(response.headers.get("x-ppfm-cached-at"));
@@ -58,13 +64,21 @@ async function adminSdk() {
   requireLive();
   if (!sdkPromise) {
     sdkPromise = loadScript(new URL("../vendor/supabase/supabase.js", import.meta.url).href, () => Boolean(globalThis.supabase))
-      .then(() => globalThis.supabase.createClient(origin, CFG.SUPABASE_KEY, {
-        // Review sessions are intentionally memory-only. A one-time recovery link is the
-        // sole exception: Supabase may read it once to let the reviewer set a new password.
-        auth: { persistSession: false, detectSessionInUrl: isPasswordRecoveryUrl(), autoRefreshToken: true },
-        global: { fetch: noStoreFetch },
-        realtime: { worker: false }
-      })).catch(error => { sdkPromise = null; throw error; });
+      .then(() => {
+        const sdk = globalThis.supabase.createClient(origin, CFG.SUPABASE_KEY, {
+          // Review sessions are intentionally memory-only. A one-time recovery link is the
+          // sole exception: Supabase may read it once to let the reviewer set a new password.
+          auth: { persistSession: false, detectSessionInUrl: isPasswordRecoveryUrl(), autoRefreshToken: true },
+          global: { fetch: noStoreFetch },
+          realtime: { worker: false }
+        });
+        if (typeof sdk.auth.onAuthStateChange === "function") {
+          sdk.auth.onAuthStateChange(event => {
+            if (event === "SIGNED_OUT" || event === "TOKEN_REFRESH_FAILED") notifyAuthExpired(event);
+          });
+        }
+        return sdk;
+      }).catch(error => { sdkPromise = null; throw error; });
   }
   return sdkPromise;
 }
@@ -147,6 +161,7 @@ const SDK_GENERIC_ERROR = "The shared service could not complete that request. T
 function sdkError(error) {
   const status = Number(error?.status) || 0;
   const denied = status === 401 || status === 403 || error?.code === "42501";
+  if (denied) notifyAuthExpired("protected-request-denied");
   return new RequestError(
     denied ? "The shared service denied that request." : SDK_GENERIC_ERROR,
     status,

@@ -378,6 +378,7 @@ export const FILIPINO = Object.freeze({
   "Enter the current code from your authenticator app.": "Ilagay ang kasalukuyang code mula sa iyong authenticator app.",
   "MFA verification did not produce a secure reviewer session.": "Hindi nakagawa ang MFA verification ng secure na session ng tagasuri.",
   "The account is not an authorized PPFM reviewer.": "Hindi awtorisadong tagasuri ng PPFM ang account.",
+  "Your reviewer session ended. Sign in again.": "Natapos ang session ng tagasuri. Mag-log in muli.",
   "That verification code was not accepted. Check the code and try again.": "Hindi tinanggap ang verification code. Suriin ang code at subukang muli.",
   "MFA verification was canceled.": "Kinansela ang MFA verification.",
   "Enter the current 6 to 8 digit code from your authenticator app.": "Ilagay ang kasalukuyang 6 hanggang 8 digit na code mula sa iyong authenticator app.",
