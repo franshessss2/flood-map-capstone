@@ -89,6 +89,25 @@ Deno.test("photo delivery rejects non-JPEG and oversized Storage responses", asy
   equal((await oversized.handler(request(photoPath))).status, 404);
 });
 
+Deno.test("invalid Storage metadata cancels the upstream response", async () => {
+  let canceled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    cancel() {
+      canceled = true;
+    },
+  });
+  const handler = createPublicPhotoHandler({
+    allowedOrigins: () => [appOrigin],
+    lookupRelease: () => Promise.resolve(true),
+    downloadPhoto: () => Promise.resolve(new Response(stream, {
+      headers: { "content-length": "1e3", "content-type": "image/jpeg" },
+    })),
+  });
+
+  equal((await handler(request(photoPath))).status, 404);
+  equal(canceled, true);
+});
+
 Deno.test("photo delivery accepts a bounded JPEG stream without Content-Length", async () => {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {

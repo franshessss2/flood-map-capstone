@@ -85,6 +85,14 @@ function unavailable() {
   return new HttpError(404, "photo_unavailable", "The public photo is unavailable.");
 }
 
+async function cancelBody(response: Response) {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // The response is already being rejected; cancellation is only connection cleanup.
+  }
+}
+
 async function publicPhotoReleased(reportId: string, path: string) {
   const response = await supabase(
     "/rest/v1/reports?select=public_photo_path,status,location_visibility,photo_visibility" +
@@ -136,12 +144,17 @@ export function createPublicPhotoHandler({
       const source = await downloadPhoto(photo.path);
       const contentType = source.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
       const declaredLengthHeader = source.headers.get("content-length");
-      const declaredLength = declaredLengthHeader === null ? null : Number(declaredLengthHeader);
+      const declaredLengthText = declaredLengthHeader?.trim() ?? null;
+      const declaredLength = declaredLengthText === null ? null : Number(declaredLengthText);
       if (
         contentType !== "image/jpeg" ||
-        (declaredLength !== null &&
-          (!Number.isSafeInteger(declaredLength) || declaredLength < 0 || declaredLength > maxPhotoBytes))
+        (declaredLengthText !== null &&
+          (!/^\d+$/.test(declaredLengthText) ||
+            !Number.isSafeInteger(declaredLength) ||
+            declaredLength < 0 ||
+            declaredLength > maxPhotoBytes))
       ) {
+        await cancelBody(source);
         throw unavailable();
       }
 
