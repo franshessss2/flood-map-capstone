@@ -204,6 +204,14 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
+test("dynamic third-party scripts wait for API methods after onload", async () => {
+  const dom = await source("js/dom.js");
+  assert.match(dom, /let loaded = false;/);
+  assert.match(dom, /const checkReady = \(\) =>/);
+  assert.match(dom, /setTimeout\(checkReady, 25\)/);
+  assert.match(dom, /loaded \? "A required service could not initialize/);
+});
+
 test("native wrappers and installed PWA support both maintenance and deployed startup modes", async () => {
   const [desktop, desktopPrepare, android, androidBuild, androidManifest, androidTheme, desktopPackage, manifest] = await Promise.all([
     source("desktop/main.cjs"),

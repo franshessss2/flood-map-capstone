@@ -110,16 +110,33 @@ export function loadScript(url, ready) {
     const script = node("script");
     script.src = url;
     script.async = true;
+    let loaded = false;
+    let settled = false;
     const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
       script.remove();
-      reject(new Error("A required service did not load. Try again online."));
+      reject(new Error(loaded ? "A required service could not initialize." : "A required service did not load. Try again online."));
     }, 15000);
+    const checkReady = () => {
+      if (settled || !loaded) return;
+      if (ready()) {
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+        return;
+      }
+      // A third-party API can publish its global before attaching its methods. Keep
+      // checking briefly after onload instead of treating that partial object as ready.
+      setTimeout(checkReady, 25);
+    };
     script.onload = () => {
-      clearTimeout(timer);
-      if (ready()) resolve();
-      else reject(new Error("A required service could not initialize."));
+      loaded = true;
+      checkReady();
     };
     script.onerror = () => {
+      if (settled) return;
+      settled = true;
       clearTimeout(timer);
       script.remove();
       reject(new Error("A required service could not load. Try again online."));
