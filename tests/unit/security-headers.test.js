@@ -19,6 +19,8 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
     assert.ok(csp.includes(expectedConnectSources), "CSP must allow only the configured Supabase API and realtime origins");
     assert.doesNotMatch(csp, /https:\/\/\*\.supabase\.co|wss:\/\/\*\.supabase\.co/);
     assert.match(csp, /default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'/);
+    assert.match(csp, /https:\/\/challenges\.cloudflare\.com/);
+    assert.match(csp, /https:\/\/\*\.challenges\.cloudflare\.com/);
   }
 
   assert.match(headers, /frame-ancestors 'none'/);
