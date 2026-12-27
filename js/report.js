@@ -403,7 +403,10 @@ async function ensureWidget(force = false) {
   }
   widgetLoading = true;
   try {
-    await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", () => Boolean(globalThis.turnstile));
+    await loadScript(
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+      () => typeof globalThis.turnstile?.render === "function"
+    );
     await waitForTurnstileReady();
     // A concurrent attempt may have rendered the widget while this one waited.
     if (widget != null) return;
