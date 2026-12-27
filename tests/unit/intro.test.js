@@ -198,6 +198,8 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.doesNotMatch(config, /TURNSTILE_SECRET_KEY|IP_HASH_KEY|REPORT_WEBHOOK_SECRET|SERVICE_ROLE/i);
   assert.match(report, /action: "submit_report"/);
   assert.match(report, /api\.ready\(\(\) =>/);
+  assert.match(report, /typeof api\.render !== "function"/);
+  assert.match(report, /using render fallback/);
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 

@@ -358,8 +358,16 @@ function challengeUnavailableMessage() {
 function waitForTurnstileReady() {
   return new Promise((resolve, reject) => {
     const api = globalThis.turnstile;
-    if (!api || typeof api.ready !== "function") {
+    if (!api || typeof api.render !== "function") {
       reject(new Error(challengeUnavailableMessage()));
+      return;
+    }
+    // Some hosted Turnstile API variants expose render() without the optional ready()
+    // helper. Rendering is the supported readiness boundary in that case; the server
+    // still requires a valid Siteverify token before accepting a report.
+    if (typeof api.ready !== "function") {
+      console.warn("PPFM Turnstile API has no ready() helper; using render fallback");
+      resolve();
       return;
     }
     const timer = setTimeout(() => reject(new Error(challengeUnavailableMessage())), 15_000);
