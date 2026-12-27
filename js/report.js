@@ -355,6 +355,21 @@ function challengeUnavailableMessage() {
   return "Security check unavailable. Reconnect or reload to try again.";
 }
 
+function waitForTurnstileReady() {
+  return new Promise((resolve, reject) => {
+    const api = globalThis.turnstile;
+    if (!api || typeof api.ready !== "function") {
+      reject(new Error(challengeUnavailableMessage()));
+      return;
+    }
+    const timer = setTimeout(() => reject(new Error(challengeUnavailableMessage())), 15_000);
+    api.ready(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 async function ensureWidget(force = false) {
   // A forced call is the resident asking for the check (or reconnecting), so it is not
   // dropped just because an earlier attempt is still loading.
@@ -381,6 +396,7 @@ async function ensureWidget(force = false) {
   widgetLoading = true;
   try {
     await loadScript("https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", () => Boolean(globalThis.turnstile));
+    await waitForTurnstileReady();
     // A concurrent attempt may have rendered the widget while this one waited.
     if (widget != null) return;
     widget = globalThis.turnstile.render("#turnstile", {
@@ -394,12 +410,14 @@ async function ensureWidget(force = false) {
         challenge = null;
         setChallengeMessage("The security check expired. Complete it again.");
       },
-      "error-callback": () => {
+      "error-callback": error => {
+        console.warn("PPFM Turnstile challenge error", error);
         challenge = null;
         setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
       }
     });
-  } catch {
+  } catch (error) {
+    console.warn("PPFM Turnstile failed to initialize", error);
     setChallengeMessage(challengeUnavailableMessage(), !challengeOriginApproved());
   } finally {
     widgetLoading = false;
