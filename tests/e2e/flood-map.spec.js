@@ -1349,14 +1349,16 @@ test("photo processing falls back when an older WebView does not support Image.d
   const submissions = [];
   await page.addInitScript(() => {
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
-    globalThis.turnstile = {
-      render(_target, options) {
-        queueMicrotask(() => options.callback("challenge-token"));
-        return 1;
-      },
-      reset() {}
-    };
+    globalThis.turnstile = {};
   });
+  await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
+    contentType: "application/javascript",
+    body: `globalThis.turnstile.render = function(_target, options) {
+      queueMicrotask(() => options.callback("challenge-token"));
+      return 1;
+    };
+    globalThis.turnstile.reset = function() {};`
+  }));
   await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
     const submission = JSON.parse(route.request().postData());
     submissions.push(submission);
