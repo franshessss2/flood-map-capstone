@@ -1350,7 +1350,6 @@ test("photo processing falls back when an older WebView does not support Image.d
   await page.addInitScript(() => {
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
     globalThis.turnstile = {
-      ready(callback) { queueMicrotask(callback); },
       render(_target, options) {
         queueMicrotask(() => options.callback("challenge-token"));
         return 1;
