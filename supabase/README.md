@@ -43,6 +43,7 @@
    npx supabase@3.5.0 secrets set --remote=YOUR_PROJECT_REF --env-file .env.local
    npx supabase@3.5.0 functions deploy submit-report --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy public-photo --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
+   npx supabase@3.5.0 functions deploy admin-photo --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy operator-control --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    npx supabase@3.5.0 functions deploy deployment-verify --remote=YOUR_PROJECT_REF --use-api --no-verify-jwt
    ```

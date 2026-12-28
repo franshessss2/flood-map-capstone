@@ -215,7 +215,12 @@ async function showDetails(row, focus = false) {
   if (focus) heading.focus();
   try {
     const url = await API.photo(row, true);
-    if (!url) return;
+    if (!url) {
+      // A photo that was downloaded but failed the type/size check must not look
+      // like a report with no photo at all; moderators need to know inspection failed.
+      if (version === detailVersion && row.photo_path) panel.append(node("small", "Photo unavailable.", "muted"));
+      return;
+    }
     if (version !== detailVersion) { if (url.startsWith("blob:")) URL.revokeObjectURL(url); return; }
     photoUrl = url;
     photo.src = url;
