@@ -7,7 +7,7 @@
 | Android app APK (`.github/workflows/build-android.yml`) | Gradle **debug** build (`assembleDebug`), signed with the ephemeral Android debug key | Installable for testing; not a production release signature. Updates signed with a different key cannot install over it. |
 | Operator/controller APK (`.github/workflows/build-operator.yml`) | Gradle **debug** build, verified in CI with `zipalign` + `apksigner verify` | Private controller only; same debug-key limitation. CI verification proves internal consistency, not publisher identity. |
 | Windows portable EXE (`.github/workflows/build-windows.yml`) | **Unsigned** portable Electron build | Windows SmartScreen/publisher warnings are expected until the owner signs with an Authenticode certificate or a cloud signing service. |
-| APK distributed via Drive (`PPFM.apk`, Google AI Studio build) | Outside this repo's workflows | Treat its signing identity as unverified from source; do not claim a publisher identity for it. |
+| Android APK (`PPFM.apk`) distributed via Google Drive and mirrored byte-identically (SHA-256 `55653abc…b993`) as the `android-build-2026-12-28` GitHub Release asset | Google AI Studio build, outside this repo's workflows | Treat its signing identity as unverified from source; do not claim a publisher identity for it. |
 
 Every workflow build now also uploads a `SHA256SUMS.txt` next to the artifact. A checksum proves the file you downloaded matches the file CI produced; it does **not** prove who published it. GitHub Actions artifact digests provide the same integrity signal for downloads taken from a run page.
 
@@ -38,3 +38,14 @@ No certificate or keystore exists in this repo, and none should ever be committe
 3. **Rotation & custody** — name one custodian, store credentials in the organisation's password vault, and rehearse restoring the keystore before the first signed release depends on it.
 
 Until those owner-held credentials exist, release notes must keep describing the builds as debug (Android) and unsigned (Windows), with `SHA256SUMS.txt` as the integrity evidence.
+
+## Versioning: when a formal `v1.0.0` happens
+
+Dated build tags (`windows-build-2026-12-28`, `android-build-2026-12-28`) are build snapshots, not semver releases, and make no production-readiness claim. Tag a formal `v1.0.0` only when **all** of the following are true, so the version number never outruns the evidence:
+
+1. Android release signing and Windows Authenticode signing are in place with owner-held credentials (above) and the release artifacts verify against the pinned certificates.
+2. The optional email-alert path is deployed live (`admin-alert` + `admin-alert-retry` + database webhook) and HST-09 passes in `docs/TEST_CASES.md`.
+3. Retention is activated on its schedule with a hosted read-only preview reviewed; any purge execution follows the separate owner-approved process in `docs/RETENTION_POLICY.md`.
+4. The deferred human evidence rounds are complete: manual accessibility testing on devices/screen readers (`docs/ACCESSIBILITY_CHECKLIST.md`), native-speaker Filipino review, and the boundary dataset owner sign-off (`data/BOUNDARIES.md`).
+
+Until then, keep tagging dated builds and keep describing them honestly as debug/unsigned in the release notes.

@@ -1,0 +1,45 @@
+name: Admin alert retry
+
+# Scheduled re-invocation of the admin-alert-retry Edge Function for outbox rows
+# whose retry time is due (see supabase/alert-outbox.sql). The job only sends a
+# signed POST; all selection, pending re-checks, and provider calls happen in the
+# function and the shared admin-alert core.
+#
+# Dormant until activated: set the repository secret ADMIN_ALERT_RETRY_SECRET to the
+# same value as the function's REPORT_WEBHOOK_SECRET (owner-held, never in source).
+# Without it the job warns and exits without calling anything. Deploying/activating
+# email alerts still requires the separate owner-approved secret set in
+# supabase/README.md and a passing HST-09 check.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retry-due-alerts:
+    name: Retry due alert outbox rows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://lhpshpcdoxcaxpmanosr.supabase.co
+      ADMIN_ALERT_RETRY_SECRET: ${{ secrets.ADMIN_ALERT_RETRY_SECRET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Invoke retry worker when configured
+        shell: bash
+        run: |
+          if [ -z "$ADMIN_ALERT_RETRY_SECRET" ]; then
+            echo "::warning::ADMIN_ALERT_RETRY_SECRET is not set; skipping alert retry (dormant until email alerts are activated)."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -X POST "$SUPABASE_URL/functions/v1/admin-alert-retry" \
+            -H "content-type: application/json" \
+            -H "x-flood-webhook-secret: $ADMIN_ALERT_RETRY_SECRET" \
+            --data '{}'
+          echo

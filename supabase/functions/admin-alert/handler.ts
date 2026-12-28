@@ -27,7 +27,13 @@ type AdminAlertDependencies = {
   now?: () => number;
 };
 
-function matchesSignature(request: Request, expectedSecret: string) {
+export type AlertProcessOutcome =
+  | "sent"
+  | "skipped_not_pending"
+  | "skipped_outside_delivery_window"
+  | "skipped_duplicate_or_exhausted";
+
+export function matchesSignature(request: Request, expectedSecret: string) {
   const encoder = new TextEncoder();
   const actual = encoder.encode(request.headers.get("x-flood-webhook-secret") ?? "");
   const expected = encoder.encode(expectedSecret);
@@ -140,8 +146,14 @@ function defaultSendEmail(payload: { id: string; dashboardUrl: string }) {
   });
 }
 
-export function createAdminAlertHandler(deps: AdminAlertDependencies = {}) {
-  const secret = deps.secret ?? (() => requireEnv("REPORT_WEBHOOK_SECRET"));
+// Shared alert core used by the INSERT webhook (admin-alert) and the scheduled
+// retry worker (admin-alert-retry). Returns the outcome status the webhook has
+// always responded with; throws when the provider rejects the send (after the
+// failure has been recorded in the outbox) so callers map it to unavailable.
+export async function processPendingReport(
+  id: string,
+  deps: AdminAlertDependencies = {},
+): Promise<AlertProcessOutcome> {
   const dashboardUrl = deps.dashboardUrl ?? adminDashboardUrl;
   const fetchReport = deps.fetchReport ?? defaultFetchReport;
   const recordAttempt = deps.recordAttempt ?? defaultRecordAttempt;
@@ -149,13 +161,47 @@ export function createAdminAlertHandler(deps: AdminAlertDependencies = {}) {
   const sendEmail = deps.sendEmail ?? defaultSendEmail;
   const now = deps.now ?? Date.now;
 
-  async function safeMark(id: string, outcome: AlertOutcome, errorCode?: string) {
+  async function safeMark(outcome: AlertOutcome, errorCode?: string) {
     try {
       await markOutcome(id, outcome, errorCode);
     } catch {
       console.error("Alert outbox outcome could not be recorded");
     }
   }
+
+  // Webhooks and retries are asynchronous. Re-check the current row state so a
+  // delayed notification cannot email reviewers about a report already reviewed.
+  const report = await fetchReport(id);
+  if (!report) {
+    await safeMark("skipped", "not_pending");
+    return "skipped_not_pending";
+  }
+  const age = now() - Date.parse(report.created_at);
+  if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1_000 || age < -60_000) {
+    await safeMark("skipped", "outside_window");
+    return "skipped_outside_delivery_window";
+  }
+
+  let attempt = 1;
+  try {
+    const recorded = await recordAttempt(id);
+    if (recorded === null) return "skipped_duplicate_or_exhausted";
+    attempt = recorded;
+  } catch {
+    console.error("Alert outbox attempt could not be recorded; sending anyway");
+  }
+
+  const email = await sendEmail({ id, dashboardUrl: dashboardUrl(), attempt });
+  if (!email.ok) {
+    await safeMark("failed", `resend_${email.status}`);
+    throw new Error(`Alert provider rejected the request (${email.status})`);
+  }
+  await safeMark("sent");
+  return "sent";
+}
+
+export function createAdminAlertHandler(deps: AdminAlertDependencies = {}) {
+  const secret = deps.secret ?? (() => requireEnv("REPORT_WEBHOOK_SECRET"));
 
   return async (request: Request) => {
     try {
@@ -174,35 +220,8 @@ export function createAdminAlertHandler(deps: AdminAlertDependencies = {}) {
       }
 
       const id = event.record.id.toLowerCase();
-      // Webhooks are asynchronous. Re-check the current row state so a delayed INSERT
-      // notification cannot email reviewers about a report that was already reviewed.
-      const report = await fetchReport(id);
-      if (!report) {
-        await safeMark(id, "skipped", "not_pending");
-        return respond({ status: "skipped_not_pending" });
-      }
-      const age = now() - Date.parse(report.created_at);
-      if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1_000 || age < -60_000) {
-        await safeMark(id, "skipped", "outside_window");
-        return respond({ status: "skipped_outside_delivery_window" });
-      }
-
-      let attempt = 1;
-      try {
-        const recorded = await recordAttempt(id);
-        if (recorded === null) return respond({ status: "skipped_duplicate_or_exhausted" });
-        attempt = recorded;
-      } catch {
-        console.error("Alert outbox attempt could not be recorded; sending anyway");
-      }
-
-      const email = await sendEmail({ id, dashboardUrl: dashboardUrl(), attempt });
-      if (!email.ok) {
-        await safeMark(id, "failed", `resend_${email.status}`);
-        throw new Error(`Alert provider rejected the request (${email.status})`);
-      }
-      await safeMark(id, "sent");
-      return respond({ status: "sent" });
+      const status = await processPendingReport(id, deps);
+      return respond({ status });
     } catch (error) {
       return handleError(error);
     }
