@@ -329,7 +329,9 @@ function intakeUnavailableMessage() {
 }
 
 const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
-const seededChallengeWidget = Boolean(globalThis.turnstile);
+// Browser tests explicitly opt into the seeded widget path. A real preview must not be
+// treated as valid merely because the third-party script created a partial global.
+const seededChallengeWidget = globalThis.__PPFM_TURNSTILE_TEST__ === true && Boolean(globalThis.turnstile);
 const turnstileScriptId = "turnstile-api";
 let turnstileApiPromise;
 
@@ -338,9 +340,9 @@ function challengeOriginApproved() {
 }
 
 function challengeCanRunHere() {
-  // A widget seeded before this module runs is allowed for automated tests; it never
-  // grants server access because the Edge Function still verifies the token independently.
-  // The real production widget remains restricted to the approved Pages origin.
+  // An explicitly seeded widget is allowed only for automated tests; it never grants
+  // server access because the Edge Function still verifies the token independently. The
+  // real production widget remains restricted to the approved Pages origin.
   return challengeOriginApproved() || seededChallengeWidget;
 }
 

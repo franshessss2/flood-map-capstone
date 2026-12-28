@@ -1349,6 +1349,7 @@ test("photo processing falls back when an older WebView does not support Image.d
   const submissions = [];
   await page.addInitScript(() => {
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
     globalThis.turnstile = {};
   });
   await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
@@ -1392,6 +1393,7 @@ test("legacy reference copying returns toast dismissal focus to its trigger", as
       value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) }
     });
     document.execCommand = command => command === "copy";
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
     globalThis.turnstile = {
       ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
@@ -1432,6 +1434,7 @@ test("a retry after an ambiguous intake failure reuses the same report UUID", as
   await page.addInitScript(() => {
     let callback;
     let number = 0;
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
     globalThis.turnstile = {
       ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
