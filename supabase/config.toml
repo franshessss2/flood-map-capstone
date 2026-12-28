@@ -28,6 +28,12 @@ verify_jwt = false
 [functions.admin-alert]
 verify_jwt = false
 
+[functions.admin-alert-retry]
+# Scheduled retry worker: validates the shared webhook secret itself and re-runs the
+# admin-alert core for outbox rows whose retry time is due. Deploy only together with
+# admin-alert after the Resend/webhook secrets exist; see supabase/README.md.
+verify_jwt = false
+
 [functions.operator-control]
 # The function validates the Supabase access token and admins allowlist itself before
 # forwarding a fixed mode to the protected GitHub Actions deployment workflow.

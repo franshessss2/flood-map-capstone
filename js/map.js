@@ -497,9 +497,17 @@ export async function drawMap({ preserveContent = false } = {}) {
     const nameMap = new Map(names.map(name => [name.toLocaleLowerCase("en-PH"), name]));
     const counts = groupCount(drawn, row => nameMap.get(row.barangay.toLocaleLowerCase("en-PH")) ?? row.barangay)
       .sort((a, b) => b[1] - a[1]);
-    $("#k1").textContent = drawn.length;
-    $("#k2").textContent = counts.length;
-    $("#k3").textContent = counts[0]?.[0] ?? "—";
+    // Phase-2 prep: when the server-cluster RPC answered for this viewport, its
+    // totals describe the identical filtered set, so the KPIs come from there.
+    // Individual rows are still fetched for the report list and filter options
+    // until report volume justifies skipping that fetch at low zoom; the drawn
+    // counts remain the fallback whenever no cluster totals are available.
+    const clusterTotals = clusters && Number.isFinite(Number(clusters.total)) ? clusters : null;
+    $("#k1").textContent = clusterTotals ? Number(clusters.total) : drawn.length;
+    $("#k2").textContent = clusterTotals && Number.isFinite(Number(clusters.barangay_count))
+      ? Number(clusters.barangay_count)
+      : counts.length;
+    $("#k3").textContent = clusterTotals ? (clusters.top_barangay ?? "—") : (counts[0]?.[0] ?? "—");
     for (const id of ["k1", "k2", "k3"]) $("#" + id).classList.remove("skeleton");
   } catch (error) {
     if (request !== sequence) return;
