@@ -187,21 +187,19 @@ test("the public entry and orientation pages follow the deployed mode marker", a
 });
 
 test("public reporting config uses the Turnstile site key without browser secrets", async () => {
-  const [page, bootstrap, config, report, api] = await Promise.all([
-    source("index.html"),
-    source("js/turnstile-bootstrap.js"),
+  const [config, report, api] = await Promise.all([
     source("js/config.js"),
     source("js/report.js"),
     source("js/api.js")
   ]);
 
-  assert.match(page, /src="\.\/js\/turnstile-bootstrap\.js"><\/script>/);
-  assert.match(page, /id="turnstile-api" src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit&amp;onload=ppfmTurnstileLoaded" defer/);
-  assert.match(bootstrap, /globalThis\.ppfmTurnstileLoaded = \(\) =>/);
   assert.match(config, /REPORT_MODE: "edge"/);
   assert.match(config, /TURNSTILE_SITE_KEY: "0x[0-9A-Za-z_-]+"/);
   assert.doesNotMatch(config, /TURNSTILE_SECRET_KEY|IP_HASH_KEY|REPORT_WEBHOOK_SECRET|SERVICE_ROLE/i);
   assert.match(report, /action: "submit_report"/);
+  assert.match(report, /turnstileApiUrl = "https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit"/);
+  assert.match(report, /script\.async = false/);
+  assert.match(report, /script\.defer = false/);
   assert.match(report, /waitForTurnstileRender/);
   assert.match(report, /api\.render\("#turnstile"/);
   assert.doesNotMatch(report, /api\.ready|loadScript/);

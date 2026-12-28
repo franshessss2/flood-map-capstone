@@ -332,7 +332,7 @@ const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
 // Browser tests explicitly opt into the seeded widget path. A real preview must not be
 // treated as valid merely because the third-party script created a partial global.
 const seededChallengeWidget = globalThis.__PPFM_TURNSTILE_TEST__ === true && Boolean(globalThis.turnstile);
-const turnstileScriptId = "turnstile-api";
+const turnstileApiUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 let turnstileApiPromise;
 
 function challengeOriginApproved() {
@@ -360,43 +360,53 @@ function challengeUnavailableMessage() {
 }
 
 function waitForTurnstileRender() {
-  const apiAvailable = typeof globalThis.turnstile?.render === "function";
-  const loadBoundaryReached = globalThis.__ppfmTurnstileLoaded === true || !challengeOriginApproved();
-  if (apiAvailable && loadBoundaryReached) return Promise.resolve(globalThis.turnstile);
+  // A complete widget seeded by an automated test is already past its load boundary.
+  if (seededChallengeWidget && typeof globalThis.turnstile?.render === "function") {
+    return Promise.resolve(globalThis.turnstile);
+  }
   if (turnstileApiPromise) return turnstileApiPromise;
   turnstileApiPromise = new Promise((resolve, reject) => {
-    const script = document.getElementById(turnstileScriptId);
-    const deadline = Date.now() + 15_000;
-    let timer;
+    const script = document.createElement("script");
+    script.src = turnstileApiUrl;
+    // This script is appended only when the resident reaches the review step. Explicitly
+    // clear async/defer so direct render follows the element's onload boundary; ready()
+    // is not used because Cloudflare rejects ready() with async/defer timing races.
+    script.async = false;
+    script.defer = false;
+    let loaded = false;
     let settled = false;
+    let timeoutTimer;
+    let pollTimer;
     const cleanup = () => {
       settled = true;
-      clearTimeout(timer);
-      script?.removeEventListener("error", fail);
+      clearTimeout(timeoutTimer);
+      clearTimeout(pollTimer);
+      script.onload = null;
+      script.onerror = null;
     };
     const fail = () => {
       if (settled) return;
       cleanup();
+      script.remove();
       turnstileApiPromise = null;
       reject(new Error(challengeUnavailableMessage()));
     };
     const check = () => {
-      if (settled) return;
-      const apiAvailable = typeof globalThis.turnstile?.render === "function";
-      const loadBoundaryReached = globalThis.__ppfmTurnstileLoaded === true || !challengeOriginApproved();
-      if (apiAvailable && loadBoundaryReached) {
+      if (settled || !loaded) return;
+      if (typeof globalThis.turnstile?.render === "function") {
         cleanup();
         resolve(globalThis.turnstile);
         return;
       }
-      if (!script || Date.now() >= deadline) {
-        fail();
-        return;
-      }
-      timer = setTimeout(check, 25);
+      pollTimer = setTimeout(check, 25);
     };
-    script?.addEventListener("error", fail, { once: true });
-    check();
+    script.onload = () => {
+      loaded = true;
+      check();
+    };
+    script.onerror = fail;
+    timeoutTimer = setTimeout(fail, 15_000);
+    document.head.append(script);
   });
   return turnstileApiPromise;
 }
@@ -426,9 +436,8 @@ async function ensureWidget(force = false) {
   }
   widgetLoading = true;
   try {
-    // The API is a normal deferred script in index.html. Wait for its named onload boundary
-    // and render method rather than calling ready(): Cloudflare's ready() helper rejects
-    // the async/defer pattern that caused the hosted failure. The short poll also covers a
+    // The loader appends the API only for this report and waits for its element onload
+    // boundary plus render method rather than calling ready(). The short poll covers a
     // partial global exposed just before the third-party script attaches its methods.
     const api = await waitForTurnstileRender();
     // A concurrent attempt may have rendered the widget while this one waited.
