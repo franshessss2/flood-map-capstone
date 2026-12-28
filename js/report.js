@@ -1,6 +1,6 @@
 import { CFG, D, acceptsPhotos, usesChallenge } from "./config.js";
 import { API } from "./api.js";
-import { $, loadScript, node, toast } from "./dom.js";
+import { $, node, toast } from "./dom.js";
 import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
 import { isSourceImageWithinLimit, sourceImageDimensions } from "./photo.js";
@@ -329,16 +329,20 @@ function intakeUnavailableMessage() {
 }
 
 const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
-const seededChallengeWidget = Boolean(globalThis.turnstile);
+// Browser tests explicitly opt into the seeded widget path. A real preview must not be
+// treated as valid merely because the third-party script created a partial global.
+const seededChallengeWidget = globalThis.__PPFM_TURNSTILE_TEST__ === true && Boolean(globalThis.turnstile);
+const turnstileApiUrl = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+let turnstileApiPromise;
 
 function challengeOriginApproved() {
   return globalThis.location?.origin === publishedReportOrigin;
 }
 
 function challengeCanRunHere() {
-  // A widget seeded before this module runs is allowed for automated tests; it never
-  // grants server access because the Edge Function still verifies the token independently.
-  // The real production widget remains restricted to the approved Pages origin.
+  // An explicitly seeded widget is allowed only for automated tests; it never grants
+  // server access because the Edge Function still verifies the token independently. The
+  // real production widget remains restricted to the approved Pages origin.
   return challengeOriginApproved() || seededChallengeWidget;
 }
 
@@ -355,27 +359,56 @@ function challengeUnavailableMessage() {
   return "Security check unavailable. Reconnect or reload to try again.";
 }
 
-function waitForTurnstileReady() {
-  return new Promise((resolve, reject) => {
-    const api = globalThis.turnstile;
-    if (!api || typeof api.render !== "function") {
+function waitForTurnstileRender() {
+  // A complete widget seeded by an automated test is already past its load boundary.
+  if (seededChallengeWidget && typeof globalThis.turnstile?.render === "function") {
+    return Promise.resolve(globalThis.turnstile);
+  }
+  if (turnstileApiPromise) return turnstileApiPromise;
+  turnstileApiPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    // This script is appended only when the resident reaches the review step. Explicitly
+    // clear async/defer before assigning src so direct render follows the element's onload
+    // boundary; ready() is not used because Cloudflare rejects it with async/defer races.
+    script.async = false;
+    script.defer = false;
+    script.src = turnstileApiUrl;
+    let loaded = false;
+    let settled = false;
+    let timeoutTimer;
+    let pollTimer;
+    const cleanup = () => {
+      settled = true;
+      clearTimeout(timeoutTimer);
+      clearTimeout(pollTimer);
+      script.onload = null;
+      script.onerror = null;
+    };
+    const fail = () => {
+      if (settled) return;
+      cleanup();
+      script.remove();
+      turnstileApiPromise = null;
       reject(new Error(challengeUnavailableMessage()));
-      return;
-    }
-    // Some hosted Turnstile API variants expose render() without the optional ready()
-    // helper. Rendering is the supported readiness boundary in that case; the server
-    // still requires a valid Siteverify token before accepting a report.
-    if (typeof api.ready !== "function") {
-      console.warn("PPFM Turnstile API has no ready() helper; using render fallback");
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => reject(new Error(challengeUnavailableMessage())), 15_000);
-    api.ready(() => {
-      clearTimeout(timer);
-      resolve();
-    });
+    };
+    const check = () => {
+      if (settled || !loaded) return;
+      if (typeof globalThis.turnstile?.render === "function") {
+        cleanup();
+        resolve(globalThis.turnstile);
+        return;
+      }
+      pollTimer = setTimeout(check, 25);
+    };
+    script.onload = () => {
+      loaded = true;
+      check();
+    };
+    script.onerror = fail;
+    timeoutTimer = setTimeout(fail, 15_000);
+    document.head.append(script);
   });
+  return turnstileApiPromise;
 }
 
 async function ensureWidget(force = false) {
@@ -403,14 +436,13 @@ async function ensureWidget(force = false) {
   }
   widgetLoading = true;
   try {
-    await loadScript(
-      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-      () => typeof globalThis.turnstile?.render === "function"
-    );
-    await waitForTurnstileReady();
+    // The loader appends the API only for this report and waits for its element onload
+    // boundary plus render method rather than calling ready(). The short poll covers a
+    // partial global exposed just before the third-party script attaches its methods.
+    const api = await waitForTurnstileRender();
     // A concurrent attempt may have rendered the widget while this one waited.
     if (widget != null) return;
-    widget = globalThis.turnstile.render("#turnstile", {
+    widget = api.render("#turnstile", {
       sitekey: CFG.TURNSTILE_SITE_KEY,
       action: "submit_report",
       callback: token => {

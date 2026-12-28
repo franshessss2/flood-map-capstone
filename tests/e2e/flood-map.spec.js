@@ -1349,15 +1349,20 @@ test("photo processing falls back when an older WebView does not support Image.d
   const submissions = [];
   await page.addInitScript(() => {
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
-    globalThis.turnstile = {};
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
+    globalThis.turnstile = {
+      ready() { throw new Error("Turnstile ready() must not be called"); }
+    };
   });
   await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
     contentType: "application/javascript",
-    body: `globalThis.turnstile.render = function(_target, options) {
-      queueMicrotask(() => options.callback("challenge-token"));
-      return 1;
-    };
-    globalThis.turnstile.reset = function() {};`
+    body: `setTimeout(() => {
+      globalThis.turnstile.render = function(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      };
+      globalThis.turnstile.reset = function() {};
+    }, 50);`
   }));
   await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
     const submission = JSON.parse(route.request().postData());
@@ -1374,6 +1379,14 @@ test("photo processing falls back when an older WebView does not support Image.d
   await page.locator("#fd input[value='waist']").check();
   await page.locator("#fp").setInputFiles({ name: "fallback.png", mimeType: "image/png", buffer: tinyPng() });
   await page.getByRole("button", { name: "Review and send" }).click();
+  const turnstileScript = page.locator('head script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
+  await expect(turnstileScript).toHaveCount(1);
+  expect(await turnstileScript.evaluate(script => ({
+    async: script.async,
+    defer: script.defer,
+    hasAsync: script.hasAttribute("async"),
+    hasDefer: script.hasAttribute("defer")
+  }))).toEqual({ async: false, defer: false, hasAsync: false, hasDefer: false });
   await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
   await page.getByRole("button", { name: "Submit report" }).click();
 
@@ -1389,8 +1402,9 @@ test("legacy reference copying returns toast dismissal focus to its trigger", as
       value: { writeText: () => Promise.reject(new Error("Clipboard unavailable")) }
     });
     document.execCommand = command => command === "copy";
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
     globalThis.turnstile = {
-      ready(callback) { queueMicrotask(callback); },
+      ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
         queueMicrotask(() => options.callback("challenge-token"));
         return 1;
@@ -1429,8 +1443,9 @@ test("a retry after an ambiguous intake failure reuses the same report UUID", as
   await page.addInitScript(() => {
     let callback;
     let number = 0;
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
     globalThis.turnstile = {
-      ready(callback) { queueMicrotask(callback); },
+      ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
         callback = options.callback;
         queueMicrotask(() => callback("challenge-" + ++number));
