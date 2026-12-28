@@ -198,15 +198,15 @@ test("public reporting config uses the Turnstile site key without browser secret
   assert.doesNotMatch(config, /TURNSTILE_SECRET_KEY|IP_HASH_KEY|REPORT_WEBHOOK_SECRET|SERVICE_ROLE/i);
   assert.match(report, /action: "submit_report"/);
   assert.match(report, /typeof globalThis\.turnstile\?\.render === "function"/);
-  assert.match(report, /api\.ready\(\(\) =>/);
-  assert.match(report, /typeof api\.render !== "function"/);
-  assert.match(report, /using render fallback/);
+  assert.match(report, /globalThis\.turnstile\.render\("#turnstile"/);
+  assert.doesNotMatch(report, /api\.ready/);
   assert.match(api, /\/functions\/v1\/submit-report/);
 });
 
 test("dynamic third-party scripts wait for API methods after onload", async () => {
   const dom = await source("js/dom.js");
   assert.match(dom, /let loaded = false;/);
+  assert.match(dom, /script\.async = false/);
   assert.match(dom, /const checkReady = \(\) =>/);
   assert.match(dom, /setTimeout\(checkReady, 25\)/);
   assert.match(dom, /loaded \? "A required service could not initialize/);

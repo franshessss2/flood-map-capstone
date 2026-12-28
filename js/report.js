@@ -355,29 +355,6 @@ function challengeUnavailableMessage() {
   return "Security check unavailable. Reconnect or reload to try again.";
 }
 
-function waitForTurnstileReady() {
-  return new Promise((resolve, reject) => {
-    const api = globalThis.turnstile;
-    if (!api || typeof api.render !== "function") {
-      reject(new Error(challengeUnavailableMessage()));
-      return;
-    }
-    // Some hosted Turnstile API variants expose render() without the optional ready()
-    // helper. Rendering is the supported readiness boundary in that case; the server
-    // still requires a valid Siteverify token before accepting a report.
-    if (typeof api.ready !== "function") {
-      console.warn("PPFM Turnstile API has no ready() helper; using render fallback");
-      resolve();
-      return;
-    }
-    const timer = setTimeout(() => reject(new Error(challengeUnavailableMessage())), 15_000);
-    api.ready(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
-
 async function ensureWidget(force = false) {
   // A forced call is the resident asking for the check (or reconnecting), so it is not
   // dropped just because an earlier attempt is still loading.
@@ -407,7 +384,9 @@ async function ensureWidget(force = false) {
       "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
       () => typeof globalThis.turnstile?.render === "function"
     );
-    await waitForTurnstileReady();
+    // The loader waits for the script's onload and for render() to exist. Cloudflare's
+    // explicit-rendering contract supports calling render directly after that boundary;
+    // do not call ready(), which rejects async/defer script timing in hosted browsers.
     // A concurrent attempt may have rendered the widget while this one waited.
     if (widget != null) return;
     widget = globalThis.turnstile.render("#turnstile", {
