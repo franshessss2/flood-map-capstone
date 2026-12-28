@@ -13,6 +13,8 @@ production activation: no Pages workflow was triggered, and the hosted `admin-al
 optional email path remain inactive. Re-run the required hosted checks below before using the controller
 or enabling anonymous reporting.
 
+**2026-12-28 update:** PR #62 deployed the matching `admin-photo` reviewer-photo proxy, the protected Pages release for merge commit `7f1c172cc83f09aa385a976a4a5923a29518daea` succeeded, and a live Masikap report completed submit → reviewer preview → explicit release → public-map photo display. The idempotent `supabase/publication-audit.sql` migration was also applied to the hosted project after its RPC bodies were diffed identical to `schema.sql`, and a rolled-back simulation proved later release changes record `publication_updated_by`/`publication_updated_at`. This verifies those hosted contracts at that date; it does not waive the remaining checks below (Auth hardening, retention activation, alerting, operator-controller exercise, outside-boundary rejection, and similar release evidence).
+
 Before treating the project as ready, independently verify that:
 
 - the boundary, privacy, aggregation, and operator-claim SQL is applied;
@@ -21,6 +23,8 @@ Before treating the project as ready, independently verify that:
   `to_regprocedure('public.consume_operator_request(uuid,text)')` are non-null;
 - the deployed `operator-control` source includes the claim/replay/rate-limit/HMAC-proof path;
 - the deployed `deployment-verify` function consumes each claim exactly once;
+- the deployed `admin-photo` function is ACTIVE and matches this branch (origin allowlist, reviewer bearer/AAL2 plus `is_admin()` check, exact `photo_path` match, bounded JPEG proxy, private bucket unchanged);
+- `publication_updated_by` and `publication_updated_at` exist on `public.reports`, and a harmless rolled-back or staging `set_report_publication` call records both audit fields;
 - the live Edge Function list and alert configuration match the notification design;
 - each allowlisted Auth user has an appropriate verified TOTP factor and the hosted password,
   notification, session, and recovery policies meet the requirements below.
@@ -40,7 +44,7 @@ same Supabase project named above and that its deployed bundle matches this bran
 migration requires a coordinated, reviewed update to this workflow and the other project-bound
 frontend/controller configuration; changing only the URL is not a valid deployment.
 
-The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting yet:** the application intentionally fails closed until every item below is complete.
+The public map, statistics, advisories, and reviewer UI use that shared service. **Do not enable anonymous reporting broadly yet:** the Dec 28 Masikap test proves the hosted intake path can work end to end, but broad enablement still requires the release evidence below; until then the application should continue to fail closed outside controlled testing.
 
 ## Build and publish the exact static release
 

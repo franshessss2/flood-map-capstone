@@ -1,5 +1,7 @@
 # PPFM project history
 
+> **Superseding note (2026-12-28):** This summary intentionally records merged work only through PR 31. PR #62 and the Dec 28 hosted verification (deployed `admin-photo`, successful Pages release, live Masikap end-to-end test, publication-audit migration) supersede the PR 31 “scope boundaries” below if they are read as current status.
+
 This document records the merged work completed through PR31. It is an internal project summary and intentionally contains no external links or credentials.
 
 ## Merged pull requests
