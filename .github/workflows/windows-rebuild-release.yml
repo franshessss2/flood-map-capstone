@@ -1,0 +1,94 @@
+name: Publish rebuilt Windows zip (one-off)
+
+# One-off rebuild used on 2026-12-28 to compress the freshly built portable
+# Windows executable and publish it as a GitHub Release asset from inside
+# GitHub Actions. Delete this workflow after the release is published.
+
+on:
+  push:
+    branches:
+      - "arena/48911d22-flood-map-capstone"
+    paths:
+      - "desktop/**"
+      - ".github/workflows/windows-rebuild-release.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-rebuild-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Build, compress, and publish Windows zip
+    runs-on: windows-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      ELECTRON_MIRROR: https://github.com/electron/electron/releases/download/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.23.0
+          package-manager-cache: false
+      - name: Install desktop build dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Verify local runtime bundle
+        working-directory: desktop
+        run: |
+          npm run prepare:runtime
+          npm run verify:runtime
+      - name: Package Windows portable executable
+        working-directory: desktop
+        run: npm run dist:win
+      - name: Compress Windows executable and write release notes
+        shell: pwsh
+        working-directory: desktop
+        run: |
+          $exe = "dist/Puerto-Princesa-Flood-Map-Windows-x64.exe"
+          $zip = "Puerto-Princesa-Flood-Map-Windows-x64-2026-12-28.zip"
+          if (!(Test-Path $exe)) { throw "Missing Windows package: $exe" }
+          if ((Get-Item $exe).Length -le 0) { throw "Empty Windows package: $exe" }
+          Compress-Archive -Path $exe -DestinationPath $zip -CompressionLevel Optimal
+          $exeHash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          $exeSize = (Get-Item $exe).Length
+          $zipSize = (Get-Item $zip).Length
+          $notes = @"
+          PPFM Windows build - 2026-12-28
+
+          Rebuilt portable x64 Windows wrapper via GitHub Actions from source commit $env:GITHUB_SHA on branch arena/48911d22-flood-map-capstone (master merge 8bb62da5031894dde7cd996f80c784901d013a7c plus a desktop build note). The wrapper loads the hosted PPFM service; it contains no local report store.
+
+          Workflow run: https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
+
+          EXE: Puerto-Princesa-Flood-Map-Windows-x64.exe ($exeSize bytes)
+          EXE SHA-256: $exeHash
+          ZIP: Puerto-Princesa-Flood-Map-Windows-x64-2026-12-28.zip ($zipSize bytes)
+          ZIP SHA-256: $zipHash
+
+          Unsigned portable build: Windows may show a publisher/reputation warning. The Android APK is handled separately and is not part of this release.
+          "@
+          Set-Content -Path "../release-notes.md" -Value $notes -Encoding utf8
+          Write-Host "EXE bytes=$exeSize sha256=$exeHash"
+          Write-Host "ZIP bytes=$zipSize sha256=$zipHash"
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="windows-build-2026-12-28"
+          ZIP="desktop/Puerto-Princesa-Flood-Map-Windows-x64-2026-12-28.zip"
+          test -s "$ZIP"
+          test -s release-notes.md
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" "$ZIP" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PPFM Windows build - 2026-12-28" --notes-file release-notes.md
+          fi
