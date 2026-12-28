@@ -26,7 +26,7 @@ test("operator request replay protection is private, rate-limited, and server-on
 });
 
 test("the alert webhook re-checks pending state before sending email", async () => {
-  const source = await read("supabase/functions/admin-alert/index.ts");
+  const source = await read("supabase/functions/admin-alert/handler.ts");
 
   assert.match(source, /select=id,created_at,status&id=eq\.\$\{id\}&status=eq\.pending/);
   assert.match(source, /skipped_not_pending/);
@@ -55,7 +55,7 @@ test("server-side Supabase requests reject credential-leaking URL configuration"
   const [shared, operator, alert] = await Promise.all([
     read("supabase/functions/_shared/http.ts"),
     read("supabase/functions/operator-control/index.ts"),
-    read("supabase/functions/admin-alert/index.ts")
+    read("supabase/functions/admin-alert/handler.ts")
   ]);
 
   assert.match(shared, /function canonicalSupabaseBaseUrl\([^)]*\)[\s\S]*?url\.protocol !== "https:"/);
@@ -66,7 +66,7 @@ test("server-side Supabase requests reject credential-leaking URL configuration"
   assert.doesNotMatch(operator, /requireEnv\("SUPABASE_URL"\)\.replace/);
   assert.match(alert, /function adminDashboardUrl\(\)[\s\S]*?app\.protocol !== "https:"/);
   assert.match(alert, /app\.username \|\| app\.password \|\| app\.pathname !== "\/" \|\| app\.search\s*\|\|\s*app\.hash/);
-  assert.match(alert, /const dashboardUrl = adminDashboardUrl\(\)/);
+  assert.match(alert, /const dashboardUrl = deps\.dashboardUrl \?\? adminDashboardUrl/);
 });
 
 test("the direct development intake script refuses accidental activation", async () => {

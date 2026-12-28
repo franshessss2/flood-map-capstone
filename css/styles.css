@@ -906,6 +906,10 @@ tr.sel { background: color-mix(in srgb, var(--primary) 12%, transparent); }
 .audit { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); }
 .audit dt { color: var(--ink-muted); font-weight: 700; }
 .audit dd { margin: 0; overflow-wrap: anywhere; }
+.possible-duplicates { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: var(--text-sm); }
+.possible-duplicates ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.possible-duplicates li { overflow-wrap: anywhere; }
+.possible-duplicates button { margin-left: 8px; }
 
 /* Dialogs */
 dialog {

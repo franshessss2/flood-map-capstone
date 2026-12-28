@@ -24,6 +24,7 @@ const markers = L.layerGroup().addTo(mainMap);
 const zones = L.layerGroup().addTo(mainMap);
 const reportMarkers = new Map();
 let drawn = [];
+let serverClusters = null;
 let hasDrawn = false;
 let sequence = 0;
 let selectedMarker;
@@ -289,6 +290,21 @@ function addReportMarker(row, index = 0, entering = false) {
   reportMarkers.set(row.id, marker);
 }
 
+function addClusterMarker(center, count, entering, index) {
+  const title = count + " flood reports. Activate to zoom in.";
+  const countNode = node("span", count);
+  countNode.setAttribute("aria-hidden", "true");
+  const icon = L.divIcon({ className: "flood-cluster" + (entering ? " is-entering" : ""), html: countNode, iconSize: [38, 38] });
+  const marker = L.marker(center, { icon, title, alt: title });
+  marker.on("add", () => {
+    const element = marker.getElement();
+    element?.setAttribute("aria-label", title);
+    if (entering) settleEntrance(element, index);
+  });
+  marker.on("click", () => mainMap.setView(center, Math.max(mainMap.getZoom() + 1, CFG.CLUSTER_UNTIL_ZOOM), { animate: false }));
+  marker.addTo(markers);
+}
+
 function renderMarkers(animate = false) {
   markers.clearLayers();
   reportMarkers.clear();
@@ -297,6 +313,17 @@ function renderMarkers(animate = false) {
   const zoom = mainMap.getZoom();
   if (zoom >= CFG.CLUSTER_UNTIL_ZOOM) {
     drawn.forEach(row => addReportMarker(row, index++, entering));
+    return;
+  }
+  // Server clusters (public_map_clusters) use the same 56px grid when available;
+  // any fetch/RPC failure leaves serverClusters null and the client grouping below
+  // produces the identical markers from the already-fetched public rows.
+  if (Array.isArray(serverClusters)) {
+    for (const cluster of serverClusters) {
+      if (!cluster || !(cluster.count >= 1) || !Number.isFinite(cluster.lat) || !Number.isFinite(cluster.lng)) continue;
+      if (cluster.count === 1) addReportMarker(cluster, index++, entering);
+      else addClusterMarker(L.latLng(cluster.lat, cluster.lng), cluster.count, entering, index++);
+    }
     return;
   }
   const cells = new Map();
@@ -312,19 +339,7 @@ function renderMarkers(animate = false) {
       continue;
     }
     const center = L.latLngBounds(rows.map(row => [row.lat, row.lng])).getCenter();
-    const title = rows.length + " flood reports. Activate to zoom in.";
-    const count = node("span", rows.length);
-    count.setAttribute("aria-hidden", "true");
-    const icon = L.divIcon({ className: "flood-cluster" + (entering ? " is-entering" : ""), html: count, iconSize: [38, 38] });
-    const marker = L.marker(center, { icon, title, alt: title });
-    const order = index++;
-    marker.on("add", () => {
-      const element = marker.getElement();
-      element?.setAttribute("aria-label", title);
-      if (entering) settleEntrance(element, order);
-    });
-    marker.on("click", () => mainMap.setView(center, Math.max(zoom + 1, CFG.CLUSTER_UNTIL_ZOOM), { animate: false }));
-    marker.addTo(markers);
+    addClusterMarker(center, rows.length, entering, index++);
   }
 }
 
@@ -436,12 +451,21 @@ export async function drawMap({ preserveContent = false } = {}) {
     if (!preserveContent) mainMap.invalidateSize();
     const bounds = mainMap.getBounds();
     const view = { south: bounds.getSouth(), west: bounds.getWest(), north: bounds.getNorth(), east: bounds.getEast() };
-    const [history, prone] = await Promise.all([
+    const zoom = mainMap.getZoom();
+    const clusterFilters = { depth: $("#dep")?.value || null, barangay: $("#brg")?.value || null };
+    const fromTs = cutoff($("#per")?.value);
+    if (Number.isFinite(fromTs)) clusterFilters.from = new Date(fromTs).toISOString();
+    const clusterPromise = zoom < CFG.CLUSTER_UNTIL_ZOOM
+      ? API.publicMapClusters(view, zoom, clusterFilters).catch(() => null)
+      : Promise.resolve(null);
+    const [history, prone, clusters] = await Promise.all([
       API.listPublic(view),
-      preserveContent ? null : API.proneCells()
+      preserveContent ? null : API.proneCells(),
+      clusterPromise
     ]);
     const names = await barangayNames(history.map(row => row.barangay));
     if (request !== sequence) return;
+    serverClusters = zoom < CFG.CLUSTER_UNTIL_ZOOM && Array.isArray(clusters?.clusters) ? clusters.clusters : null;
     const depth = $("#dep").value;
     const barangay = $("#brg").value.toLocaleLowerCase("en-PH");
     const from = cutoff($("#per").value);

@@ -1,0 +1,54 @@
+name: Retention preview (read-only)
+
+# Read-only dry run only. supabase/retention-preview.sql performs no writes and
+# deletes nothing; it returns aggregate counts plus expired-candidate paths for a
+# trusted operator to compare against private Storage before any separate,
+# owner-approved purge. The artifact therefore contains private object paths:
+# keep this repository private, never paste the artifact into issues or logs,
+# and let it expire (30 days).
+#
+# Dormant until the owner adds the RETENTION_DATABASE_URL secret (a
+# least-privilege, read-only database connection is recommended). Without it
+# the workflow warns and skips every database step. Scheduling this preview
+# does NOT authorize purge execution; see docs/RETENTION_POLICY.md.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Run retention preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HAS_RETENTION_DB: ${{ secrets.RETENTION_DATABASE_URL != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Note dormant retention secret
+        if: env.HAS_RETENTION_DB != 'true'
+        run: echo "::warning title=Retention preview dormant::RETENTION_DATABASE_URL secret is not set; skipping the read-only preview. See docs/RETENTION_POLICY.md."
+      - name: Run read-only retention preview
+        if: env.HAS_RETENTION_DB == 'true'
+        env:
+          RETENTION_DATABASE_URL: ${{ secrets.RETENTION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          psql --version
+          psql "$RETENTION_DATABASE_URL" -v ON_ERROR_STOP=1 -At -f supabase/retention-preview.sql > retention-preview.txt
+          test -s retention-preview.txt
+          echo "Retention preview written (counts + candidate paths; private - do not print)."
+      - name: Upload retention preview artifact
+        if: env.HAS_RETENTION_DB == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: retention-preview
+          path: retention-preview.txt
+          if-no-files-found: error
+          retention-days: 30

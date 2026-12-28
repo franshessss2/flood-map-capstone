@@ -165,6 +165,40 @@ function openPhoto(trigger) {
   $("#photo-close").focus();
 }
 
+async function loadPossibleDuplicates(row, version, panel) {
+  let candidates;
+  try {
+    candidates = await API.possibleDuplicates(row.id);
+  } catch {
+    return;
+  }
+  if (version !== detailVersion || !panel.isConnected) return;
+  const section = node("div", null, "possible-duplicates");
+  section.append(node("h4", "Possible duplicates"));
+  if (!candidates.length) {
+    section.append(node("p", "No recent reports nearby at the same depth.", "muted"));
+    panel.append(section);
+    return;
+  }
+  const list = node("ul");
+  for (const candidate of candidates) {
+    const item = node("li");
+    const label = candidate.barangay + " · " + dd(candidate.depth)[0] + " · " + fmt(candidate.created_at)
+      + " · " + candidate.status + " · ~" + candidate.distance_m + " m"
+      + (candidate.same_cell ? " · same cell" : "");
+    item.append(node("span", label));
+    item.append(button("Open", () => {
+      selected = candidate.id;
+      void showDetails(candidate, true);
+    }));
+    item.append(button("Reject as duplicate", () => rejectWithReason([row.id], document.activeElement,
+      "Duplicate of " + candidate.barangay + " report " + candidate.id.slice(0, 8) + " nearby at same depth")));
+    list.append(item);
+  }
+  section.append(list);
+  panel.append(section);
+}
+
 async function showDetails(row, focus = false) {
   const version = ++detailVersion;
   const panel = $("#dt");
@@ -193,6 +227,7 @@ async function showDetails(row, focus = false) {
     actions.append(button("Verify", () => openVerification([row.id], { row, trigger: document.activeElement }), "p"),
       button("Reject", () => rejectWithReason([row.id])));
     panel.append(actions);
+    void loadPossibleDuplicates(row, version, panel);
   } else {
     const audit = node("dl", null, "audit");
     for (const [label, value] of [["Status", row.status], ["Reviewed", fmt(row.reviewed_at)],
@@ -414,12 +449,12 @@ async function submitVerification() {
   }
 }
 
-function rejectWithReason(ids, trigger = document.activeElement) {
+function rejectWithReason(ids, trigger = document.activeElement, presetReason = "") {
   if (!ids.length || busy) return;
   reviewIds = ids;
   dialogTrigger = trigger;
   $("#reject-count").textContent = ids.length + (ids.length === 1 ? " report selected for rejection." : " reports selected for rejection.");
-  $("#reject-reason").value = "";
+  $("#reject-reason").value = presetReason;
   $("#reject-dialog").showModal();
   $("#reject-reason").focus();
 }

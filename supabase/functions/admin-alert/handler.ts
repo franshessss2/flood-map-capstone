@@ -1,0 +1,210 @@
+import { timingSafeEqual } from "node:crypto";
+import {
+  handleError,
+  isRecord,
+  readJson,
+  requireEnv,
+  respond,
+  supabase,
+  uuidPattern,
+} from "../_shared/http.ts";
+
+const maxAttempts = 5;
+const retryDelayMs = 5 * 60_000;
+
+type AlertReport = { id: string; created_at: string; status: string };
+type AlertOutcome = "sent" | "failed" | "skipped";
+
+type AdminAlertDependencies = {
+  secret?: () => string;
+  dashboardUrl?: () => string;
+  fetchReport?: (id: string) => Promise<AlertReport | null>;
+  recordAttempt?: (id: string) => Promise<number | null>;
+  markOutcome?: (id: string, outcome: AlertOutcome, errorCode?: string) => Promise<void>;
+  sendEmail?: (
+    payload: { id: string; dashboardUrl: string; attempt: number },
+  ) => Promise<{ ok: boolean; status: number }>;
+  now?: () => number;
+};
+
+function matchesSignature(request: Request, expectedSecret: string) {
+  const encoder = new TextEncoder();
+  const actual = encoder.encode(request.headers.get("x-flood-webhook-secret") ?? "");
+  const expected = encoder.encode(expectedSecret);
+  if (expected.length < 32) throw new Error("Webhook secret must have at least 32 bytes");
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+function adminDashboardUrl() {
+  const value = requireEnv("ADMIN_DASHBOARD_URL");
+  try {
+    const app = new URL(value);
+    if (
+      app.protocol !== "https:" || app.username || app.password || app.pathname !== "/" || app.search ||
+      app.hash
+    ) {
+      throw new Error();
+    }
+    app.hash = "admin";
+    return app.href;
+  } catch {
+    throw new Error("ADMIN_DASHBOARD_URL must be an HTTPS origin without credentials or URL components");
+  }
+}
+
+async function defaultFetchReport(id: string): Promise<AlertReport | null> {
+  const response = await supabase(
+    `/rest/v1/reports?select=id,created_at,status&id=eq.${id}&status=eq.pending&limit=1`,
+  );
+  const [report] = await response.json();
+  return report ?? null;
+}
+
+// The outbox is best-effort by design: if supabase/alert-outbox.sql has not been
+// applied yet (or the table is unreachable), the alert still sends exactly as it did
+// before the outbox existed. Attempts are read-then-upserted by the single webhook
+// sender; the Resend idempotency key below remains the provider-level duplicate guard.
+async function defaultRecordAttempt(id: string): Promise<number | null> {
+  try {
+    const existingResponse = await supabase(
+      `/rest/v1/alert_outbox?select=status,attempts&report_id=eq.${id}&limit=1`,
+    );
+    const [existing] = await existingResponse.json();
+    if (existing?.status === "sent" || existing?.status === "skipped") return null;
+    const attempts = (Number(existing?.attempts) || 0) + 1;
+    if (attempts > maxAttempts) {
+      await defaultMarkOutcome(id, "failed", "attempts_exhausted");
+      return null;
+    }
+    const nowIso = new Date().toISOString();
+    await supabase(`/rest/v1/alert_outbox?report_id=${id}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({
+        report_id: id,
+        status: "sending",
+        attempts,
+        last_error: null,
+        last_attempt_at: nowIso,
+        next_attempt_at: null,
+        updated_at: nowIso,
+      }),
+    });
+    return attempts;
+  } catch {
+    return 1;
+  }
+}
+
+async function defaultMarkOutcome(id: string, outcome: AlertOutcome, errorCode?: string) {
+  try {
+    const now = Date.now();
+    await supabase(`/rest/v1/alert_outbox?report_id=eq.${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json", prefer: "return=minimal" },
+      body: JSON.stringify({
+        status: outcome,
+        last_error: errorCode ?? null,
+        next_attempt_at: outcome === "failed" ? new Date(now + retryDelayMs).toISOString() : null,
+        updated_at: new Date(now).toISOString(),
+      }),
+    });
+  } catch {
+    // A missing outbox row/table must never change the alert response path.
+  }
+}
+
+function defaultSendEmail(payload: { id: string; dashboardUrl: string }) {
+  return fetch("https://api.resend.com/emails", {
+    method: "POST",
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      authorization: `Bearer ${requireEnv("RESEND_API_KEY")}`,
+      "content-type": "application/json",
+      // Resend guarantees deduplication for 24 hours from the first successful delivery attempt.
+      "idempotency-key": `pending-report/${payload.id}`,
+    },
+    body: JSON.stringify({
+      from: requireEnv("ALERT_FROM_EMAIL"),
+      to: requireEnv("ALERT_TO_EMAIL").split(",").map((address) => address.trim()),
+      subject: "New Puerto Princesa flood report",
+      text: [
+        "A flood report entered the CDRRMO review queue.",
+        `Report ID: ${payload.id}`,
+        `Open the dashboard: ${payload.dashboardUrl}`,
+      ].join("\n"),
+    }),
+  });
+}
+
+export function createAdminAlertHandler(deps: AdminAlertDependencies = {}) {
+  const secret = deps.secret ?? (() => requireEnv("REPORT_WEBHOOK_SECRET"));
+  const dashboardUrl = deps.dashboardUrl ?? adminDashboardUrl;
+  const fetchReport = deps.fetchReport ?? defaultFetchReport;
+  const recordAttempt = deps.recordAttempt ?? defaultRecordAttempt;
+  const markOutcome = deps.markOutcome ?? defaultMarkOutcome;
+  const sendEmail = deps.sendEmail ?? defaultSendEmail;
+  const now = deps.now ?? Date.now;
+
+  async function safeMark(id: string, outcome: AlertOutcome, errorCode?: string) {
+    try {
+      await markOutcome(id, outcome, errorCode);
+    } catch {
+      console.error("Alert outbox outcome could not be recorded");
+    }
+  }
+
+  return async (request: Request) => {
+    try {
+      if (request.method !== "POST") {
+        const headers = new Headers({ allow: "POST" });
+        return respond({ code: "method_not_allowed" }, 405, headers);
+      }
+      if (!matchesSignature(request, secret())) return respond({ code: "unauthorized" }, 401);
+      const event = await readJson(request, 65_536);
+      if (
+        !isRecord(event) || event.type !== "INSERT" || event.schema !== "public" || event.table !== "reports" ||
+        !isRecord(event.record) || event.record.status !== "pending" ||
+        typeof event.record.id !== "string" || !uuidPattern.test(event.record.id)
+      ) {
+        return respond({ code: "invalid_event" }, 400);
+      }
+
+      const id = event.record.id.toLowerCase();
+      // Webhooks are asynchronous. Re-check the current row state so a delayed INSERT
+      // notification cannot email reviewers about a report that was already reviewed.
+      const report = await fetchReport(id);
+      if (!report) {
+        await safeMark(id, "skipped", "not_pending");
+        return respond({ status: "skipped_not_pending" });
+      }
+      const age = now() - Date.parse(report.created_at);
+      if (!Number.isFinite(age) || age > 24 * 60 * 60 * 1_000 || age < -60_000) {
+        await safeMark(id, "skipped", "outside_window");
+        return respond({ status: "skipped_outside_delivery_window" });
+      }
+
+      let attempt = 1;
+      try {
+        const recorded = await recordAttempt(id);
+        if (recorded === null) return respond({ status: "skipped_duplicate_or_exhausted" });
+        attempt = recorded;
+      } catch {
+        console.error("Alert outbox attempt could not be recorded; sending anyway");
+      }
+
+      const email = await sendEmail({ id, dashboardUrl: dashboardUrl(), attempt });
+      if (!email.ok) {
+        await safeMark(id, "failed", `resend_${email.status}`);
+        throw new Error(`Alert provider rejected the request (${email.status})`);
+      }
+      await safeMark(id, "sent");
+      return respond({ status: "sent" });
+    } catch (error) {
+      return handleError(error);
+    }
+  };
+}

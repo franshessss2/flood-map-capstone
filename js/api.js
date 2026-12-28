@@ -348,6 +348,34 @@ export const API = {
     return ["pending", "verified", "rejected"].map(status => Number(counts?.[status]) || 0);
   },
 
+  async possibleDuplicates(id) {
+    if (!session) throw new Error("Log in to review reports.");
+    const sdk = await adminSdk();
+    const rows = result(await sdk.rpc("admin_possible_duplicates", {
+      target_report_id: id,
+      max_results: 5
+    })).data;
+    return Array.isArray(rows) ? rows : [];
+  },
+
+  async publicMapClusters(bounds, zoom, filters = {}) {
+    const params = new URLSearchParams({
+      p_south: String(bounds.south),
+      p_west: String(bounds.west),
+      p_north: String(bounds.north),
+      p_east: String(bounds.east),
+      p_zoom: String(Math.round(zoom))
+    });
+    if (filters.depth) params.set("p_depth", filters.depth);
+    if (filters.barangay) params.set("p_barangay", filters.barangay);
+    if (filters.from) params.set("p_from", filters.from);
+    return request("/rest/v1/rpc/public_map_clusters?" + params)
+      .then(response => {
+        rememberFreshness("reports", response);
+        return response.json();
+      });
+  },
+
   async review(ids, status, reason, publication = null) {
     if (!session) throw new Error("Log in to review reports.");
     const sdk = await adminSdk();
