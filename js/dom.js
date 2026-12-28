@@ -109,10 +109,7 @@ export function loadScript(url, ready) {
   return new Promise((resolve, reject) => {
     const script = node("script");
     script.src = url;
-    // Turnstile's ready() contract rejects async/defer script tags because its global
-    // can become visible before the API has finished initializing. Keep dynamic scripts
-    // ordered; they remain non-blocking because they are appended after document load.
-    script.async = false;
+    script.async = true;
     let loaded = false;
     let settled = false;
     const timer = setTimeout(() => {

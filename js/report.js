@@ -1,6 +1,6 @@
 import { CFG, D, acceptsPhotos, usesChallenge } from "./config.js";
 import { API } from "./api.js";
-import { $, loadScript, node, toast } from "./dom.js";
+import { $, node, toast } from "./dom.js";
 import { validLocation, validateReport } from "./domain.js";
 import { loadBarangays, lookupBarangay } from "./geo.js";
 import { isSourceImageWithinLimit, sourceImageDimensions } from "./photo.js";
@@ -330,6 +330,8 @@ function intakeUnavailableMessage() {
 
 const publishedReportOrigin = new URL(CFG.PASSWORD_RESET_REDIRECT_URL).origin;
 const seededChallengeWidget = Boolean(globalThis.turnstile);
+const turnstileScriptId = "turnstile-api";
+let turnstileApiPromise;
 
 function challengeOriginApproved() {
   return globalThis.location?.origin === publishedReportOrigin;
@@ -353,6 +355,48 @@ function challengeUnavailableMessage() {
     return "Secure reporting is available on the published site. This preview address cannot complete the security check.";
   }
   return "Security check unavailable. Reconnect or reload to try again.";
+}
+
+function waitForTurnstileRender() {
+  const apiAvailable = typeof globalThis.turnstile?.render === "function";
+  const loadBoundaryReached = globalThis.__ppfmTurnstileLoaded === true || !challengeOriginApproved();
+  if (apiAvailable && loadBoundaryReached) return Promise.resolve(globalThis.turnstile);
+  if (turnstileApiPromise) return turnstileApiPromise;
+  turnstileApiPromise = new Promise((resolve, reject) => {
+    const script = document.getElementById(turnstileScriptId);
+    const deadline = Date.now() + 15_000;
+    let timer;
+    let settled = false;
+    const cleanup = () => {
+      settled = true;
+      clearTimeout(timer);
+      script?.removeEventListener("error", fail);
+    };
+    const fail = () => {
+      if (settled) return;
+      cleanup();
+      turnstileApiPromise = null;
+      reject(new Error(challengeUnavailableMessage()));
+    };
+    const check = () => {
+      if (settled) return;
+      const apiAvailable = typeof globalThis.turnstile?.render === "function";
+      const loadBoundaryReached = globalThis.__ppfmTurnstileLoaded === true || !challengeOriginApproved();
+      if (apiAvailable && loadBoundaryReached) {
+        cleanup();
+        resolve(globalThis.turnstile);
+        return;
+      }
+      if (!script || Date.now() >= deadline) {
+        fail();
+        return;
+      }
+      timer = setTimeout(check, 25);
+    };
+    script?.addEventListener("error", fail, { once: true });
+    check();
+  });
+  return turnstileApiPromise;
 }
 
 async function ensureWidget(force = false) {
@@ -380,16 +424,14 @@ async function ensureWidget(force = false) {
   }
   widgetLoading = true;
   try {
-    await loadScript(
-      "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-      () => typeof globalThis.turnstile?.render === "function"
-    );
-    // The loader waits for the script's onload and for render() to exist. Cloudflare's
-    // explicit-rendering contract supports calling render directly after that boundary;
-    // do not call ready(), which rejects async/defer script timing in hosted browsers.
+    // The API is a normal deferred script in index.html. Wait for its named onload boundary
+    // and render method rather than calling ready(): Cloudflare's ready() helper rejects
+    // the async/defer pattern that caused the hosted failure. The short poll also covers a
+    // partial global exposed just before the third-party script attaches its methods.
+    const api = await waitForTurnstileRender();
     // A concurrent attempt may have rendered the widget while this one waited.
     if (widget != null) return;
-    widget = globalThis.turnstile.render("#turnstile", {
+    widget = api.render("#turnstile", {
       sitekey: CFG.TURNSTILE_SITE_KEY,
       action: "submit_report",
       callback: token => {

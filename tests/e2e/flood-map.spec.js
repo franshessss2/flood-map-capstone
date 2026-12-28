@@ -1353,11 +1353,14 @@ test("photo processing falls back when an older WebView does not support Image.d
   });
   await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
     contentType: "application/javascript",
-    body: `globalThis.turnstile.render = function(_target, options) {
-      queueMicrotask(() => options.callback("challenge-token"));
-      return 1;
-    };
-    globalThis.turnstile.reset = function() {};`
+    body: `setTimeout(() => {
+      globalThis.ppfmTurnstileLoaded?.();
+      globalThis.turnstile.render = function(_target, options) {
+        queueMicrotask(() => options.callback("challenge-token"));
+        return 1;
+      };
+      globalThis.turnstile.reset = function() {};
+    }, 50);`
   }));
   await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
     const submission = JSON.parse(route.request().postData());
@@ -1390,7 +1393,7 @@ test("legacy reference copying returns toast dismissal focus to its trigger", as
     });
     document.execCommand = command => command === "copy";
     globalThis.turnstile = {
-      ready(callback) { queueMicrotask(callback); },
+      ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
         queueMicrotask(() => options.callback("challenge-token"));
         return 1;
@@ -1430,7 +1433,7 @@ test("a retry after an ambiguous intake failure reuses the same report UUID", as
     let callback;
     let number = 0;
     globalThis.turnstile = {
-      ready(callback) { queueMicrotask(callback); },
+      ready() { throw new Error("Turnstile ready() must not be called"); },
       render(_target, options) {
         callback = options.callback;
         queueMicrotask(() => callback("challenge-" + ++number));
