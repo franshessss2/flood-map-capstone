@@ -41,6 +41,13 @@ schedule, Storage checks, and audit destination, then captures the hosted eviden
 5. Remove eligible legacy payload rows only after a recorded migration/deletion decision.
 6. Record the run's counts and failures without storing raw notes, exact coordinates, or media data.
 
+**Scheduled preview:** `.github/workflows/retention-preview.yml` runs this same read-only
+preview weekly (and on manual dispatch) and uploads its output as a private, short-lived
+Actions artifact. It is dormant until the owner adds a `RETENTION_DATABASE_URL` Actions
+secret for a least-privilege read-only database connection; without the secret it warns and
+skips. Scheduling the preview does not authorize purge execution — steps 2–6 above (Storage
+API deletion first, re-preview, then row deletion) remain a separate, owner-approved run.
+
 The reconciliation job must be owner-controlled, least-privilege, idempotent, and default to
 dry-run. It must never remove a released object merely because its report is temporarily absent
 from a page or because a browser request failed.

@@ -44,10 +44,18 @@ jobs:
       - name: Package Windows portable executable
         working-directory: desktop
         run: npm run dist:win
+      - name: Record executable checksum
+        shell: pwsh
+        run: |
+          $exe = "desktop/dist/Puerto-Princesa-Flood-Map-Windows-x64.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  Puerto-Princesa-Flood-Map-Windows-x64.exe" | Set-Content desktop/dist/SHA256SUMS.txt
       - name: Upload Windows executable
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: Puerto-Princesa-Flood-Map-Windows-x64
-          path: desktop/dist/Puerto-Princesa-Flood-Map-Windows-x64.exe
+          path: |
+            desktop/dist/Puerto-Princesa-Flood-Map-Windows-x64.exe
+            desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

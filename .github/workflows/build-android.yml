@@ -56,10 +56,18 @@ jobs:
           test -f app/src/main/res/drawable-nodpi/ic_launcher_foreground.png
           grep -q 'android:icon="@mipmap/ic_launcher"' app/src/main/AndroidManifest.xml
           grep -q 'android:roundIcon="@mipmap/ic_launcher_round"' app/src/main/AndroidManifest.xml
+      - name: Record APK checksum
+        working-directory: android
+        run: |
+          cd dist
+          sha256sum Puerto-Princesa-Flood-Map-Android-debug.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Upload APK artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: Puerto-Princesa-Flood-Map-Android-debug
-          path: android/dist/Puerto-Princesa-Flood-Map-Android-debug.apk
+          path: |
+            android/dist/Puerto-Princesa-Flood-Map-Android-debug.apk
+            android/dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14

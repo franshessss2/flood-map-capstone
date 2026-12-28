@@ -69,10 +69,18 @@ jobs:
           build_tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
           "$build_tools/zipalign" -c -P 16 -f 4 "$apk"
           "$build_tools/apksigner" verify --verbose --min-sdk-version 26 "$apk"
+      - name: Record controller APK checksum
+        working-directory: android
+        run: |
+          cd dist
+          sha256sum PPFM-Master-Controller-debug.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Upload private controller artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: PPFM-Master-Controller-debug
-          path: android/dist/PPFM-Master-Controller-debug.apk
+          path: |
+            android/dist/PPFM-Master-Controller-debug.apk
+            android/dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 14
