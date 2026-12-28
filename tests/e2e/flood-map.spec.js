@@ -1378,6 +1378,14 @@ test("photo processing falls back when an older WebView does not support Image.d
   await page.locator("#fd input[value='waist']").check();
   await page.locator("#fp").setInputFiles({ name: "fallback.png", mimeType: "image/png", buffer: tinyPng() });
   await page.getByRole("button", { name: "Review and send" }).click();
+  const turnstileScript = page.locator('head script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]');
+  await expect(turnstileScript).toHaveCount(1);
+  expect(await turnstileScript.evaluate(script => ({
+    async: script.async,
+    defer: script.defer,
+    hasAsync: script.hasAttribute("async"),
+    hasDefer: script.hasAttribute("defer")
+  }))).toEqual({ async: false, defer: false, hasAsync: false, hasDefer: false });
   await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
   await page.getByRole("button", { name: "Submit report" }).click();
 
