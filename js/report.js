@@ -367,12 +367,12 @@ function waitForTurnstileRender() {
   if (turnstileApiPromise) return turnstileApiPromise;
   turnstileApiPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = turnstileApiUrl;
     // This script is appended only when the resident reaches the review step. Explicitly
-    // clear async/defer so direct render follows the element's onload boundary; ready()
-    // is not used because Cloudflare rejects ready() with async/defer timing races.
+    // clear async/defer before assigning src so direct render follows the element's onload
+    // boundary; ready() is not used because Cloudflare rejects it with async/defer races.
     script.async = false;
     script.defer = false;
+    script.src = turnstileApiUrl;
     let loaded = false;
     let settled = false;
     let timeoutTimer;

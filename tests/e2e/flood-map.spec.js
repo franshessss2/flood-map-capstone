@@ -1355,7 +1355,6 @@ test("photo processing falls back when an older WebView does not support Image.d
   await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
     contentType: "application/javascript",
     body: `setTimeout(() => {
-      globalThis.ppfmTurnstileLoaded?.();
       globalThis.turnstile.render = function(_target, options) {
         queueMicrotask(() => options.callback("challenge-token"));
         return 1;
