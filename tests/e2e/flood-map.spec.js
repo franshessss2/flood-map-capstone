@@ -1350,7 +1350,9 @@ test("photo processing falls back when an older WebView does not support Image.d
   await page.addInitScript(() => {
     Object.defineProperty(HTMLImageElement.prototype, "decode", { configurable: true, value: undefined });
     globalThis.__PPFM_TURNSTILE_TEST__ = true;
-    globalThis.turnstile = {};
+    globalThis.turnstile = {
+      ready() { throw new Error("Turnstile ready() must not be called"); }
+    };
   });
   await page.route(/https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit/, route => route.fulfill({
     contentType: "application/javascript",
