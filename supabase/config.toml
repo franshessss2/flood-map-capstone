@@ -19,6 +19,12 @@ verify_jwt = false
 # before proxying a private JPEG; Supabase JWT verification is not used.
 verify_jwt = false
 
+[functions.admin-photo]
+# The function validates the caller's reviewer access token itself (AAL2 session plus
+# the admins allowlist via is_admin) and confirms the object is attached to the
+# named report before proxying a private JPEG for moderation preview.
+verify_jwt = false
+
 [functions.admin-alert]
 verify_jwt = false
 

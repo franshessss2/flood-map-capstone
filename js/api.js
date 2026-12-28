@@ -415,9 +415,30 @@ export const API = {
     let photo;
     if (admin) {
       const sdk = await adminSdk();
-      // The client's configured global fetch applies cache: "no-store". Storage's
-      // third download argument is an AbortSignal, not a RequestInit object.
-      photo = result(await sdk.storage.from("report-photos").download(report.photo_path)).data;
+      const session = result(await sdk.auth.getSession()).data?.session;
+      if (!session?.access_token) {
+        notifyAuthExpired("admin-photo-session-missing");
+        throw new RequestError("The shared service denied that request.", 401, "unauthorized");
+      }
+      // Reviewer previews go through the admin-photo Edge Function instead of a
+      // direct browser-to-Storage download. The function re-checks the caller's
+      // AAL2 reviewer session and allowlist membership, confirms the object is
+      // this report's attached photo, then proxies the private JPEG with the
+      // server key — the same no-store pattern public-photo uses for released
+      // photos. Direct Storage downloads from the browser failed for pending
+      // photos even though the object existed and the reviewer RPC session was
+      // valid, leaving moderators unable to inspect a photo before release.
+      try {
+        photo = await (await request(
+          "/functions/v1/admin-photo?path=" + encodeURIComponent(report.photo_path),
+          { headers: { authorization: "Bearer " + session.access_token } },
+        )).blob();
+      } catch (error) {
+        if (error instanceof RequestError && (error.status === 401 || error.status === 403)) {
+          notifyAuthExpired("protected-request-denied");
+        }
+        throw error;
+      }
     } else {
       photo = await (await request(
         "/functions/v1/public-photo?path=" + encodeURIComponent(report.photo_path),
