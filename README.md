@@ -59,6 +59,7 @@ flowchart LR
     Turnstile[Cloudflare Turnstile]
     Intake[submit-report Edge Function]
     PublicPhoto[public-photo Edge Function]
+    AdminPhoto[admin-photo Edge Function]
     Backend[Supabase Auth, PostgREST and Realtime]
     DB[(Postgres and RLS)]
     Media[(Private report-photos bucket)]
@@ -79,7 +80,9 @@ flowchart LR
     PublicPhoto -->|Matching JPEG only| Media
     Site <-->|Public reads and allowlisted review| Backend
     Backend <--> DB
-    Admin -->|Reviewer media| Media
+    Site -->|Reviewer session token and report ID| AdminPhoto
+    AdminPhoto -->|is_admin and exact photo_path check| DB
+    AdminPhoto -->|Matching private JPEG only| Media
 ```
 
 The default reviewer notification path is the authenticated Supabase Realtime queue and the

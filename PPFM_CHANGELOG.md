@@ -1,5 +1,7 @@
 # PPFM changelog
 
+> **Post-audit update (2026-12-28):** This changelog intentionally stops at PR 31. PR #62 (reviewer private-photo preview via `admin-photo`, merge commit `7f1c172cc83f09aa385a976a4a5923a29518daea`) and the Dec 28 hosted verification are recorded in the root `CHANGELOG.md` [Unreleased] section and `docs/BUG_LOG.md` #52.
+
 This changelog covers PR 1 through PR 31 only. It records repository changes and evidence limits in chronological order. All PRs 1 through PR 31 are recorded as merged. The audit found no submitted pull-request reviews; available comments were deployment-service comments. A merged PR is not treated as proof of production operation. Any claim not directly supported by the reviewed PR evidence is: Not verified from the available PR evidence.
 
 ## PR 1 — UI/government polish

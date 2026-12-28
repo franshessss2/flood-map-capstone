@@ -1,5 +1,7 @@
 # PPFM security and privacy
 
+> **Superseding note (2026-12-28):** This file summarizes PR 1–31 evidence only. The Dec 28 hosted verification and PR #62 `admin-photo` reviewer-photo proxy supersede any reading of the limits below as a current statement that no production deployment was exercised. They do not convert source safeguards into an independent penetration test or privacy impact assessment.
+
 ## Evidence scope
 
 This document summarizes security and privacy controls visible in PR 1 through PR 31. A source safeguard or passing automated check is not proof that every deployment is configured correctly or that the system has passed an independent security assessment. Where operational evidence is absent, the status is: Not verified from the available PR evidence.

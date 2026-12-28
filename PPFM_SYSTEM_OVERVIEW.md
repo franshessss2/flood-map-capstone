@@ -1,5 +1,7 @@
 # PPFM system overview
 
+> **Superseding note (2026-12-28):** This file is a PR 1–31 evidence audit. Later hosted verification on 2026-12-28 — PR #62 merge `7f1c172cc83f09aa385a976a4a5923a29518daea`, deployed `admin-photo`, a successful protected Pages release, and a live Masikap submit → reviewer preview → release → public-map test — supersedes the statements below that a production deployment/publication was not established. Read every “Not verified from the available PR evidence” non-claim here as scoped to PR 1–31 evidence only.
+
 ## Purpose and boundaries
 
 PPFM is described by the reviewed project material as a community flood-reporting and context system. It is not documented as emergency dispatch or as an official warning service. The available evidence supports two release modes only: `maintenance` and `deployed`. Any claim not directly supported by the reviewed PR evidence is: Not verified from the available PR evidence.
