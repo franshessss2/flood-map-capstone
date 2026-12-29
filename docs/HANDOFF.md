@@ -9,9 +9,79 @@ Golden rules for the next agent:
 - Branch protection requires the owner's review approval on each PR before merge. The loop that worked all session: agent implements → PR → owner approves → agent merges → agent verifies live.
 - Keep generated binaries out of git. (A Drive download of the APK was staged locally once to verify checksums and upload it to the GitHub Release; it was deleted after upload and must not be committed.)
 
+## 0. Quick links — whole URLs for cold-start agents
+
+No shorteners; paste-ready. If a link 404s after a rename, fall back to the repo root and navigate.
+
+### Live site & services
+
+- Live site (Cloudflare Pages, built from `master`): https://flood-map-capstone.pages.dev
+- Reviewer route (AAL2 sign-in required): https://flood-map-capstone.pages.dev/#admin
+- Supabase project dashboard (ref `lhpshpcdoxcaxpmanosr`, FREE plan): https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr
+  - SQL editor: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/sql
+  - Edge Functions: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/functions
+  - Auth users: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/auth/users
+  - Storage buckets: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/storage/buckets
+  - Edge-function logs: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/logs/edge-functions
+  - API keys: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/settings/api
+  - Database settings / connection string: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/settings/database
+  - Edge Function secrets (item 1): dashboard → Project Settings → Edge Functions → Secrets — set values there only, never in chat/code/issues.
+- Supabase API base: https://lhpshpcdoxcaxpmanosr.supabase.co
+- Edge Functions base: https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1
+- Resend API keys (owner account, needed for item 1): https://resend.com/api-keys
+- Cloudflare dashboard: https://dash.cloudflare.com (Pages project `flood-map-capstone`)
+
+### GitHub
+
+- Repo: https://github.com/franshessss2/flood-map-capstone
+- This handoff on `master` (canonical copy; updates land via PR): https://github.com/franshessss2/flood-map-capstone/blob/master/docs/HANDOFF.md
+- Open PR #68 (wipe-count sync for this file, awaiting owner merge approval): https://github.com/franshessss2/flood-map-capstone/pull/68
+- Merged PRs: [#62 admin-photo reviewer previews](https://github.com/franshessss2/flood-map-capstone/pull/62) · [#63 docs sync](https://github.com/franshessss2/flood-map-capstone/pull/63) · [#64 Auth FREE-plan exception](https://github.com/franshessss2/flood-map-capstone/pull/64) · [#65 green backlog 1](https://github.com/franshessss2/flood-map-capstone/pull/65) · [#66 green phase 2](https://github.com/franshessss2/flood-map-capstone/pull/66) · [#67 this handoff](https://github.com/franshessss2/flood-map-capstone/pull/67)
+- Releases: [Android `android-build-2026-12-28` (Latest)](https://github.com/franshessss2/flood-map-capstone/releases/tag/android-build-2026-12-28) · [Windows `windows-build-2026-12-28`](https://github.com/franshessss2/flood-map-capstone/releases/tag/windows-build-2026-12-28)
+- Actions runs: https://github.com/franshessss2/flood-map-capstone/actions
+- Workflows on master: [deploy-pages](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/deploy-pages.yml) · [admin-alert-retry](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/admin-alert-retry.yml) · [retention-preview](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/retention-preview.yml) · [release](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/release.yml)
+
+### Issues audit (2026-12-28) — agent sandbox token is read-only for issues (`issues=read`), so the OWNER closes these in the UI
+
+Already dealt with — close them (evidence comments were prepared by the agent; bulk-close is acceptable):
+
+- #36 manual Pages dispatch bypass → claim-verified deploy: https://github.com/franshessss2/flood-map-capstone/issues/36
+- #37 released photos broken on map → `public-photo` v3: https://github.com/franshessss2/flood-map-capstone/issues/37
+- #38 bogus Turnstile burns quota → verify-before-reserve (live v8): https://github.com/franshessss2/flood-map-capstone/issues/38
+- #39 six-char passwords → live min length 12 + password-changed mail on (HIBP stays Pro-gated): https://github.com/franshessss2/flood-map-capstone/issues/39
+- #40 session expiry leaves private data on screen → `ppfm:auth-expired` sign-out path: https://github.com/franshessss2/flood-map-capstone/issues/40
+- #42 leaving admin route kept session/state → route-leave sign-out + clear: https://github.com/franshessss2/flood-map-capstone/issues/42
+- #43 stale submit-report queued quota first → redeployed v8, parse/validate/idempotency first: https://github.com/franshessss2/flood-map-capstone/issues/43
+- #45 publication changes unaudited → `publication_updated_*` fields + append-only audit log live: https://github.com/franshessss2/flood-map-capstone/issues/45
+- #48 Cloudflare creds job-scoped → step-scoped to the publish step only: https://github.com/franshessss2/flood-map-capstone/issues/48
+
+Leave OPEN (genuinely not done — do not close):
+
+- #41 retention policy unenforced (preview scheduled dormant; purge separately gated — item 2): https://github.com/franshessss2/flood-map-capstone/issues/41
+- #44 email alerts not deployed (item 1): https://github.com/franshessss2/flood-map-capstone/issues/44
+- #47 no server-side session timeout/timebox (Pro-gated FREE exception — §3): https://github.com/franshessss2/flood-map-capstone/issues/47
+
+### Google Drive (owner's account; sharing owner-only by decision — links work for the owner / shared viewers only)
+
+- Canonical phone APK `PPFM.apk` (file ID `1ExZcNZeOGPC3-kzicNzahitLS5bipGIV`, SHA-256 `55653abc…b993` — **do not rebuild/replace/edit**): https://drive.google.com/file/d/1ExZcNZeOGPC3-kzicNzahitLS5bipGIV/view
+- Panel evidence prep packet (file ID `1CJzhqIorLWCmeYD3fwfmLLfbNd5Aso3w`): https://drive.google.com/file/d/1CJzhqIorLWCmeYD3fwfmLLfbNd5Aso3w/view
+- Drive copy of this handoff (file ID `1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD`; refresh after status-changing merges — §3): https://drive.google.com/file/d/1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD/view
+- Source archive at PR #63 era (file ID `12SQzr0WXUnz-shLWZe0figyaGTD8PL7p`): https://drive.google.com/file/d/12SQzr0WXUnz-shLWZe0figyaGTD8PL7p/view
+
+### In-repo docs on `master` (same folder as this file)
+
+- Test cases / HST exhibits: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/TEST_CASES.md
+- Retention policy: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RETENTION_POLICY.md
+- Release signing status & `v1.0.0` criteria: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RELEASE_SIGNING.md
+- Release process: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RELEASE_PROCESS.md
+- Accessibility checklist: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/ACCESSIBILITY_CHECKLIST.md
+- Operator control (Pages switch): https://github.com/franshessss2/flood-map-capstone/blob/master/docs/OPERATOR_CONTROL.md
+- Production rollout: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/PRODUCTION_ROLLOUT.md
+- Supabase operator README (activation order): https://github.com/franshessss2/flood-map-capstone/blob/master/supabase/README.md
+
 ## 1. Verified current state (2026-12-28)
 
-- **Master:** `bf06457` (merge of PR #66). No open PRs at park time; working tree clean.
+- **Master:** `3556072` (merge of PR #67, this handoff). PR #68 (docs-only wipe-count sync in this file) is open on branch `arena/c514b4b0-flood-map-capstone`, awaiting owner merge approval — whole links were added in §0 at the owner's request on 2026-12-28.
 - **Recent merged PRs:** #62 reviewer photo preview via `admin-photo` Edge Function · #63 docs pointer sync · #64 Auth FREE-plan exception docs (HIBP/session settings are Pro-gated; see §3) · #65 green backlog phase 1 (audit log, duplicate finder, server map clusters, alert outbox, retention preview schedule, build checksums) · #66 green phase 2 (dormant alert retry worker code + schedule, map KPI totals from cluster RPC, signing doc sync).
 - **Live site:** `https://flood-map-capstone.pages.dev` (Cloudflare Pages from master). Deployed `js/api.js` verified to contain `possibleDuplicates()` and `publicMapClusters()` (PR #65); PR #66 map KPI change rides the normal Pages deploy.
 - **Supabase project:** `lhpshpcdoxcaxpmanosr` (FREE plan, ACTIVE_HEALTHY).
