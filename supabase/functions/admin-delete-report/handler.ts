@@ -17,11 +17,11 @@ const bearerPattern = /^Bearer\s+([^\s]+)$/;
 type ReportTarget = { photoPath: string | null; status: string };
 type AdminDeleteDependencies = {
   allowedOrigins?: () => string[];
-  authenticate?: (accessToken: string) => Promise<boolean>;
+  authenticate?: (accessToken: string) => Promise<string | null>;
   lookupReport?: (reportId: string) => Promise<ReportTarget | null>;
   removePhoto?: (path: string) => Promise<void>;
   deleteFromDatabase?: (
-    accessToken: string,
+    actorId: string,
     reportId: string,
     expectedPhotoPath: string | null,
     reason: string,
@@ -103,7 +103,7 @@ function publicAuthKey() {
     serverKey();
 }
 
-async function reviewerSessionValid(accessTokenValue: string): Promise<boolean> {
+async function reviewerSessionValid(accessTokenValue: string): Promise<string | null> {
   const baseUrl = supabaseBaseUrl();
   const headers = {
     apikey: publicAuthKey(),
@@ -125,7 +125,7 @@ async function reviewerSessionValid(accessTokenValue: string): Promise<boolean> 
   if (
     authResponse.status === 401 || authResponse.status === 403 ||
     adminResponse.status === 401 || adminResponse.status === 403
-  ) return false;
+  ) return null;
   if (!authResponse.ok) throw new Error(`Supabase Auth request failed (${authResponse.status})`);
   if (!adminResponse.ok) throw new Error(`Supabase reviewer authorization failed (${adminResponse.status})`);
 
@@ -133,7 +133,7 @@ async function reviewerSessionValid(accessTokenValue: string): Promise<boolean> 
   if (!isRecord(user) || typeof user.id !== "string" || !uuidPattern.test(user.id)) {
     throw new Error("Supabase Auth returned an invalid user identity");
   }
-  return (await adminResponse.json()) === true;
+  return (await adminResponse.json()) === true ? user.id : null;
 }
 
 async function reviewerReport(reportId: string): Promise<ReportTarget | null> {
@@ -160,31 +160,35 @@ async function removeReviewerPhoto(path: string) {
 }
 
 async function deleteDatabaseReport(
-  accessTokenValue: string,
+  actorId: string,
   reportId: string,
   expectedPhotoPath: string | null,
   reason: string,
 ) {
+  // This RPC is service-role-only. The Edge Function is the trust boundary that
+  // validates the caller's bearer token, AAL2 claim, and admins allowlist; passing
+  // the resulting actor ID lets the database retain accountability without giving
+  // a browser a path to bypass the Storage-first workflow.
+  const key = serverKey();
+  const headers: Record<string, string> = {
+    apikey: key,
+    "content-type": "application/json",
+  };
+  if (!key.startsWith("sb_secret_")) headers.authorization = `Bearer ${key}`;
   const response = await fetch(supabaseBaseUrl() + "/rest/v1/rpc/delete_report", {
     method: "POST",
-    headers: {
-      apikey: publicAuthKey(),
-      authorization: `Bearer ${accessTokenValue}`,
-      "content-type": "application/json",
-    },
+    headers,
     body: JSON.stringify({
       p_report_id: reportId,
       p_expected_photo_path: expectedPhotoPath,
       p_reason: reason,
+      p_actor_id: actorId,
     }),
     signal: AbortSignal.timeout(9_000),
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as unknown;
     const code = isRecord(body) && typeof body.code === "string" ? body.code : "";
-    if (response.status === 401 || response.status === 403 || code === "42501") {
-      throw new HttpError(403, "forbidden", "The account is not an authorized PPFM reviewer.");
-    }
     if (response.status === 409 || code === "40001") {
       throw new HttpError(409, "report_changed", "The report changed. Refresh the reviewer page and try again.");
     }
@@ -243,7 +247,8 @@ export function createAdminDeleteReportHandler({
 
       const token = accessToken(request);
       const payload = parseRequest(await readJson(request, bodyLimit));
-      if (!await authenticate(token)) {
+      const actorId = await authenticate(token);
+      if (!actorId) {
         return respond(
           { code: "forbidden", error: "The account is not an authorized PPFM reviewer." },
           403,
@@ -264,7 +269,7 @@ export function createAdminDeleteReportHandler({
         throw new HttpError(503, "deletion_failed", "The report was not deleted. Try again.");
       }
       try {
-        const deleted = await deleteFromDatabase(token, payload.reportId, payload.photoPath, payload.reason);
+        const deleted = await deleteFromDatabase(actorId, payload.reportId, payload.photoPath, payload.reason);
         if (deleted !== true) throw new Error("The deletion RPC did not confirm a row change");
       } catch (error) {
         if (error instanceof HttpError) throw error;

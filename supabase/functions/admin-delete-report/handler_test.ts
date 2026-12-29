@@ -5,6 +5,7 @@ const appOrigin = "https://flood-map-capstone.pages.dev";
 const reportId = "11111111-1111-4111-8111-111111111111";
 const objectId = "22222222-2222-4222-8222-222222222222";
 const photoPath = `${reportId}/${objectId}.jpg`;
+const actorId = "33333333-3333-4333-8333-333333333333";
 
 function request(body: unknown, method = "POST", origin = appOrigin) {
   return new Request("https://example.test/functions/v1/admin-delete-report", {
@@ -29,10 +30,10 @@ function handlerFor({
 } = {}) {
   const removed: string[] = [];
   const events: string[] = [];
-  const deleted: Array<{ token: string; reportId: string; photoPath: string | null; reason: string }> = [];
+  const deleted: Array<{ actorId: string; reportId: string; photoPath: string | null; reason: string }> = [];
   const handler = createAdminDeleteReportHandler({
     allowedOrigins: () => [appOrigin],
-    authenticate: () => Promise.resolve(authenticated),
+    authenticate: () => Promise.resolve(authenticated ? actorId : null),
     lookupReport: () => Promise.resolve(target),
     removePhoto: path => {
       events.push("storage");
@@ -40,9 +41,9 @@ function handlerFor({
       if (removeError) throw new Error("storage unavailable");
       return Promise.resolve();
     },
-    deleteFromDatabase: (token, id, path, reason) => {
+    deleteFromDatabase: (actor, id, path, reason) => {
       events.push("database");
-      deleted.push({ token, reportId: id, photoPath: path, reason });
+      deleted.push({ actorId: actor, reportId: id, photoPath: path, reason });
       return Promise.resolve(true);
     },
   });
@@ -58,7 +59,7 @@ Deno.test("an authorized reviewer deletes the attached photo before the report r
   deepEqual(removed, [photoPath]);
   deepEqual(events, ["storage", "database"]);
   deepEqual(deleted, [{
-    token: "reviewer-access-token-1234567890",
+    actorId,
     reportId,
     photoPath,
     reason: "Duplicate submission",

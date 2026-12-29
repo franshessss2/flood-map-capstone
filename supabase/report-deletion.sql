@@ -19,10 +19,15 @@ create table if not exists flood_private.report_deletion_log (
 alter table flood_private.report_deletion_log enable row level security;
 revoke all on flood_private.report_deletion_log from public, anon, authenticated, service_role;
 
+-- Remove the earlier user-bearer signature if this repair follows the first
+-- draft of the migration; only the service-role-only RPC may delete after cleanup.
+drop function if exists public.delete_report(uuid, text, text);
+
 create or replace function public.delete_report(
   p_report_id uuid,
-  p_expected_photo_path text default null,
-  p_reason text default null
+  p_expected_photo_path text,
+  p_reason text,
+  p_actor_id uuid
 ) returns integer language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -30,7 +35,10 @@ declare
   target_photo_path text;
   changed integer;
 begin
-  if not public.is_admin() then
+  -- Only the protected Edge Function can invoke this RPC. It has already
+  -- validated the actor's signed AAL2 session; the allowlist check here keeps
+  -- the audit actor constrained even for a server-side caller.
+  if p_actor_id is null or not exists (select 1 from public.admins where user_id = p_actor_id) then
     raise exception using errcode = '42501', message = 'Admin access required';
   end if;
   if p_report_id is null or p_reason is null or char_length(btrim(p_reason)) not between 1 and 500 then
@@ -56,15 +64,15 @@ begin
   end if;
 
   insert into flood_private.report_deletion_log (report_id, previous_status, deleted_by, reason)
-    values (p_report_id, target_status, auth.uid(), btrim(p_reason));
+    values (p_report_id, target_status, p_actor_id, btrim(p_reason));
 
   delete from public.reports where id = p_report_id;
   get diagnostics changed = row_count;
   return changed;
 end;
 $$;
-revoke all on function public.delete_report(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.delete_report(uuid, text, text) to authenticated;
+revoke all on function public.delete_report(uuid, text, text, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.delete_report(uuid, text, text, uuid) to service_role;
 
 notify pgrst, 'reload schema';
 commit;
