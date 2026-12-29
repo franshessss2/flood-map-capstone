@@ -32,15 +32,16 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
 
 test("the configured basemap can receive the site origin without receiving page paths", async () => {
   const [headers, html] = await Promise.all([source("_headers"), source("index.html")]);
-  const tileOrigin = "https://" + new URL(CFG.TILES_URL).host.replace(/^\{s\}\./, "*.");
+  const tileOrigin = new URL(CFG.MAP_STYLE_URL).origin;
 
-  assert.match(CFG.TILES_URL, /^https:\/\//, "Basemap tiles must use HTTPS so an origin referrer is available");
+  assert.match(CFG.MAP_STYLE_URL, /^https:\/\//, "Basemap style must use HTTPS so an origin referrer is available");
   assert.ok(headers.includes("img-src 'self' data: blob: " + tileOrigin));
   assert.ok(html.includes("img-src 'self' data: blob: " + tileOrigin));
-  // MapLibre GL loads raster tiles with fetch, so the tile origin must also be a
-  // connect-src source or the basemap is blocked before it can render.
-  assert.match(headers, /connect-src 'self' [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
-  assert.match(html, /connect-src 'self' [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
+  // MapLibre GL loads the style, glyphs, and vector tiles with fetch, so the
+  // basemap origin must also be a connect-src source or the map cannot render.
+  const escapedTileOrigin = tileOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.match(headers, new RegExp("connect-src 'self' [^;]*" + escapedTileOrigin));
+  assert.match(html, new RegExp("connect-src 'self' [^;]*" + escapedTileOrigin));
   assert.doesNotMatch(headers, /Referrer-Policy: no-referrer/);
   assert.doesNotMatch(html, /<meta name="referrer" content="no-referrer">/);
 });

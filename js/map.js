@@ -1,7 +1,7 @@
 import { CFG, D, live } from "./config.js";
 import { API } from "./api.js";
 import { $, button, dd, finallyPromise, fmt, fmtDay, hasOwn, node, options, toast } from "./dom.js";
-import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
+import { cutoff, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
 import { listenToMediaQuery } from "./media-query.js";
@@ -10,13 +10,7 @@ import { L } from "./gl-map.js";
 export { L };
 
 function makeMap(id) {
-  const map = L.map(id).setView(CFG.CENTER, 12);
-  map.attributionControl.setPrefix(false);
-  const credit = esc(CFG.TILES_ATTRIBUTION);
-  const url = new URL(CFG.TILES_ATTRIBUTION_URL);
-  const attribution = url.protocol === "https:" ? '<a href="' + esc(url.href) + '">' + credit + "</a>" : credit;
-  L.tileLayer(CFG.TILES_URL, { maxZoom: 19, attribution }).addTo(map);
-  return map;
+  return L.map(id, { style: CFG.MAP_STYLE_URL }).setView(CFG.CENTER, 12);
 }
 
 export const mainMap = makeMap("map");

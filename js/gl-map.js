@@ -550,7 +550,7 @@ export const L = {
     const container = typeof id === "string" ? document.getElementById(id) : id;
     const map = new GL.Map({
       container,
-      style: { version: 8, sources: {}, layers: [] },
+      style: opts.style || { version: 8, sources: {}, layers: [] },
       center: [0, 0],
       zoom: 0,
       maxZoom: opts.maxZoom ?? 22,
