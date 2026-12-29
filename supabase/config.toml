@@ -19,6 +19,12 @@ verify_jwt = false
 # before proxying a private JPEG; Supabase JWT verification is not used.
 verify_jwt = false
 
+[functions.admin-delete-report]
+# The function validates the caller's reviewer access token itself (AAL2 session plus
+# the admins allowlist), removes attached private media with the server key, and
+# invokes the single-report deletion RPC only after the Storage step succeeds.
+verify_jwt = false
+
 [functions.admin-alert]
 verify_jwt = false
 

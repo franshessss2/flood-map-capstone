@@ -367,6 +367,7 @@ export const FILIPINO = Object.freeze({
   "This account is outside the CDRRMO reviewer allowlist.": "Nasa labas ng allowlist ng CDRRMO reviewer ang account na ito.",
   "Log in to review reports.": "Mag-log in upang suriin ang mga ulat.",
   "Log in to manage public report release.": "Mag-log in upang pamahalaan ang paglabas ng ulat sa publiko.",
+  "Log in to delete reports.": "Mag-log in upang magbura ng mga ulat.",
   "Log in to manage advisories.": "Mag-log in upang pamahalaan ang mga abiso.",
   "Enter a barangay name between 2 and 60 characters.": "Maglagay ng pangalan ng barangay na 2 hanggang 60 character.",
   "Select a water depth.": "Pumili ng lalim ng tubig.",
@@ -393,7 +394,23 @@ export const FILIPINO = Object.freeze({
   "The shared server could not be reached. Check your connection and try again.": "Hindi maabot ang pinagsasaluhang server. Suriin ang koneksyon at subukang muli.",
   "The shared service could not complete that request. Try again.": "Hindi natapos ng pinagsasaluhang serbisyo ang kahilingang iyon. Subukang muli.",
   "The shared service denied that request.": "Tinanggihan ng pinagsasaluhang serbisyo ang kahilingang iyon.",
+  "The report changed. Refresh the reviewer page and try again.": "Nagbago ang ulat. I-refresh ang pahina ng tagasuri at subukang muli.",
+  "The report could not be found. Refresh the reviewer page.": "Hindi makita ang ulat. I-refresh ang pahina ng tagasuri.",
+  "Check the selected report and deletion reason, then try again.": "Suriin ang napiling ulat at dahilan ng pagbura, pagkatapos ay subukang muli.",
+  "The report was not deleted. Try again.": "Hindi nabura ang ulat. Subukang muli.",
   "The shared flood-reporting service is not configured.": "Hindi naka-configure ang pinagsasaluhang serbisyo ng pag-uulat ng baha.",
+  "Report permanently deleted.": "Permanenteng nabura ang ulat.",
+  "Report permanently deleted. Refresh reports to update the queue.": "Permanenteng nabura ang ulat. I-refresh ang mga ulat upang ma-update ang queue.",
+  "Type DELETE to confirm permanent removal.": "I-type ang DELETE upang kumpirmahin ang permanenteng pagbura.",
+  "Enter a deletion reason of 1 to 500 characters.": "Maglagay ng dahilan ng pagbura na 1 hanggang 500 character.",
+  "Delete report permanently?": "Permanenteng burahin ang ulat?",
+  "This removes the report, its public release, and any attached photo. This cannot be undone.": "Aalisin nito ang ulat, ang pampublikong release nito, at anumang kalakip na larawan. Hindi na ito maibabalik.",
+  "Reason for deletion": "Dahilan ng pagbura",
+  "to confirm": "upang kumpirmahin",
+  "Delete permanently": "Permanenteng burahin",
+  "The attached photo reference is invalid.": "Hindi wasto ang reference ng kalakip na larawan.",
+  "This report changed. Refresh the reviewer page and try again.": "Nagbago ang ulat. I-refresh ang pahina ng tagasuri at subukang muli.",
+
   "Protected report intake is not enabled.": "Hindi naka-enable ang protektadong pagtanggap ng ulat.",
   "Connect to submit a report. Your unfinished fields stay only in this browser tab until you submit or clear them.": "Kumonekta upang magsumite ng ulat. Ang mga field ng hindi pa tapos na ulat ay nananatili lamang sa tab ng browser na ito hanggang ipadala o i-clear mo ito.",
   "Map data could not be loaded. Reconnect and try again.": "Hindi ma-load ang datos ng mapa. Kumonekta muli at subukang muli.",
@@ -489,6 +506,11 @@ function dynamicFilipino(source) {
   match = source.match(/^You are about to (verify|reject) (\d+) selected reports?\.?( You will enter a reason next\.)?$/);
   if (match) return (match[1] === "verify" ? "Beripikahin" : "Tanggihan") + " ang " + match[2] + " napiling ulat." +
     (match[3] ? " Maglalagay ka muna ng dahilan." : "");
+  match = source.match(/^You are about to permanently delete the (pending|verified|rejected) report from Brgy\. (.+)\.$/);
+  if (match) {
+    const status = { pending: "nakabinbing", verified: "beripikadong", rejected: "tinanggihang" }[match[1]];
+    return "Permanenteng buburahin ang " + status + " ulat mula sa Brgy. " + match[2] + ".";
+  }
   match = source.match(/^Before verification, choose what the public can see for (\d+) reports?\.$/);
   if (match) return "Bago beripikahin, piliin kung ano ang makikita ng publiko para sa " + match[1] + " ulat.";
   match = source.match(/^Verify (\d+) selected reports\? This publishes them on the public map\.$/);

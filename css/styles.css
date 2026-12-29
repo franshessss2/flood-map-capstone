@@ -936,6 +936,16 @@ dialog[open]::backdrop { opacity: 1; }
 #reject-presets { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 #reject-presets legend { padding-inline: 4px; color: var(--ink-muted); font-size: var(--text-sm); }
 #reject-presets .bar { align-items: center; margin: 0; }
+.danger-action {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface-raised);
+}
+.danger-action:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--danger) 82%, black);
+  background: color-mix(in srgb, var(--danger) 82%, black);
+}
+.danger-action:focus-visible { outline-color: var(--focus); }
 .photo-preview { width: fit-content; min-height: 0; padding: 4px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-soft); }
 .photo-preview img { display: block; max-width: min(100%, 280px); max-height: 190px; object-fit: contain; }
 .photo-dialog { width: min(94vw, 980px); max-width: 980px; max-height: 92vh; overflow: auto; }
