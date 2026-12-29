@@ -69,8 +69,11 @@ class GLMap {
     this.attributionControl = { setPrefix() {} };
     this._zoomHandlers = [];
     this._lastRoundedZoom = Math.round(map.getZoom());
+    this._moveHandlers = [];
+    this._lastMoveKey = null;
     map.on("zoomend", () => this._dispatchZoomEnd());
-    map.on("moveend", () => this._dispatchZoomEnd());
+    map.on("movestart", () => { this._lastMoveKey = null; });
+    map.on("moveend", () => this._dispatchMoveEnd());
     map.getContainer().classList.add("leaflet-container");
     map.on("load", () => {
       this._loaded = true;
@@ -78,6 +81,19 @@ class GLMap {
       const pending = this._pending.splice(0);
       pending.forEach(run => run());
     });
+  }
+  _dispatchMoveEnd() {
+    this._dispatchZoomEnd();
+    // MapLibre can emit a second moveend after the remote style finishes loading
+    // even though nothing moved. Leaflet fires once per settled view, and the app
+    // schedules a marker rebuild from moveend, so suppress exact duplicates.
+    const center = this._map.getCenter();
+    const key = center.lng.toFixed(6) + "," + center.lat.toFixed(6) + "," + Math.round(this._map.getZoom());
+    if (key === this._lastMoveKey) return;
+    this._lastMoveKey = key;
+    const handlers = this._moveHandlers;
+    this._moveHandlers = handlers.filter(entry => !entry.once);
+    handlers.forEach(entry => entry.fn());
   }
   _dispatchZoomEnd() {
     // App logic assumes whole zoom levels (cluster rebuilds, popup focus). Only
@@ -153,6 +169,10 @@ class GLMap {
       this._zoomHandlers.push({ fn: handler, once: false });
       return this;
     }
+    if (event === "moveend") {
+      this._moveHandlers.push({ fn: handler, once: false });
+      return this;
+    }
     if (event === "click") {
       this._map.on("click", entry => handler({ latlng: { lat: entry.lngLat.lat, lng: entry.lngLat.lng }, lngLat: entry.lngLat }));
     } else {
@@ -163,6 +183,10 @@ class GLMap {
   once(event, handler) {
     if (event === "zoomend") {
       this._zoomHandlers.push({ fn: handler, once: true });
+      return this;
+    }
+    if (event === "moveend") {
+      this._moveHandlers.push({ fn: handler, once: true });
       return this;
     }
     if (event === "click") {
