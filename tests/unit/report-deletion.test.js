@@ -54,7 +54,9 @@ test("report deletion is a one-report, reviewer-only, Storage-first flow", async
   assert.match(admin, /deleteReportRequest = null/);
   assert.match(styles, /#v-admin #dt \.detail-actions[\s\S]*?gap: 12px/);
   assert.match(html, /id="delete-report-dialog"/);
+  assert.match(html, /<span>Type <strong>DELETE<\/strong> to confirm<\/span>/);
   assert.match(html, /id="delete-report-confirmation"/);
+  assert.match(html, /class="bar dialog-actions"/);
   assert.match(html, /id="delete-report-reason"/);
   assert.match(config, /\[functions\.admin-delete-report\][\s\S]*?verify_jwt = false/);
   assert.match(deno, /admin-delete-report\/index\.ts/);
