@@ -5,11 +5,12 @@ import { cutoff, esc, floodProneCells, groupCount } from "./domain.js";
 import { BARANGAYS, loadBarangays } from "./geo.js";
 import { depthLabel, getLocale, translate } from "./i18n.js";
 import { listenToMediaQuery } from "./media-query.js";
+import { L } from "./gl-map.js";
 
-export const L = globalThis.L;
+export { L };
 
 function makeMap(id) {
-  const map = L.map(id, { zoomAnimation: false, fadeAnimation: false }).setView(CFG.CENTER, 12);
+  const map = L.map(id).setView(CFG.CENTER, 12);
   map.attributionControl.setPrefix(false);
   const credit = esc(CFG.TILES_ATTRIBUTION);
   const url = new URL(CFG.TILES_ATTRIBUTION_URL);

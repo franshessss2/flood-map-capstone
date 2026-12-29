@@ -51,7 +51,7 @@ The frontend reads from the shared Supabase project. It does not create fictiona
 flowchart LR
     Resident[Resident browser]
     Admin[CDRRMO browser]
-    Site[Static ES modules and Leaflet]
+    Site[Static ES modules and MapLibre GL]
     Live[Shared live service; no device report queue]
     Geo[66 barangay polygons]
     Tiles[OpenStreetMap tiles]

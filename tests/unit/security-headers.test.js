@@ -32,7 +32,7 @@ test("browser and HTTP CSPs restrict Supabase connections to the configured shar
 
 test("the configured basemap can receive the site origin without receiving page paths", async () => {
   const [headers, html] = await Promise.all([source("_headers"), source("index.html")]);
-  const tileOrigin = new URL(CFG.TILES_URL).origin;
+  const tileOrigin = "https://" + new URL(CFG.TILES_URL).host.replace(/^\{s\}\./, "*.");
 
   assert.match(CFG.TILES_URL, /^https:\/\//, "Basemap tiles must use HTTPS so an origin referrer is available");
   assert.ok(headers.includes("img-src 'self' data: blob: " + tileOrigin));

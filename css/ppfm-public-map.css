@@ -642,3 +642,35 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .view-enter, .map-filter-panel .map-filters, .leaflet-marker-icon.flood-pin.is-selected::before, .leaflet-marker-icon.flood-pin.is-selected::after { animation: none !important; }
 }
+
+/* MapLibre GL compatibility. js/gl-map.js renders through MapLibre while keeping the
+   legacy class hooks above; MapLibre centers markers itself, so the old Leaflet
+   touch-target negative margin must not offset pins. */
+.maplibregl-marker.flood-pin { margin: 0 !important; }
+.maplibregl-popup-content { padding: 0; }
+.maplibregl-ctrl-group button { width: 36px; height: 36px; }
+@media (pointer: coarse) {
+  .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+}
+.ppfm-default-pin { position: relative; }
+.ppfm-default-pin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--ppfm-forest-800, var(--primary));
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+}
+.ppfm-default-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: #fff;
+}
