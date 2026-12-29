@@ -42,6 +42,10 @@ test("the configured basemap can receive the site origin without receiving page 
   const escapedTileOrigin = tileOrigin.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   assert.match(headers, new RegExp("connect-src 'self' [^;]*" + escapedTileOrigin));
   assert.match(html, new RegExp("connect-src 'self' [^;]*" + escapedTileOrigin));
+  // The style JSON lives on the apex host, but its vector tiles are served from
+  // the tiles subdomain; both must be connectable or only the background renders.
+  assert.match(headers, /connect-src 'self' [^;]*https:\/\/tiles\.openfreemap\.org/);
+  assert.match(html, /connect-src 'self' [^;]*https:\/\/tiles\.openfreemap\.org/);
   assert.doesNotMatch(headers, /Referrer-Policy: no-referrer/);
   assert.doesNotMatch(html, /<meta name="referrer" content="no-referrer">/);
 });
