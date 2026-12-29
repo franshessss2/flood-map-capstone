@@ -53,6 +53,7 @@ test("report deletion is a one-report, reviewer-only, Storage-first flow", async
   assert.match(admin, /bar detail-actions/);
   assert.match(admin, /deleteReportRequest = null/);
   assert.match(styles, /#v-admin #dt \.detail-actions[\s\S]*?gap: 12px/);
+  assert.match(styles, /#delete-report-dialog \.dialog-actions[\s\S]*?margin: 24px 0 0/);
   assert.match(html, /id="delete-report-dialog"/);
   assert.match(html, /<span>Type <strong>DELETE<\/strong> to confirm<\/span>/);
   assert.match(html, /id="delete-report-confirmation"/);
