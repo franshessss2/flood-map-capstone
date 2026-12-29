@@ -341,7 +341,7 @@ class Marker extends Emitter {
     return this;
   }
   closePopup() {
-    if (this._popup) console.error("[ppfm-trace] popup close", (new Error().stack || "").split("\n").slice(1, 4).join(" | "));
+    if (this._popup) throw new Error("[ppfm-trace] popup-close: " + (new Error().stack || "").split("\n").slice(1, 6).join(" | "));
     this._popup?.remove();
     return this;
   }
