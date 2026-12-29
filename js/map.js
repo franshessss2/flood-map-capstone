@@ -301,7 +301,6 @@ function addClusterMarker(center, count, entering, index) {
 }
 
 function renderMarkers(animate = false) {
-  console.error("[ppfm-trace] renderMarkers drawn=", drawn.length);
   markers.clearLayers();
   reportMarkers.clear();
   const entering = animate && !reducedMotion.matches;
@@ -419,7 +418,6 @@ function renderReportList() {
 }
 
 export async function drawMap({ preserveContent = false } = {}) {
-  console.error("[ppfm-trace] drawMap preserve=", preserveContent);
   const request = ++sequence;
   const loading = $("#map-list-loading");
   if (preserveContent) {
@@ -535,7 +533,6 @@ export async function drawMap({ preserveContent = false } = {}) {
 mainMap.on("zoomend", () => renderMarkers());
 let viewportTimer;
 mainMap.on("moveend", () => {
-  console.error("[ppfm-trace] moveend handler skip=", skipViewportRefresh);
   if (!live || $("#v-map").hidden || skipViewportRefresh) return;
   clearTimeout(viewportTimer);
   viewportTimer = setTimeout(() => {

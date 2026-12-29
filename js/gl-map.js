@@ -91,10 +91,9 @@ class GLMap {
     const center = this._map.getCenter();
     const key = center.lng.toFixed(6) + "," + center.lat.toFixed(6) + "," + Math.round(this._map.getZoom());
     const now = Date.now();
-    if (key === this._lastMoveKey && now - this._lastMoveTime < 1000) { console.error("[ppfm-trace] moveend suppressed", key); return; }
+    if (key === this._lastMoveKey && now - this._lastMoveTime < 1000) return;
     this._lastMoveKey = key;
     this._lastMoveTime = now;
-    console.error("[ppfm-trace] moveend dispatch", key);
     const handlers = this._moveHandlers;
     this._moveHandlers = handlers.filter(entry => !entry.once);
     handlers.forEach(entry => entry.fn());
@@ -106,7 +105,6 @@ class GLMap {
     const zoom = Math.round(this._map.getZoom());
     if (zoom === this._lastRoundedZoom) return;
     this._lastRoundedZoom = zoom;
-    console.error("[ppfm-trace] zoomend dispatch", zoom);
     const handlers = this._zoomHandlers;
     this._zoomHandlers = handlers.filter(entry => !entry.once);
     handlers.forEach(entry => entry.fn());
@@ -323,7 +321,6 @@ class Marker extends Emitter {
     return this;
   }
   openPopup() {
-    console.error("[ppfm-trace] popup open call", this._latlng.join(","));
     if (!this._popupContent || !this._map || this._popup) return this;
     if (this._map._popupOwner && this._map._popupOwner !== this) this._map._popupOwner.closePopup();
     const popup = new GL.Popup({ closeButton: true, closeOnClick: true, maxWidth: "320px", anchor: "bottom", offset: [0, -18] });
@@ -341,13 +338,15 @@ class Marker extends Emitter {
     return this;
   }
   closePopup() {
-    if (this._popup) throw new Error("[ppfm-trace] popup-close: " + (new Error().stack || "").split("\n").slice(1, 6).join(" | "));
     this._popup?.remove();
     return this;
   }
   remove() {
-    if (this._popup) console.error("[ppfm-trace] marker.remove with popup", this._latlng.join(","));
-    this.closePopup();
+    // Deliberately do not close an open popup here: viewport redraws rebuild
+    // markers at the same coordinates, and closing would vanish the popup a
+    // resident is reading (the app's skip-refresh guard covers the common case,
+    // but settle-time redraws can still race it). The popup stays anchored and
+    // closes via its own close button, a map click, or the next popup opening.
     this._gl?.remove();
     this._gl = null;
     this._map?._layers.delete(this);
