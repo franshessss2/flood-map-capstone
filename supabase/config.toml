@@ -25,6 +25,11 @@ verify_jwt = false
 # named report before proxying a private JPEG for moderation preview.
 verify_jwt = false
 
+[functions.admin-delete-report]
+# The function validates reviewer access, removes attached private media first, and
+# invokes the service-role-only single-report deletion RPC only after Storage succeeds.
+verify_jwt = false
+
 [functions.admin-alert]
 verify_jwt = false
 

@@ -28,6 +28,7 @@ let busy = false;
 let reviewIds = [];
 let bulkRequest = null;
 let verificationRequest = null;
+let deleteReportRequest = null;
 let dialogTrigger = null;
 let photoTrigger = null;
 let mfaPrompt = null;
@@ -165,6 +166,17 @@ function openPhoto(trigger) {
   $("#photo-close").focus();
 }
 
+function openDeleteReport(row, trigger = document.activeElement) {
+  if (!row || busy) return;
+  deleteReportRequest = { row, trigger };
+  $("#delete-report-copy").textContent =
+    "You are about to permanently delete the " + row.status + " report from Brgy. " + row.barangay + ".";
+  $("#delete-report-reason").value = "";
+  $("#delete-report-confirmation").value = "";
+  $("#delete-report-dialog").showModal();
+  $("#delete-report-reason").focus();
+}
+
 async function loadPossibleDuplicates(row, version, panel) {
   let candidates;
   try {
@@ -225,7 +237,8 @@ async function showDetails(row, focus = false) {
   if (row.status === "pending") {
     const actions = node("div", null, "bar");
     actions.append(button("Verify", () => openVerification([row.id], { row, trigger: document.activeElement }), "p"),
-      button("Reject", () => rejectWithReason([row.id])));
+      button("Reject", () => rejectWithReason([row.id])),
+      button("Delete report permanently", () => openDeleteReport(row), "danger-action"));
     panel.append(actions);
     void loadPossibleDuplicates(row, version, panel);
   } else {
@@ -246,6 +259,7 @@ async function showDetails(row, focus = false) {
         mode: "publication", row, trigger: document.activeElement
       })));
     }
+    panel.append(button("Delete report permanently", () => openDeleteReport(row), "danger-action"));
   }
   if (focus) heading.focus();
   try {
@@ -449,6 +463,50 @@ async function submitVerification() {
   }
 }
 
+async function submitDeleteReport() {
+  const request = deleteReportRequest;
+  if (!request || busy) return;
+  const confirmation = $("#delete-report-confirmation").value.trim();
+  if (confirmation !== "DELETE") {
+    toast("Type DELETE to confirm permanent removal.");
+    $("#delete-report-confirmation").focus();
+    return;
+  }
+  const reason = $("#delete-report-reason").value.trim();
+  if (reason.length < 1 || reason.length > 500) {
+    toast("Enter a deletion reason of 1 to 500 characters.");
+    $("#delete-report-reason").focus();
+    return;
+  }
+  const session = sessionVersion;
+  const view = adminViewVersion;
+  $("#delete-report-dialog").close("confirm");
+  busy = true;
+  selectionControls();
+  try {
+    await API.deleteReport(request.row, reason);
+    if (!currentSession(session) || view !== adminViewVersion || !adminIsVisible()) return;
+    selected = null;
+    checked.delete(request.row.id);
+    toast("Report permanently deleted.");
+    try {
+      await Promise.all([loadPage(), counts()]);
+    } catch {
+      if (currentSession(session) && view === adminViewVersion && adminIsVisible()) {
+        toast("Report permanently deleted. Refresh reports to update the queue.");
+      }
+    }
+  } catch (error) {
+    if (currentSession(session) && view === adminViewVersion && adminIsVisible()) toast(error.message);
+  } finally {
+    if (session === sessionVersion && view === adminViewVersion) {
+      busy = false;
+      if (adminIsVisible()) selectionControls();
+      focusReviewResult(request.trigger);
+    }
+  }
+}
+
 function rejectWithReason(ids, trigger = document.activeElement, presetReason = "") {
   if (!ids.length || busy) return;
   reviewIds = ids;
@@ -546,6 +604,7 @@ export function leaveAdmin() {
   // reviewer panel permanently locked while its stale promise is still pending.
   busy = false;
   verificationRequest = null;
+  deleteReportRequest = null;
   bulkRequest = null;
   reviewIds = [];
   dialogTrigger = null;
@@ -570,6 +629,7 @@ export function leaveAdmin() {
   if ($("#verify-dialog").open) $("#verify-dialog").close("route");
   if ($("#bulk-confirm-dialog").open) $("#bulk-confirm-dialog").close("route");
   if ($("#reject-dialog").open) $("#reject-dialog").close("route");
+  if ($("#delete-report-dialog").open) $("#delete-report-dialog").close("route");
   // Do not leave reviewer advisory text or an in-flight editor request in the hidden
   // admin view after routing to a public page.
   resetAdvisoryEditor();
@@ -876,6 +936,13 @@ export function initAdmin() {
   $("#reject-cancel").onclick = () => $("#reject-dialog").close("cancel");
   $("#reject-dialog").addEventListener("close", () => {
     if ($("#reject-dialog").returnValue !== "confirm") dialogTrigger?.focus();
+  });
+  $("#delete-report-cancel").onclick = () => $("#delete-report-dialog").close("cancel");
+  $("#delete-report-confirm").onclick = () => void submitDeleteReport();
+  $("#delete-report-dialog").addEventListener("close", () => {
+    const request = deleteReportRequest;
+    deleteReportRequest = null;
+    if ($("#delete-report-dialog").returnValue !== "confirm") request?.trigger?.focus();
   });
   $("#reject-presets").addEventListener("click", event => {
     const preset = event.target.closest("button[data-reason]");

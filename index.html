@@ -467,6 +467,17 @@
             </div>
           </form>
         </dialog>
+        <dialog id="delete-report-dialog" aria-labelledby="delete-report-title" aria-describedby="delete-report-copy delete-report-warning">
+          <h3 id="delete-report-title">Delete report permanently?</h3>
+          <p id="delete-report-copy"></p>
+          <p id="delete-report-warning" class="error-state">This removes the report, its public release, and any attached photo. This cannot be undone.</p>
+          <label>Reason for deletion<textarea id="delete-report-reason" rows="3" maxlength="500" required></textarea></label>
+          <label>Type <strong>DELETE</strong> to confirm<input id="delete-report-confirmation" type="text" autocomplete="off" spellcheck="false" required></label>
+          <div class="bar">
+            <button id="delete-report-confirm" class="danger-action" type="button">Delete permanently</button>
+            <button id="delete-report-cancel" type="button">Cancel</button>
+          </div>
+        </dialog>
         <dialog id="photo-dialog" class="photo-dialog" aria-labelledby="photo-dialog-title">
           <div class="photo-dialog-head">
             <h3 id="photo-dialog-title">Flood report photo</h3>

@@ -100,6 +100,10 @@ const publicErrorMessages = Object.freeze({
   id_conflict: "This report ID was already used. Change the report details and try again.",
   invalid_photo: "Upload a valid JPEG no larger than 500 KB and 800 pixels per side.",
   photo_unavailable: "The public photo is unavailable.",
+  report_changed: "The report changed. Refresh the reviewer page and try again.",
+  report_not_found: "The report could not be found. Refresh the reviewer page.",
+  invalid_request: "Check the selected report and deletion reason, then try again.",
+  deletion_failed: "The report was not deleted. Try again.",
   invalid_report: "Check the report details and try again.",
   rate_limited: "Too many report attempts. Try again in a few minutes.",
   unavailable: "The shared service is temporarily unavailable. Try again later."
@@ -400,6 +404,31 @@ export const API = {
       new_note_visibility: publication.note,
       new_public_note: publication.publicNote ?? null
     })).data;
+  },
+
+  async deleteReport(report, reason) {
+    if (!session) throw new Error("Log in to delete reports.");
+    const sdk = await adminSdk();
+    const reviewerSession = result(await sdk.auth.getSession()).data?.session;
+    if (!reviewerSession?.access_token) {
+      notifyAuthExpired("admin-delete-session-missing");
+      throw new RequestError("The shared service denied that request.", 401, "unauthorized");
+    }
+    try {
+      const response = await request("/functions/v1/admin-delete-report", {
+        method: "POST",
+        headers: { authorization: "Bearer " + reviewerSession.access_token, "content-type": "application/json" },
+        body: JSON.stringify({
+          report_id: report.id,
+          photo_path: report.photo_path ?? null,
+          reason
+        })
+      });
+      return response.json();
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 401) notifyAuthExpired("admin-delete-unauthorized");
+      throw error;
+    }
   },
 
   async subscribe(onNew, onStatus) {
