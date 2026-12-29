@@ -949,7 +949,7 @@ dialog[open]::backdrop { opacity: 1; }
 #delete-report-dialog .dialog-actions {
   align-items: center;
   gap: 12px;
-  margin: 16px 0 0;
+  margin: 24px 0 0;
 }
 #delete-report-dialog .dialog-actions > button { margin: 0; }
 .danger-action {
