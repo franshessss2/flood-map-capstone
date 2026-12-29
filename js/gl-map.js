@@ -71,8 +71,8 @@ class GLMap {
     this._lastRoundedZoom = Math.round(map.getZoom());
     this._moveHandlers = [];
     this._lastMoveKey = null;
+    this._lastMoveTime = 0;
     map.on("zoomend", () => this._dispatchZoomEnd());
-    map.on("movestart", () => { this._lastMoveKey = null; });
     map.on("moveend", () => this._dispatchMoveEnd());
     map.getContainer().classList.add("leaflet-container");
     map.on("load", () => {
@@ -86,11 +86,14 @@ class GLMap {
     this._dispatchZoomEnd();
     // MapLibre can emit a second moveend after the remote style finishes loading
     // even though nothing moved. Leaflet fires once per settled view, and the app
-    // schedules a marker rebuild from moveend, so suppress exact duplicates.
+    // schedules a marker rebuild from moveend, so suppress an identical view
+    // repeated inside a short settle window; real pans take longer than that.
     const center = this._map.getCenter();
     const key = center.lng.toFixed(6) + "," + center.lat.toFixed(6) + "," + Math.round(this._map.getZoom());
-    if (key === this._lastMoveKey) return;
+    const now = Date.now();
+    if (key === this._lastMoveKey && now - this._lastMoveTime < 1000) return;
     this._lastMoveKey = key;
+    this._lastMoveTime = now;
     const handlers = this._moveHandlers;
     this._moveHandlers = handlers.filter(entry => !entry.once);
     handlers.forEach(entry => entry.fn());
