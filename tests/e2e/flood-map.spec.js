@@ -1054,16 +1054,12 @@ test("an Auth session loss clears private reviewer rows, details, and media", as
           return { data: { subscription: { unsubscribe() {} } } };
         },
         signInWithPassword: async () => ({ data: { user: {} }, error: null }),
+        getSession: async () => ({ data: { session: { access_token: "reviewer-test-token" } }, error: null }),
         mfa: {
           getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal2" }, error: null }),
           listFactors: async () => ({ data: { totp: [] }, error: null })
         },
         signOut: async () => ({ error: null })
-      },
-      storage: {
-        from() {
-          return { download: async () => ({ data: new Blob(["jpeg"], { type: "image/jpeg" }), error: null }) };
-        }
       },
       rpc: async name => {
         if (name === "is_admin") return { data: true, error: null };
@@ -1077,6 +1073,10 @@ test("an Auth session loss clears private reviewer rows, details, and media", as
     };
     globalThis.supabase = { createClient: () => client };
     globalThis.__expireReviewer = () => authStateCallback?.("SIGNED_OUT", null);
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/admin-photo**", async route => {
+    expect(route.request().headers().authorization).toBe("Bearer reviewer-test-token");
+    return route.fulfill({ contentType: "image/jpeg", body: jpegHeader(2, 2) });
   });
 
   await page.goto("/#admin");

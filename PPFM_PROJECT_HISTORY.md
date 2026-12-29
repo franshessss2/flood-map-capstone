@@ -1,5 +1,7 @@
 # PPFM project history
 
+> **Superseding note (2026-12-28):** This history intentionally ends at PR 31. Later work — notably PR #62 (`admin-photo` reviewer-photo proxy, merge commit `7f1c172cc83f09aa385a976a4a5923a29518daea`) and the Dec 28 hosted verification — is summarized in `CHANGELOG.md`, `README.md`, `docs/BUG_LOG.md` #52, and `docs/PRODUCTION_ROLLOUT.md`, and supersedes the “Overall state at PR 31” section if it is read as current.
+
 ## Scope and evidence standard
 
 This internal history records PR 1 through PR 31 in chronological order. The review considered each pull-request title and description, changed-file areas, implementation patches, stated validation, available check-run results, comments, reviews, and merge status. Source references in this document are limited to PR 1 through PR 31.

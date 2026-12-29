@@ -32,3 +32,5 @@ The generated executable is written to `desktop/dist/Puerto-Princesa-Flood-Map-W
 ## GitHub Actions build
 
 The repository workflow `.github/workflows/build-windows.yml` builds the same portable x64 executable and uploads it as `Puerto-Princesa-Flood-Map-Windows-x64`.
+
+For the 2026-12-28 rebuild (post PR #62 `admin-photo` hosted fix), the GitHub Actions artifact was compressed (`Puerto-Princesa-Flood-Map-Windows-x64-2026-12-28.zip`) and published as a GitHub Release asset (tag `windows-build-2026-12-28`). The executable remains an unsigned portable build; Windows may show a publisher/reputation warning.

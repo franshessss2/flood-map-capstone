@@ -1,5 +1,7 @@
 # PPFM validation and release
 
+> **Superseding note (2026-12-28):** The check-run audit below ends at PR 31. On 2026-12-28 the protected Pages release for PR #62 merge commit `7f1c172cc83f09aa385a976a4a5923a29518daea` succeeded and a live Masikap report completed the submit → reviewer preview → release → public-map flow, which supersedes the “production publication not verified” outcome for that later release. Physical-device acceptance and live-mode activation claims still require their own evidence.
+
 ## Validation vocabulary
 
 The reviewed evidence supports a strict distinction among four different outcomes. Any claim not directly supported by the reviewed PR evidence is: Not verified from the available PR evidence.

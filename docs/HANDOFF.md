@@ -1,0 +1,176 @@
+# Handoff — current state and what is left
+
+**Parked at the owner's request on 2026-12-28.** Everything below was verified live or in CI on that date unless a section says otherwise. A cold-start agent should read this file first, then work the remaining items **one by one** in the order given, stopping for the owner's input at each gate.
+
+Golden rules for the next agent:
+
+- Never ask the owner to paste secret values in chat, issues, or code. Owners set secrets in the Supabase Dashboard or GitHub secret stores; the agent only verifies secret **names** exist.
+- Do not claim a gated feature is live until its specific verification (named per item) has actually passed.
+- Branch protection requires the owner's review approval on each PR before merge. The loop that worked all session: agent implements → PR → owner approves → agent merges → agent verifies live.
+- Keep generated binaries out of git. (A Drive download of the APK was staged locally once to verify checksums and upload it to the GitHub Release; it was deleted after upload and must not be committed.)
+
+## 0. Quick links — whole URLs for cold-start agents
+
+No shorteners; paste-ready. If a link 404s after a rename, fall back to the repo root and navigate.
+
+### Live site & services
+
+- Live site (Cloudflare Pages, built from `master`): https://flood-map-capstone.pages.dev
+- Reviewer route (AAL2 sign-in required): https://flood-map-capstone.pages.dev/#admin
+- Supabase project dashboard (ref `lhpshpcdoxcaxpmanosr`, FREE plan): https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr
+  - SQL editor: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/sql
+  - Edge Functions: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/functions
+  - Auth users: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/auth/users
+  - Storage buckets: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/storage/buckets
+  - Edge-function logs: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/logs/edge-functions
+  - API keys: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/settings/api
+  - Database settings / connection string: https://supabase.com/dashboard/project/lhpshpcdoxcaxpmanosr/settings/database
+  - Edge Function secrets (item 1): dashboard → Project Settings → Edge Functions → Secrets — set values there only, never in chat/code/issues.
+- Supabase API base: https://lhpshpcdoxcaxpmanosr.supabase.co
+- Edge Functions base: https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1
+- Resend API keys (owner account, needed for item 1): https://resend.com/api-keys
+- Cloudflare dashboard: https://dash.cloudflare.com (Pages project `flood-map-capstone`)
+
+### GitHub
+
+- Repo: https://github.com/franshessss2/flood-map-capstone
+- This handoff on `master` (canonical copy; updates land via PR): https://github.com/franshessss2/flood-map-capstone/blob/master/docs/HANDOFF.md
+- Open PR #68 (wipe-count sync for this file, awaiting owner merge approval): https://github.com/franshessss2/flood-map-capstone/pull/68
+- Merged PRs: [#62 admin-photo reviewer previews](https://github.com/franshessss2/flood-map-capstone/pull/62) · [#63 docs sync](https://github.com/franshessss2/flood-map-capstone/pull/63) · [#64 Auth FREE-plan exception](https://github.com/franshessss2/flood-map-capstone/pull/64) · [#65 green backlog 1](https://github.com/franshessss2/flood-map-capstone/pull/65) · [#66 green phase 2](https://github.com/franshessss2/flood-map-capstone/pull/66) · [#67 this handoff](https://github.com/franshessss2/flood-map-capstone/pull/67)
+- Releases: [Android `android-build-2026-12-28` (Latest)](https://github.com/franshessss2/flood-map-capstone/releases/tag/android-build-2026-12-28) · [Windows `windows-build-2026-12-28`](https://github.com/franshessss2/flood-map-capstone/releases/tag/windows-build-2026-12-28)
+- Actions runs: https://github.com/franshessss2/flood-map-capstone/actions
+- Workflows on master: [deploy-pages](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/deploy-pages.yml) · [admin-alert-retry](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/admin-alert-retry.yml) · [retention-preview](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/retention-preview.yml) · [release](https://github.com/franshessss2/flood-map-capstone/blob/master/.github/workflows/release.yml)
+
+### Issues audit (2026-12-28) — agent sandbox token is read-only for issues (`issues=read`), so the OWNER closes these in the UI
+
+Already dealt with — close them (evidence comments were prepared by the agent; bulk-close is acceptable):
+
+- #36 manual Pages dispatch bypass → claim-verified deploy: https://github.com/franshessss2/flood-map-capstone/issues/36
+- #37 released photos broken on map → `public-photo` v3: https://github.com/franshessss2/flood-map-capstone/issues/37
+- #38 bogus Turnstile burns quota → verify-before-reserve (live v8): https://github.com/franshessss2/flood-map-capstone/issues/38
+- #39 six-char passwords → live min length 12 + password-changed mail on (HIBP stays Pro-gated): https://github.com/franshessss2/flood-map-capstone/issues/39
+- #40 session expiry leaves private data on screen → `ppfm:auth-expired` sign-out path: https://github.com/franshessss2/flood-map-capstone/issues/40
+- #42 leaving admin route kept session/state → route-leave sign-out + clear: https://github.com/franshessss2/flood-map-capstone/issues/42
+- #43 stale submit-report queued quota first → redeployed v8, parse/validate/idempotency first: https://github.com/franshessss2/flood-map-capstone/issues/43
+- #45 publication changes unaudited → `publication_updated_*` fields + append-only audit log live: https://github.com/franshessss2/flood-map-capstone/issues/45
+- #48 Cloudflare creds job-scoped → step-scoped to the publish step only: https://github.com/franshessss2/flood-map-capstone/issues/48
+
+Leave OPEN (genuinely not done — do not close):
+
+- #41 retention policy unenforced (preview scheduled dormant; purge separately gated — item 2): https://github.com/franshessss2/flood-map-capstone/issues/41
+- #44 email alerts not deployed (item 1): https://github.com/franshessss2/flood-map-capstone/issues/44
+- #47 no server-side session timeout/timebox (Pro-gated FREE exception — §3): https://github.com/franshessss2/flood-map-capstone/issues/47
+
+### Google Drive (owner's account; sharing owner-only by decision — links work for the owner / shared viewers only)
+
+- Canonical phone APK `PPFM.apk` (file ID `1ExZcNZeOGPC3-kzicNzahitLS5bipGIV`, SHA-256 `55653abc…b993` — **do not rebuild/replace/edit**): https://drive.google.com/file/d/1ExZcNZeOGPC3-kzicNzahitLS5bipGIV/view
+- Panel evidence prep packet (file ID `1CJzhqIorLWCmeYD3fwfmLLfbNd5Aso3w`): https://drive.google.com/file/d/1CJzhqIorLWCmeYD3fwfmLLfbNd5Aso3w/view
+- Drive copy of this handoff (file ID `1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD`; refresh after status-changing merges — §3): https://drive.google.com/file/d/1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD/view
+- Source archive at PR #63 era (file ID `12SQzr0WXUnz-shLWZe0figyaGTD8PL7p`): https://drive.google.com/file/d/12SQzr0WXUnz-shLWZe0figyaGTD8PL7p/view
+
+### In-repo docs on `master` (same folder as this file)
+
+- Test cases / HST exhibits: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/TEST_CASES.md
+- Retention policy: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RETENTION_POLICY.md
+- Release signing status & `v1.0.0` criteria: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RELEASE_SIGNING.md
+- Release process: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/RELEASE_PROCESS.md
+- Accessibility checklist: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/ACCESSIBILITY_CHECKLIST.md
+- Operator control (Pages switch): https://github.com/franshessss2/flood-map-capstone/blob/master/docs/OPERATOR_CONTROL.md
+- Production rollout: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/PRODUCTION_ROLLOUT.md
+- Supabase operator README (activation order): https://github.com/franshessss2/flood-map-capstone/blob/master/supabase/README.md
+
+## 1. Verified current state (2026-12-28)
+
+- **Master:** `3556072` (merge of PR #67, this handoff). PR #68 (docs-only wipe-count sync in this file) is open on branch `arena/c514b4b0-flood-map-capstone`, awaiting owner merge approval — whole links were added in §0 at the owner's request on 2026-12-28.
+- **Recent merged PRs:** #62 reviewer photo preview via `admin-photo` Edge Function · #63 docs pointer sync · #64 Auth FREE-plan exception docs (HIBP/session settings are Pro-gated; see §3) · #65 green backlog phase 1 (audit log, duplicate finder, server map clusters, alert outbox, retention preview schedule, build checksums) · #66 green phase 2 (dormant alert retry worker code + schedule, map KPI totals from cluster RPC, signing doc sync).
+- **Live site:** `https://flood-map-capstone.pages.dev` (Cloudflare Pages from master). Deployed `js/api.js` verified to contain `possibleDuplicates()` and `publicMapClusters()` (PR #65); PR #66 map KPI change rides the normal Pages deploy.
+- **Supabase project:** `lhpshpcdoxcaxpmanosr` (FREE plan, ACTIVE_HEALTHY).
+- **Data — wiped clean at the owner's request on 2026-12-28:** all 52 reports (26 verified / 26 rejected, including the Masikap exhibits), the 1 expired advisory, and both stored photos were deleted and verified zero in the database, Storage bucket, and cluster RPC. The reviewer allowlist (1 admin) was deliberately kept. Audit/outbox rows are 0. Do not treat the pre-wipe 26/26 counts quoted in older PRs, packets, or the Drive evidence packet as live data anymore — they are historical records only.
+- **Migrations already applied live — do not re-apply blindly** (repo files are idempotent, but check `list_migrations` first): `publication_audit_fields`, `audit_log`, `report_duplicates`, `map_clusters`, `alert_outbox`.
+- **Append-only audit log is live and proven:** a rolled-back probe transaction produced exactly `report_created` → `report_reviewed` → `publication_changed` rows, and a tamper `UPDATE` on `report_audit_log` was blocked by trigger. Historical reports have no audit rows (no backfill by design); recording starts from the migration forward.
+- **Edge Functions deployed live:** `submit-report` v8, `public-photo` v3, `admin-photo` v1, `operator-control` v9, `deployment-verify` v3 (all `verify_jwt=false`, each self-validates). **Not deployed:** `admin-alert`, `admin-alert-retry` (see item 1).
+- **Secret names present in Supabase** (values never recorded here): `APP_ORIGINS`, `TURNSTILE_SECRET_KEY`, `IP_HASH_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEYS`, `SUPABASE_SECRET_KEYS`, `SUPABASE_DB_URL`, `SUPABASE_JWKS`, `GITHUB_DEPLOY_TOKEN`, `GITHUB_DISPATCH_PROOF`.
+- **GitHub Releases:** `windows-build-2026-12-28` (unsigned EXE zip) and `android-build-2026-12-28` (asset `PPFM.apk`, 2,507,977 bytes, SHA-256 `55653abc0fea851ce2e4cede219e60bf820c2e439a9c454260a264672b04b993`). The APK asset is byte-identical to the Drive canonical copy and was uploaded by the owner via the web UI (sandbox cannot upload release assets — see §5).
+- **Drive canonical APK:** `Application builds/PPFM.apk` (file ID `1ExZcNZeOGPC3-kzicNzahitLS5bipGIV`), owner-uploaded Google AI Studio build, on-device tested. **Do not rebuild, replace, or edit this file.** Its signing identity is unverified from this repo's source (`docs/RELEASE_SIGNING.md`).
+- **Green phase-2 retry workflow is scheduled but dormant:** `.github/workflows/admin-alert-retry.yml` runs every 15 minutes on master and warns/skips while `ADMIN_ALERT_RETRY_SECRET` is unset. That is intended.
+- **Test baseline at park time:** ESLint clean; Node unit tests 139/139; Deno check pass; Deno tests 53/53; Deno lint clean. On a fresh checkout run `npm ci` first or ESLint will be missing; Deno runs via `npx --yes deno@2.9.6`.
+
+## 2. The four remaining items (do in this order)
+
+### Item 1 — Activate email alerts: deploy `admin-alert` + `admin-alert-retry` + webhook
+
+State: code, outbox table, retry worker, and schedule all exist. Nothing is deployed and no mail secret is set.
+
+1. Owner sets these five secrets in Supabase Dashboard (Project Settings → Edge Functions → Secrets) — values come from the owner/Resend, never from chat:
+   - `REPORT_WEBHOOK_SECRET` — owner-generated random string, minimum 32 bytes. Keep a copy: the same value is reused in step 3.
+   - `RESEND_API_KEY` — from resend.com API Keys (needs a Resend account; sending from a real domain needs that domain verified in Resend, otherwise `onboarding@resend.dev` only delivers to the Resend account owner — fine for a first smoke test).
+   - `ALERT_FROM_EMAIL` — sender on the verified domain (or the onboarding address for the smoke test).
+   - `ALERT_TO_EMAIL` — reviewer inbox(es); comma-separated is supported.
+   - `ADMIN_DASHBOARD_URL` — exactly `https://flood-map-capstone.pages.dev` (handler validates an HTTPS origin root and appends `#admin`).
+2. Agent verifies the five **names** now appear in `list_secrets`. Still missing → stop, item is not activatable.
+3. Deploy both functions from an owner-authenticated machine with the Supabase CLI (functions are multi-file: `handler.ts` imports `../_shared/http.ts`; `admin-alert-retry` imports from `admin-alert/handler.ts`, so single-file dashboard/connector creates are **not** sufficient without bundling — the owner previously deployed `admin-photo` the CLI/dashboard route):
+   ```sh
+   npx supabase functions deploy admin-alert admin-alert-retry --project-ref lhpshpcdoxcaxpmanosr
+   ```
+   Re-check exact CLI syntax against current Supabase docs at resume time.
+4. Create the database webhook (Dashboard → Database → Webhooks): table `public.reports`, INSERT event, HTTP POST `https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/admin-alert`, headers `Content-Type: application/json` and `x-flood-webhook-secret: <same REPORT_WEBHOOK_SECRET value>`. Restrict webhook management to trusted DB operators (`supabase/README.md` “Optional email-alert path”).
+5. Owner sets GitHub Actions secret `ADMIN_ALERT_RETRY_SECRET` = same webhook-secret value (this wakes the 15-minute retry schedule from PR #66).
+6. Verify **HST-09** (`docs/TEST_CASES.md`) end to end: submit/seed a test pending report → alert email arrives → `public.alert_outbox` row shows `sent` with attempt count. Then force one provider failure (or read the existing Deno handler tests) and confirm a `failed` row with `next_attempt_at` is retried by the worker within one schedule cycle. Only then may docs say automatic retries are active.
+   - Note the honest fallback until this passes: reviewers use the authenticated realtime queue + pending dashboard (`supabase/README.md`). The handler is best-effort about the outbox (sends even if the table is unreachable) and the Resend idempotency key `pending-report/<id>` dedupes provider-side for 24h.
+
+### Item 2 — Wake the retention preview schedule (purge stays separately gated)
+
+State: `.github/workflows/retention-preview.yml` (weekly Mon 02:23 UTC + manual dispatch) merged in PR #65; dormant without its secret. Policy in `docs/RETENTION_POLICY.md`.
+
+1. Owner adds GitHub Actions secret `RETENTION_DATABASE_URL` (Repo Settings → Secrets and variables → Actions). Value: the Supabase Postgres connection string from Dashboard → Project Settings → Database → Connection string (session pooler). The preview SQL is read-only, but the credential itself is powerful — least-privilege care, never commit or chat it.
+2. Dispatch the workflow once (owner token; the agent sandbox token gets HTTP 403 on workflow dispatch — see §5) or wait for the Monday run.
+3. Verify: run succeeds, artifact `retention-preview.txt` (30-day retention) downloads for the owner, counts look sane against live report counts. The workflow contains no delete/purge/truncate steps (guard-tested) — activation changes nothing in the database.
+4. **Actual purge execution is a separate owner-approved operation, not part of this item:** follow `docs/RETENTION_POLICY.md` steps (approve lifetimes → dry-run preview → delete Storage objects via Storage API first → re-preview → delete expired rows → record counts). Execute only on an explicit owner go for a specific run.
+
+### Item 3 — Real release signing, then (only then) a formal `v1.0.0`
+
+State: Android CI builds are debug-key signed, Windows EXE is unsigned, Drive/Release APK signing is unverified from source. Full status table and commands: `docs/RELEASE_SIGNING.md`. Release packaging process: `docs/RELEASE_PROCESS.md` (tag `v<major>.<minor>.<patch>` → `.github/workflows/release.yml`).
+
+1. Owner procures/holds credentials (never in repo/chat): Android release keystore (generate per `RELEASE_SIGNING.md`, back up offline twice, name a custodian, rehearse restore) stored as Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; Windows Authenticode certificate or cloud-signing subscription.
+2. Agent makes the mechanical workflow change: `signingConfigs.release` from env, `assembleRelease` instead of `assembleDebug`, CI `apksigner verify --print-certs` pinned to the expected certificate SHA-256; `signtool sign`/`verify` in the Windows job. Keep `SHA256SUMS.txt` steps.
+3. Tag `v1.0.0` only when **all** criteria in `RELEASE_SIGNING.md` → “Versioning” pass: signing live (this item), email alerts live with HST-09 (item 1), retention preview reviewed/scheduled (item 2; purge per its own approval), and human evidence complete (item 4). Bump `package.json`/`package-lock.json` version, add a `CHANGELOG.md` entry, run `npm run release:check`, push the annotated tag. Dated tags (`windows-build-2026-12-28`, `android-build-2026-12-28`) remain build snapshots — do not present them as semver releases.
+
+### Item 4 — Human panel evidence rounds (people and devices, agent only preps/files)
+
+State: prep packet already built and uploaded — Drive `Application builds/Panel-evidence-prep-packet-2026-12-28.md` (file ID `1CJzhqIorLWCmeYD3fwfmLLfbNd5Aso3w`, 59,818 bytes; local copy `evidence/panel-evidence-prep-packet-2026-12-28.md` may exist untracked in a checkout). It contains: (A) accessibility criteria log, (B) HST evidence log, (C) Filipino review log + all 428 dictionary pairs, (D) boundary owner one-pager.
+
+1. **Accessibility:** work the 26 “Manual pending” criteria in `docs/ACCESSIBILITY_CHECKLIST.md` on real devices — screen reader passes (map controls, dialogs, mobile sheet), keyboard-only traversal, 200% text resize, text spacing, portrait/landscape, touch gestures, color-vision review. Record result, device, and date per criterion in the checklist/packet; fix findings via normal PRs.
+2. **Filipino:** a native speaker reviews the draft dictionary (`js/i18n.js` `FILIPINO`) against appendix C of the packet; corrections land as a PR updating `js/i18n.js` (plus any new strings in both locales) and removing the draft warnings in `docs/USER_MANUAL.md` / `docs/UI_NOTES.md` only after review actually happened.
+3. **HST exhibits:** complete the remaining hosted test exhibits in `docs/TEST_CASES.md` (HST-09 depends on item 1; HST-06c is already documented as the FREE-plan exception from PR #64). Store screenshots/recordings where the panel expects them (check the Drive `Review reports` / handoff structure at resume time) and tick the evidence log.
+4. **Boundary sign-off:** obtain a named owner confirmation for the COD-AB v03 / 66-barangay dataset (`data/BOUNDARIES.md`: NAMRIA/PSA source via OCHA/HDX, CC BY 3.0; PSA roster CC BY 4.0) and record the name/date in that file. No geometry changes without re-running the boundary checks in `docs/PRODUCTION_ROLLOUT.md`.
+
+## 3. Optional follow-ups (not blockers)
+
+- **Supabase Pro decision (owner):** HIBP leaked-password protection and Auth session time-box/inactivity settings are Pro-gated on this FREE project (verified live in the PR #64 segment; dashboard saves are rejected/greyed). If the owner upgrades, the documented targets are HIBP **on**, inactivity timeout **0.5h**, time-box **12h** — Dashboard/Management-API only; the Arena connector cannot set those fields. Do not re-ask the owner to save them while on FREE.
+- **Map phase-2 row-skip:** only when verified-report volume makes fetching all viewport rows (250/page) actually costly. At park time: 26 reports. A safe design must still serve the report list, barangay filter options, cluster-click focus, and zoom≥15 markers (rows are the source for all four today; KPIs already come from cluster totals when available). See the PR #66 description.
+- **Drive handoff refresh:** Drive `handoff.md` (ID `1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD`) was last refreshed at PR #64 state. Refresh it after the next merge that changes status (include PRs #65/#66, the Android GitHub Release, and this file).
+- **Source archive refresh:** a panel source zip exists in Drive `Source code repo` at commit `7b8b8b4…` (PR #63 era). Rebuild at current master only if the panel asks for a newer snapshot; follow the naming/SHA-256 pattern of the existing archive.
+
+## 4. Hard gates — never cross without a fresh, explicit owner go
+
+- No retention **purge execution** (item 2 preview activation ≠ purge approval).
+- No `admin-alert`/`admin-alert-retry` deployment, webhook creation, or “alerts are live” claim before item 1 secrets exist and HST-09 passes.
+- No `v1.0.0` (or any semver) tag/release claim before the `RELEASE_SIGNING.md` criteria all pass.
+- Do not rebuild, rename, re-upload, or otherwise touch the Drive canonical `PPFM.apk` original; do not change its sharing (owner-only by decision). The same-file copy on the GitHub Release is an asset mirror only.
+- Masikap test-report cleanup state stands: photo withheld, approximate public location retained, resident note `testing` retained. Teammate Drive sharing stays owner-only (deliberate owner decision).
+- Never commit keystores, certificates with keys, `.env` files, or any secret value. `SHA256SUMS.txt` proves integrity, never publisher identity.
+
+## 5. Sandbox/tooling limits discovered (save the next agent the rediscovery)
+
+- Outbound network from the agent sandbox is allowlisted (GitHub/npm/PyPI-class hosts). Consequences seen repeatedly: `curl` to `pages.dev`/Supabase fails (HTTP 000); Actions artifact/log downloads die with EOF from `*.blob.core.windows.net`; **release-asset upload to `uploads.github.com` EOFs** (publish release assets inside Actions, as the Windows exe was, or have the owner upload via web UI as the APK was); **`gh workflow run` dispatch returns 403** with the integration token (owners dispatch manually).
+- Live verification that *does* work from the sandbox: GitHub REST via `gh` (PRs, checks, release metadata/digests, job-step conclusions), Supabase connector SQL (read-mostly; multi-statement transactions ending in `ROLLBACK` work for trigger probes — note the barangay-boundary trigger rejects fake barangay names, use a real one such as Masikap with its real pin), Drive connector metadata, and `fetch_page` for live site files.
+- Deno is not preinstalled: use `npx --yes deno@2.9.6` with tasks in `supabase/functions/deno.json` (`task check` lists entrypoints explicitly — add new functions there).
+- Parallel `edit_file` calls on the **same file race** and silently overwrite. Edit same-file changes sequentially and grep-verify afterwards.
+- SQL pitfalls: order public queries by `public_reported_at`, not `created_at`; qualify ambiguous `pg_proc.oid`; verify reviewer-only RPC output through the definer RPCs, not direct `authenticated` table reads.
+
+## 6. Resume checklist for the next agent
+
+1. Read this file; check the session branch note (branch/base may have rolled forward), `git status`, and open PRs.
+2. Re-verify live state cheaply before trusting §1: `list_migrations`, `list_edge_functions`, secret **names** via `list_secrets`, report counts + cluster total via one SQL query, `gh release list`.
+3. Ask the owner which of the four items to resume (default order 1 → 4). For items 1–3 the first move is an owner dashboard/secret action — give exact names/places, then verify and continue. For item 4, agent preps tracking and files whatever humans produce.
+4. Land changes as small PRs through the approve → merge → verify loop; update this file (and `docs/RELEASE_SIGNING.md` where relevant) in the same PR whenever status changes.

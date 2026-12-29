@@ -564,6 +564,288 @@ $$;
 revoke all on function public.delete_report(uuid, text, text, uuid) from public, anon, authenticated, service_role;
 grant execute on function public.delete_report(uuid, text, text, uuid) to service_role;
 
+-- Append-only report audit log (see supabase/audit-log.sql). Captures status and
+-- publication-visibility transitions without copying resident notes, exact
+-- coordinates, or photo paths into the audit surface.
+create table if not exists public.report_audit_log (
+  id bigint generated always as identity primary key,
+  report_id uuid not null,
+  event_type text not null check (event_type in ('report_created', 'report_reviewed', 'publication_changed')),
+  actor_id uuid references auth.users(id) on delete set null,
+  status_before text,
+  status_after text not null,
+  location_visibility_before text,
+  location_visibility_after text,
+  photo_visibility_before text,
+  photo_visibility_after text,
+  note_visibility_before text,
+  note_visibility_after text,
+  had_reject_reason boolean not null default false,
+  created_at timestamptz not null default clock_timestamp()
+);
+create index if not exists report_audit_log_report_idx
+  on public.report_audit_log (report_id, created_at desc, id desc);
+alter table public.report_audit_log enable row level security;
+revoke all on public.report_audit_log from public, anon, authenticated, service_role;
+create or replace function public.block_report_audit_mutation()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  raise exception using errcode = '42501', message = 'Report audit log is append-only';
+end;
+$$;
+drop trigger if exists report_audit_log_no_row_mutation on public.report_audit_log;
+create trigger report_audit_log_no_row_mutation
+  before update or delete on public.report_audit_log
+  for each row execute function public.block_report_audit_mutation();
+drop trigger if exists report_audit_log_no_truncate on public.report_audit_log;
+create trigger report_audit_log_no_truncate
+  before truncate on public.report_audit_log
+  for each statement execute function public.block_report_audit_mutation();
+create or replace function flood_private.record_report_audit()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    insert into public.report_audit_log (
+      report_id, event_type, actor_id, status_before, status_after,
+      location_visibility_before, location_visibility_after,
+      photo_visibility_before, photo_visibility_after,
+      note_visibility_before, note_visibility_after, had_reject_reason
+    ) values (
+      new.id, 'report_created', auth.uid(), null, new.status,
+      null, new.location_visibility,
+      null, new.photo_visibility,
+      null, new.note_visibility, new.reject_reason is not null
+    );
+    return new;
+  end if;
+  if new.status is distinct from old.status
+     or new.location_visibility is distinct from old.location_visibility
+     or new.photo_visibility is distinct from old.photo_visibility
+     or new.note_visibility is distinct from old.note_visibility then
+    insert into public.report_audit_log (
+      report_id, event_type, actor_id, status_before, status_after,
+      location_visibility_before, location_visibility_after,
+      photo_visibility_before, photo_visibility_after,
+      note_visibility_before, note_visibility_after, had_reject_reason
+    ) values (
+      new.id,
+      case when new.status is distinct from old.status then 'report_reviewed' else 'publication_changed' end,
+      auth.uid(), old.status, new.status,
+      old.location_visibility, new.location_visibility,
+      old.photo_visibility, new.photo_visibility,
+      old.note_visibility, new.note_visibility, new.reject_reason is not null
+    );
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists reports_record_audit on public.reports;
+create trigger reports_record_audit
+  after insert or update on public.reports
+  for each row execute function flood_private.record_report_audit();
+create or replace function public.admin_report_audit(
+  target_report_id uuid, page_limit integer default 50
+) returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  entries jsonb;
+begin
+  if not public.is_admin() then
+    raise exception using errcode = '42501', message = 'Admin access required';
+  end if;
+  if target_report_id is null or page_limit is null or page_limit not between 1 and 250 then
+    raise exception using errcode = '22023', message = 'Invalid report audit request';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(a) order by a.created_at desc, a.id desc), '[]'::jsonb)
+    into entries
+    from (
+      select id, event_type, actor_id, status_before, status_after,
+        location_visibility_before, location_visibility_after,
+        photo_visibility_before, photo_visibility_after,
+        note_visibility_before, note_visibility_after,
+        had_reject_reason, created_at
+      from public.report_audit_log
+      where report_id = target_report_id
+      order by created_at desc, id desc
+      limit page_limit
+    ) a;
+  return entries;
+end;
+$$;
+revoke all on function public.admin_report_audit(uuid, integer)
+  from public, anon, authenticated;
+grant execute on function public.admin_report_audit(uuid, integer) to authenticated;
+
+-- Reviewer possible-duplicate finder (see supabase/report-duplicates.sql).
+create or replace function public.admin_possible_duplicates(
+  target_report_id uuid, max_results integer default 5
+) returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  t public.reports%rowtype;
+  candidates jsonb;
+begin
+  if not public.is_admin() then
+    raise exception using errcode = '42501', message = 'Admin access required';
+  end if;
+  if target_report_id is null or max_results is null or max_results not between 1 and 20 then
+    raise exception using errcode = '22023', message = 'Invalid duplicate search request';
+  end if;
+  select * into t from public.reports where id = target_report_id;
+  if not found then
+    raise exception using errcode = '22023', message = 'Report not found';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(c) order by c.status_rank, c.seconds_apart, c.created_at desc), '[]'::jsonb)
+    into candidates
+    from (
+      select
+        r.id, r.barangay, r.lat, r.lng, r.depth, r.note, r.photo_path,
+        r.public_lat, r.public_lng, r.location_visibility, r.public_photo_path, r.photo_visibility,
+        r.public_note, r.note_visibility, r.public_reported_at,
+        r.status, r.created_at, r.reviewed_by, r.reviewed_at, r.publication_updated_by,
+        r.publication_updated_at, r.reject_reason,
+        round(111320 * sqrt(
+          power(r.lat - t.lat, 2)
+          + power((r.lng - t.lng) * cos(radians(t.lat)), 2)
+        ))::int as distance_m,
+        round(abs(extract(epoch from (r.created_at - t.created_at)) / 60))::int as minutes_apart,
+        (floor(r.lat / 0.0009) = floor(t.lat / 0.0009)
+          and floor(r.lng / 0.0009) = floor(t.lng / 0.0009)) as same_cell,
+        case when r.status = 'pending' then 0 else 1 end as status_rank,
+        abs(extract(epoch from (r.created_at - t.created_at))) as seconds_apart
+      from public.reports r
+      where r.id <> t.id
+        and r.depth = t.depth
+        and r.created_at between t.created_at - interval '24 hours' and t.created_at + interval '24 hours'
+        and (
+          (floor(r.lat / 0.0009) = floor(t.lat / 0.0009)
+            and floor(r.lng / 0.0009) = floor(t.lng / 0.0009))
+          or (abs(r.lat - t.lat) <= 0.001 and abs(r.lng - t.lng) <= 0.001)
+        )
+      order by status_rank, seconds_apart, r.created_at desc
+      limit max_results
+    ) c;
+  return candidates;
+end;
+$$;
+revoke all on function public.admin_possible_duplicates(uuid, integer)
+  from public, anon, authenticated;
+grant execute on function public.admin_possible_duplicates(uuid, integer) to authenticated;
+
+-- Server-side public-map clusters (see supabase/map-clusters.sql). Only
+-- reviewer-released approximate fields are read.
+create or replace function public.public_map_clusters(
+  p_south double precision, p_west double precision,
+  p_north double precision, p_east double precision,
+  p_zoom integer,
+  p_depth text default null, p_barangay text default null,
+  p_from timestamptz default null
+) returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  cell double precision;
+  result jsonb;
+begin
+  if p_south is null or p_west is null or p_north is null or p_east is null
+     or p_south < -90 or p_north > 90 or p_west < -180 or p_east > 180
+     or p_south >= p_north or p_west >= p_east
+     or p_zoom is null or p_zoom not between 0 and 22
+     or (p_depth is not null and p_depth not in ('ankle', 'knee', 'waist', 'chest'))
+     or (p_barangay is not null and char_length(p_barangay) > 60) then
+    raise exception using errcode = '22023', message = 'Invalid map cluster request';
+  end if;
+  cell := 78.75 / power(2::float8, p_zoom);
+  with filtered as (
+    select r.*
+    from public.reports r
+    where r.status = 'verified'
+      and r.location_visibility = 'approximate'
+      and r.public_lat is not null and r.public_lng is not null
+      and r.public_lat between p_south and p_north
+      and r.public_lng between p_west and p_east
+      and (p_depth is null or r.depth = p_depth)
+      and (p_barangay is null or lower(r.barangay) = lower(p_barangay))
+      and (p_from is null or r.public_reported_at >= p_from)
+  ), cells as (
+    select
+      floor((public_lat + 90) / cell)::bigint as cy,
+      floor((public_lng + 180) / cell)::bigint as cx,
+      count(*)::int as report_count,
+      avg(public_lat) as center_lat,
+      avg(public_lng) as center_lng,
+      max(public_reported_at) as latest_at
+    from filtered
+    group by 1, 2
+  ), latest as (
+    select distinct on (floor((r.public_lat + 90) / cell), floor((r.public_lng + 180) / cell))
+      floor((r.public_lat + 90) / cell)::bigint as cy,
+      floor((r.public_lng + 180) / cell)::bigint as cx,
+      r.id, r.barangay, r.depth, r.public_note, r.public_photo_path,
+      r.public_lat, r.public_lng, r.public_reported_at
+    from filtered r
+    order by floor((r.public_lat + 90) / cell), floor((r.public_lng + 180) / cell),
+      r.public_reported_at desc, r.id desc
+  )
+  select jsonb_build_object(
+    'total', (select count(*) from filtered),
+    'barangay_count', (select count(distinct barangay) from filtered),
+    'top_barangay', (
+      select barangay from filtered group by barangay
+      order by count(*) desc, barangay asc limit 1
+    ),
+    'truncated', exists (select 1 from cells offset 1000),
+    'clusters', coalesce((
+      select jsonb_agg(cluster order by cluster->>'count' desc, cluster->>'latest_at' desc)
+      from (
+        select jsonb_build_object(
+          'id', l.id,
+          'barangay', l.barangay,
+          'lat', case when c.report_count = 1 then l.public_lat else c.center_lat end,
+          'lng', case when c.report_count = 1 then l.public_lng else c.center_lng end,
+          'depth', l.depth,
+          'note', case when c.report_count = 1 then l.public_note end,
+          'photo_path', case when c.report_count = 1 then l.public_photo_path end,
+          'created_at', l.public_reported_at,
+          'status', 'verified',
+          'count', c.report_count,
+          'latest_at', c.latest_at
+        ) as cluster
+        from cells c
+        join latest l on l.cy = c.cy and l.cx = c.cx
+        order by c.report_count desc, c.latest_at desc
+        limit 1000
+      ) s
+    ), '[]'::jsonb)
+  ) into result;
+  return result;
+end;
+$$;
+revoke all on function public.public_map_clusters(double precision, double precision, double precision, double precision, integer, text, text, timestamptz)
+  from public, anon, authenticated;
+grant execute on function public.public_map_clusters(double precision, double precision, double precision, double precision, integer, text, text, timestamptz)
+  to anon, authenticated;
+
+-- Durable alert-delivery outbox (see supabase/alert-outbox.sql).
+create table if not exists public.alert_outbox (
+  report_id uuid primary key references public.reports(id) on delete cascade,
+  status text not null default 'pending'
+    check (status in ('pending', 'sending', 'sent', 'skipped', 'failed')),
+  attempts integer not null default 0 check (attempts >= 0),
+  last_error text check (last_error is null or char_length(last_error) between 1 and 80),
+  last_attempt_at timestamptz,
+  next_attempt_at timestamptz,
+  created_at timestamptz not null default clock_timestamp(),
+  updated_at timestamptz not null default clock_timestamp()
+);
+create index if not exists alert_outbox_retry_idx
+  on public.alert_outbox (next_attempt_at, created_at)
+  where status in ('pending', 'sending', 'failed');
+alter table public.alert_outbox enable row level security;
+revoke all on public.alert_outbox from public, anon, authenticated;
+grant select, insert, update on public.alert_outbox to service_role;
+
 create or replace function flood_private.queue_report_notification() returns trigger
 language plpgsql security definer set search_path = ''
 as $$

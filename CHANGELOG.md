@@ -4,6 +4,12 @@ All notable changes to the Puerto Princesa Flood Map are documented here.
 
 The repository currently reports version `1.0.0`. The release date is filled in when the version is tagged and published through the protected release workflow.
 
+## [Unreleased]
+
+### Fixed
+
+- Reviewer pending-photo preview now uses the `admin-photo` Edge Function (origin, reviewer session, `is_admin()`, and exact `photo_path` checks) instead of a direct browser-to-Storage download that failed with `42501`. The `report-photos` bucket remains private; released photos still load publicly only through `public-photo` after an explicit reviewer release. See `docs/BUG_LOG.md` #52.
+
 ## [1.0.0] — Release candidate
 
 ### Product
