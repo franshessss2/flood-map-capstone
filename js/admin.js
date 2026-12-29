@@ -235,7 +235,7 @@ async function showDetails(row, focus = false) {
   note.dataset.noTranslate = "";
   panel.replaceChildren(heading, meta, location, photoPreview, note);
   if (row.status === "pending") {
-    const actions = node("div", null, "bar");
+    const actions = node("div", null, "bar detail-actions");
     actions.append(button("Verify", () => openVerification([row.id], { row, trigger: document.activeElement }), "p"),
       button("Reject", () => rejectWithReason([row.id])),
       button("Delete report permanently", () => openDeleteReport(row), "danger-action"));
@@ -254,12 +254,14 @@ async function showDetails(row, focus = false) {
       if (value) audit.append(node("dt", label), node("dd", value));
     }
     panel.append(audit);
+    const actions = node("div", null, "bar detail-actions");
     if (row.status === "verified") {
-      panel.append(button("Change public release", () => openVerification([row.id], {
+      actions.append(button("Change public release", () => openVerification([row.id], {
         mode: "publication", row, trigger: document.activeElement
       })));
     }
-    panel.append(button("Delete report permanently", () => openDeleteReport(row), "danger-action"));
+    actions.append(button("Delete report permanently", () => openDeleteReport(row), "danger-action"));
+    panel.append(actions);
   }
   if (focus) heading.focus();
   try {
