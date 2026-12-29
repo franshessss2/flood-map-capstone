@@ -946,12 +946,12 @@ dialog[open]::backdrop { opacity: 1; }
 #reject-presets { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
 #reject-presets legend { padding-inline: 4px; color: var(--ink-muted); font-size: var(--text-sm); }
 #reject-presets .bar { align-items: center; margin: 0; }
-#delete-report-dialog .dialog-actions {
+#v-admin #delete-report-dialog .dialog-actions {
   align-items: center;
   gap: 12px;
   margin: 24px 0 0;
 }
-#delete-report-dialog .dialog-actions > button { margin: 0; }
+#v-admin #delete-report-dialog .dialog-actions > button { margin: 0; }
 .danger-action {
   border-color: var(--danger);
   background: var(--danger);
