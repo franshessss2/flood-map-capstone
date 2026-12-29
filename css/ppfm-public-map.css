@@ -648,7 +648,7 @@ html.motion-paused #map-boundaries { animation-play-state: paused; }
    touch-target negative margin must not offset pins. */
 .maplibregl-marker.flood-pin { margin: 0 !important; }
 .maplibregl-popup-content { padding: 0; }
-.maplibregl-ctrl-group button { width: 44px !important; height: 44px !important; }
+.maplibregl-ctrl-group button, .maplibregl-ctrl-attrib-button { width: 44px !important; min-width: 44px !important; height: 44px !important; }
 .ppfm-default-pin { position: relative; }
 .ppfm-default-pin::before {
   content: "";
