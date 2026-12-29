@@ -37,6 +37,10 @@ test("the configured basemap can receive the site origin without receiving page 
   assert.match(CFG.TILES_URL, /^https:\/\//, "Basemap tiles must use HTTPS so an origin referrer is available");
   assert.ok(headers.includes("img-src 'self' data: blob: " + tileOrigin));
   assert.ok(html.includes("img-src 'self' data: blob: " + tileOrigin));
+  // MapLibre GL loads raster tiles with fetch, so the tile origin must also be a
+  // connect-src source or the basemap is blocked before it can render.
+  assert.match(headers, /connect-src 'self' [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
+  assert.match(html, /connect-src 'self' [^;]*https:\/\/\*\.basemaps\.cartocdn\.com/);
   assert.doesNotMatch(headers, /Referrer-Policy: no-referrer/);
   assert.doesNotMatch(html, /<meta name="referrer" content="no-referrer">/);
 });
