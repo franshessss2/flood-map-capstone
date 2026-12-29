@@ -301,6 +301,7 @@ function addClusterMarker(center, count, entering, index) {
 }
 
 function renderMarkers(animate = false) {
+  console.log("[ppfm-trace] renderMarkers drawn=", drawn.length);
   markers.clearLayers();
   reportMarkers.clear();
   const entering = animate && !reducedMotion.matches;
@@ -418,6 +419,7 @@ function renderReportList() {
 }
 
 export async function drawMap({ preserveContent = false } = {}) {
+  console.log("[ppfm-trace] drawMap preserve=", preserveContent);
   const request = ++sequence;
   const loading = $("#map-list-loading");
   if (preserveContent) {
