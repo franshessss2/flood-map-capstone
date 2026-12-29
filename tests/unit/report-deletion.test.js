@@ -9,7 +9,7 @@ async function source(path) {
 }
 
 test("report deletion is a one-report, reviewer-only, Storage-first flow", async () => {
-  const [migration, schema, functionHandler, api, admin, html, config, deno] = await Promise.all([
+  const [migration, schema, functionHandler, api, admin, html, config, deno, styles] = await Promise.all([
     source("supabase/report-deletion.sql"),
     source("schema.sql"),
     source("supabase/functions/admin-delete-report/handler.ts"),
@@ -17,7 +17,8 @@ test("report deletion is a one-report, reviewer-only, Storage-first flow", async
     source("js/admin.js"),
     source("index.html"),
     source("supabase/config.toml"),
-    source("supabase/functions/deno.json")
+    source("supabase/functions/deno.json"),
+    source("css/styles.css")
   ]);
 
   assert.match(migration, /create table if not exists flood_private\.report_deletion_log/);
@@ -49,7 +50,9 @@ test("report deletion is a one-report, reviewer-only, Storage-first flow", async
   assert.match(admin, /Delete report permanently/);
   assert.match(admin, /Type DELETE to confirm permanent removal/);
   assert.match(admin, /API\.deleteReport\(request\.row, reason\)/);
+  assert.match(admin, /bar detail-actions/);
   assert.match(admin, /deleteReportRequest = null/);
+  assert.match(styles, /#v-admin #dt \.detail-actions[\s\S]*?gap: 12px/);
   assert.match(html, /id="delete-report-dialog"/);
   assert.match(html, /id="delete-report-confirmation"/);
   assert.match(html, /id="delete-report-reason"/);
