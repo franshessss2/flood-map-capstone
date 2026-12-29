@@ -67,6 +67,10 @@ class GLMap {
     this._loaded = false;
     this._popupOwner = null;
     this.attributionControl = { setPrefix() {} };
+    this._zoomHandlers = [];
+    this._lastRoundedZoom = Math.round(map.getZoom());
+    map.on("zoomend", () => this._dispatchZoomEnd());
+    map.on("moveend", () => this._dispatchZoomEnd());
     map.getContainer().classList.add("leaflet-container");
     map.on("load", () => {
       this._loaded = true;
@@ -74,6 +78,17 @@ class GLMap {
       const pending = this._pending.splice(0);
       pending.forEach(run => run());
     });
+  }
+  _dispatchZoomEnd() {
+    // App logic assumes whole zoom levels (cluster rebuilds, popup focus). Only
+    // surface a zoomend when the rounded level actually changed, and dispatch it
+    // ahead of moveend handlers, matching the order the Leaflet code relies on.
+    const zoom = Math.round(this._map.getZoom());
+    if (zoom === this._lastRoundedZoom) return;
+    this._lastRoundedZoom = zoom;
+    const handlers = this._zoomHandlers;
+    this._zoomHandlers = handlers.filter(entry => !entry.once);
+    handlers.forEach(entry => entry.fn());
   }
   _whenReady(run) {
     if (this._loaded) run();
@@ -134,6 +149,10 @@ class GLMap {
     return { x: point.x, y: point.y };
   }
   on(event, handler) {
+    if (event === "zoomend") {
+      this._zoomHandlers.push({ fn: handler, once: false });
+      return this;
+    }
     if (event === "click") {
       this._map.on("click", entry => handler({ latlng: { lat: entry.lngLat.lat, lng: entry.lngLat.lng }, lngLat: entry.lngLat }));
     } else {
@@ -142,6 +161,10 @@ class GLMap {
     return this;
   }
   once(event, handler) {
+    if (event === "zoomend") {
+      this._zoomHandlers.push({ fn: handler, once: true });
+      return this;
+    }
     if (event === "click") {
       this._map.once("click", entry => handler({ latlng: { lat: entry.lngLat.lat, lng: entry.lngLat.lng }, lngLat: entry.lngLat }));
     } else {
