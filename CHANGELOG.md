@@ -10,6 +10,10 @@ The repository currently reports version `1.0.0`. The release date is filled in 
 
 - Reviewer pending-photo preview now uses the `admin-photo` Edge Function (origin, reviewer session, `is_admin()`, and exact `photo_path` checks) instead of a direct browser-to-Storage download that failed with `42501`. The `report-photos` bucket remains private; released photos still load publicly only through `public-photo` after an explicit reviewer release. See `docs/BUG_LOG.md` #52.
 
+### Documentation
+
+- Future CDRRMO platform specification (`docs/FUTURE_CDRRMO_PLATFORM_SPEC.md`) expanded in PR #76 with post-merge planning ideas, Sections 7–7.16: hazard-context overlays, compliant social/news sniffing with verified-outlet fast lane and AI geolocation, gap analysis vs international systems (Spectee, WebEOC, Everbridge, GDACS, CAP, SensorThings), evacuation/shelter operations, CrisisCleanup/KoBo recovery patterns, PH alignment (LISTO, DSWD Listahanan/DROMIC/ECT, satellite activation, island-maritime and upland/IP logistics), anticipatory action and EOC continuity, shelter standards, and livelihoods/debris/education/household-readiness/AI-assurance depth. Also includes a desktop dependency fix: `tar` override bumped to patched 8.2.3 (clears the high-severity desktop audit finding; guard test updated). Specification only — no production app behavior changed. Handoff links in `docs/HANDOFF.md` Section 0 updated to match.
+
 ## [1.0.0] — Release candidate
 
 ### Product
