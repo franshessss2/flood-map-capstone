@@ -26,8 +26,8 @@ test("desktop build tooling uses the patched node-tar release", async () => {
     readFile(new URL("../../desktop/package-lock.json", import.meta.url), "utf8")
   ]);
 
-  assert.equal(JSON.parse(desktopPackage).overrides.tar, "8.0.2");
-  assert.match(desktopLock, /"node_modules\/tar": \{\s+"version": "8\.0\.2"/);
+  assert.equal(JSON.parse(desktopPackage).overrides.tar, "8.2.3");
+  assert.match(desktopLock, /"node_modules\/tar": \{\s+"version": "8\.2\.3"/);
 });
 
 test("source CI gates high-severity dependency advisories in both package roots", async () => {
