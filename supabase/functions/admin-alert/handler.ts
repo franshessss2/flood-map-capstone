@@ -100,7 +100,12 @@ async function defaultRecordAttempt(id: string): Promise<number | null> {
       }),
     });
     return attempts;
-  } catch {
+  } catch (error) {
+    // Log the failure class only (the shared helper throws status-only errors):
+    // a silently missing outbox row would otherwise hide why retries never arm.
+    console.error(
+      `alert_outbox attempt record failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
     return 1;
   }
 }
@@ -118,8 +123,11 @@ async function defaultMarkOutcome(id: string, outcome: AlertOutcome, errorCode?:
         updated_at: new Date(now).toISOString(),
       }),
     });
-  } catch {
+  } catch (error) {
     // A missing outbox row/table must never change the alert response path.
+    console.error(
+      `alert_outbox outcome record failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
   }
 }
 
