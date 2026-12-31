@@ -1488,3 +1488,66 @@ test("a retry after an ambiguous intake failure reuses the same report UUID", as
     photo: submissions[0].photo
   });
 });
+
+test("a retry after a reload reuses the same report UUID restored with the draft", async ({ page }) => {
+  const submissions = [];
+  // Same Turnstile seed as the same-page retry test above: fresh token per render/reset.
+  await page.addInitScript(() => {
+    let callback;
+    let number = 0;
+    globalThis.__PPFM_TURNSTILE_TEST__ = true;
+    globalThis.turnstile = {
+      ready() { throw new Error("Turnstile ready() must not be called"); },
+      render(_target, options) {
+        callback = options.callback;
+        queueMicrotask(() => callback("challenge-" + ++number));
+        return 1;
+      },
+      reset() { queueMicrotask(() => callback("challenge-" + ++number)); }
+    };
+  });
+  await page.route("https://lhpshpcdoxcaxpmanosr.supabase.co/functions/v1/submit-report", async route => {
+    submissions.push(JSON.parse(route.request().postData()));
+    if (submissions.length === 1) return route.abort("failed");
+    return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
+      id: submissions[0].id, status: "pending", replayed: true
+    }) });
+  });
+
+  await page.goto("/#report");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.locator("#fb")).toHaveValue("San Manuel");
+  await page.getByRole("button", { name: "Next: Details" }).click();
+  await page.locator("#fd input[value='waist']").check();
+  await page.getByRole("button", { name: "Review and send" }).click();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+
+  // First attempt reaches the server but the response is lost (ambiguous failure).
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect.poll(() => submissions.length).toBe(1);
+  await expect(page.locator("#send-report")).toBeEnabled();
+  expect(submissions[0].id).toBeTruthy();
+
+  await page.reload();
+  await expect(page.locator("#report-step-3")).toBeVisible();
+  await expect(page.locator("#challenge-msg")).toContainText("Security check complete");
+  // The restored draft must carry the original request ID into the retry:
+  // redrawing the restored pin must not invalidate it.
+  await expect.poll(async () => {
+    const draft = await page.evaluate(() => JSON.parse(sessionStorage.getItem("ppfm_report_draft_v1")));
+    return draft?.requestId;
+  }).toBe(submissions[0].id);
+
+  await page.getByRole("button", { name: "Submit report" }).click();
+  await expect(page.locator("#report-confirmation")).toBeVisible();
+  expect(submissions).toHaveLength(2);
+  expect(submissions[1].id).toBe(submissions[0].id);
+  expect(submissions[1]).toMatchObject({
+    barangay: submissions[0].barangay,
+    lat: submissions[0].lat,
+    lng: submissions[0].lng,
+    depth: submissions[0].depth,
+    note: submissions[0].note,
+    photo: submissions[0].photo
+  });
+});

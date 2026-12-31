@@ -143,7 +143,7 @@ function restoreReportDraft() {
   updateNoteCount();
   updateDraftPanel();
   if (validLocation(Number(draft.lat), Number(draft.lng))) {
-    void setPin(Number(draft.lat), Number(draft.lng));
+    void setPin(Number(draft.lat), Number(draft.lng), { restoring: true });
   }
   setStep(draft.step, false);
 }
@@ -200,7 +200,7 @@ function setLocationError(message, invalidFields = []) {
   }
 }
 
-async function setPin(lat, lng) {
+async function setPin(lat, lng, { restoring = false } = {}) {
   locationSelection++;
   if (!validLocation(lat, lng)) {
     const manualEntry = Boolean($("#lat").value && $("#lng").value) &&
@@ -209,7 +209,8 @@ async function setPin(lat, lng) {
     return;
   }
   clearLocationError(true);
-  invalidateReportRetry();
+  // Redrawing a restored pin is not a resident edit, so the retry ID must survive.
+  if (!restoring) invalidateReportRetry();
   const request = ++pinChange;
   $("#lat").value = lat.toFixed(6);
   $("#lng").value = lng.toFixed(6);
