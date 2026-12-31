@@ -17,6 +17,8 @@ test("a report retry retains one UUID with the session draft until the resident 
   assert.match(source, /function clearStoredRequestId\(\) \{[\s\S]*?saveReportDraft\(\{ \.\.\.draft, requestId: "" \}\)/);
   assert.match(source, /requestId: reportRequestId \?\? ""/);
   assert.match(source, /reportRequestId = draft\.requestId \|\| null;/);
+  assert.match(source, /if \(!restoring\) invalidateReportRetry\(\);/);
+  assert.match(source, /void setPin\(Number\(draft\.lat\), Number\(draft\.lng\), \{ restoring: true \}\);/);
   assert.match(source, /const id = reportRequestId \?\?= createRequestId\(\);\s*persistReportDraft\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*updateNoteCount\(\);/);
   assert.match(source, /function resetReport\(\) \{\s*invalidateReportRetry\(\);/);
@@ -26,7 +28,7 @@ test("a late device-location result cannot replace a newer selected pin or a ret
   const [source, application] = await Promise.all([readFile(report, "utf8"), readFile(app, "utf8")]);
 
   assert.match(source, /let locationSelection = 0;/);
-  assert.match(source, /async function setPin\(lat, lng\) \{\s*locationSelection\+\+;/);
+  assert.match(source, /async function setPin\(lat, lng, \{ restoring = false \} = \{\}\) \{\s*locationSelection\+\+;/);
   assert.match(source, /const selection = \+\+locationSelection;[\s\S]*?if \(selection !== locationSelection \|\| \$\("#v-report"\)\.hidden\) return;[\s\S]*?void setPin\(location\.coords\.latitude, location\.coords\.longitude\);/);
   assert.match(source, /if \(selection === locationSelection && !\$\("#v-report"\)\.hidden\) \{\s*\$\("#pin-status"\)\.textContent = "Location is unavailable/);
   assert.match(source, /export function cancelReportLocation\(\) \{[\s\S]*?locationSelection\+\+;\s*pinChange\+\+;/);
