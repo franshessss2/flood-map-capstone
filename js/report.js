@@ -38,8 +38,10 @@ function localPhotoUrl(value) {
     return null;
   }
 }
-// Keep an attempted report's UUID only in memory. If a response is lost after the
-// server commits, the next user-initiated retry can resolve as the same submission.
+// Keep an attempted report's UUID in memory and with the session draft, so a
+// reload during an unclear network failure reuses the same submission ID.
+// The ID is cleared whenever the payload changes (invalidateReportRetry) and
+// never outlives the tab session: the draft lives in sessionStorage only.
 let reportRequestId;
 let reportVersion = 0;
 let draftHydrated = false;
@@ -69,6 +71,12 @@ function createRequestId() {
 function invalidateReportRetry() {
   reportVersion++;
   reportRequestId = null;
+  clearStoredRequestId();
+}
+
+function clearStoredRequestId() {
+  const draft = readReportDraft();
+  if (draft?.requestId) saveReportDraft({ ...draft, requestId: "" });
 }
 
 function reportDraftHasFields() {
@@ -106,7 +114,8 @@ function persistReportDraft() {
     lng: $("#lng").value,
     barangay: $("#fb").value,
     depth: $('#fd input[name="depth"]:checked')?.value ?? "",
-    note: $("#fn").value
+    note: $("#fn").value,
+    requestId: reportRequestId ?? ""
   });
   draftVisible = true;
   updateDraftPanel();
@@ -128,6 +137,7 @@ function restoreReportDraft() {
   $("#lng").value = draft.lng;
   $("#fb").value = draft.barangay;
   $("#fn").value = draft.note;
+  reportRequestId = draft.requestId || null;
   const depth = Array.from(document.querySelectorAll('#fd input[name="depth"]')).find(input => input.value === draft.depth);
   if (depth) depth.checked = true;
   updateNoteCount();
@@ -834,6 +844,7 @@ export function initReport() {
       // The Edge Function recognizes this UUID and matching payload as an idempotent
       // replay, which covers an ambiguous network failure after a server-side commit.
       const id = reportRequestId ??= createRequestId();
+      persistReportDraft();
       await API.add({ ...data, id, photo }, challengeToken());
       challenge = null;
       if (widget != null) globalThis.turnstile.reset(widget);

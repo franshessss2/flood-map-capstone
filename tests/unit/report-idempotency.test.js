@@ -5,7 +5,7 @@ import test from "node:test";
 const report = new URL("../../js/report.js", import.meta.url);
 const app = new URL("../../js/app.js", import.meta.url);
 
-test("a report retry retains one in-memory UUID until the resident changes the report", async () => {
+test("a report retry retains one UUID with the session draft until the resident changes the report", async () => {
   const source = await readFile(report, "utf8");
   assert.match(source, /let reportRequestId;/);
   assert.match(source, /let reportVersion = 0;/);
@@ -14,6 +14,10 @@ test("a report retry retains one in-memory UUID until the resident changes the r
   assert.match(source, /function createRequestId\(\) \{[\s\S]*?cryptoApi\?\.randomUUID[\s\S]*?cryptoApi\?\.getRandomValues[\s\S]*?bytes\[6\] = bytes\[6\] & 0x0f \| 0x40[\s\S]*?byte < 16 \? "0" : ""[\s\S]*?return hex\.slice\(0, 8\)/);
   assert.match(source, /const id = reportRequestId \?\?= createRequestId\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*clearBarangayError\(\);/);
+  assert.match(source, /function clearStoredRequestId\(\) \{[\s\S]*?saveReportDraft\(\{ \.\.\.draft, requestId: "" \}\)/);
+  assert.match(source, /requestId: reportRequestId \?\? ""/);
+  assert.match(source, /reportRequestId = draft\.requestId \|\| null;/);
+  assert.match(source, /const id = reportRequestId \?\?= createRequestId\(\);\s*persistReportDraft\(\);/);
   assert.match(source, /invalidateReportRetry\(\);\s*updateNoteCount\(\);/);
   assert.match(source, /function resetReport\(\) \{\s*invalidateReportRetry\(\);/);
 });

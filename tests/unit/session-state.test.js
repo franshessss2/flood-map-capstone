@@ -36,6 +36,7 @@ test("session draft stores recoverable fields and never stores a photo file", as
       barangay: "San Manuel",
       depth: "waist",
       note: "Road is passable",
+      requestId: "123e4567-e89b-12d3-a456-426614174000",
       photo: "this must never be serialized"
     }), true);
     assert.deepEqual(state.readReportDraft(), {
@@ -46,7 +47,8 @@ test("session draft stores recoverable fields and never stores a photo file", as
       lng: "118.760375",
       barangay: "San Manuel",
       depth: "waist",
-      note: "Road is passable"
+      note: "Road is passable",
+      requestId: "123e4567-e89b-12d3-a456-426614174000"
     });
     assert.doesNotMatch(storage.getItem(state.REPORT_DRAFT_KEY), /photo|this must never/i);
 

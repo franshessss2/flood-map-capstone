@@ -72,11 +72,12 @@ export function readReportDraft() {
     lng: text(saved.lng, 32),
     barangay: text(saved.barangay, 60),
     depth: text(saved.depth, 16),
-    note: text(saved.note, 500)
+    note: text(saved.note, 500),
+    requestId: text(saved.requestId, 64)
   };
 }
 
-export function saveReportDraft({ step: activeStep = 1, lat = "", lng = "", barangay = "", depth = "", note = "" } = {}) {
+export function saveReportDraft({ step: activeStep = 1, lat = "", lng = "", barangay = "", depth = "", note = "", requestId = "" } = {}) {
   return writeJson(REPORT_DRAFT_KEY, {
     version: SESSION_STATE_VERSION,
     route: "report",
@@ -85,7 +86,8 @@ export function saveReportDraft({ step: activeStep = 1, lat = "", lng = "", bara
     lng: text(lng, 32),
     barangay: text(barangay, 60),
     depth: text(depth, 16),
-    note: text(note, 500)
+    note: text(note, 500),
+    requestId: text(requestId, 64)
   });
 }
 
