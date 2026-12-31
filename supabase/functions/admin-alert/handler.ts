@@ -71,6 +71,9 @@ async function defaultFetchReport(id: string): Promise<AlertReport | null> {
 // before the outbox existed. Attempts are read-then-upserted by the single webhook
 // sender; the Resend idempotency key below remains the provider-level duplicate guard.
 async function defaultRecordAttempt(id: string): Promise<number | null> {
+  // `stage` identifies which REST call failed in the log line below; the
+  // best-effort catch stays behavior-identical (record nothing, send anyway).
+  let stage = "existing-check";
   try {
     const existingResponse = await supabase(
       `/rest/v1/alert_outbox?select=status,attempts&report_id=eq.${id}&limit=1`,
@@ -83,7 +86,8 @@ async function defaultRecordAttempt(id: string): Promise<number | null> {
       return null;
     }
     const nowIso = new Date().toISOString();
-    await supabase(`/rest/v1/alert_outbox?report_id=${id}`, {
+    stage = "upsert";
+    await supabase(`/rest/v1/alert_outbox?on_conflict=report_id`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -101,10 +105,10 @@ async function defaultRecordAttempt(id: string): Promise<number | null> {
     });
     return attempts;
   } catch (error) {
-    // Log the failure class only (the shared helper throws status-only errors):
-    // a silently missing outbox row would otherwise hide why retries never arm.
+    // Log stage + error class only (the shared helper never attaches bodies or
+    // row values): a silently missing outbox row would hide why retries never arm.
     console.error(
-      `alert_outbox attempt record failed: ${error instanceof Error ? error.message : "unknown error"}`,
+      `alert_outbox attempt record failed during ${stage}: ${error instanceof Error ? error.message : "unknown error"}`,
     );
     return 1;
   }
