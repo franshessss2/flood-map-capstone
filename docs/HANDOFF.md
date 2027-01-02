@@ -1,6 +1,6 @@
 # Handoff — current state and what is left
 
-**Parked at the owner's request on 2026-12-28; work resumed 2026-12-31 (Item 1 completed that day).** Everything below was verified live or in CI on the date noted in its section unless it says otherwise. A cold-start agent should read this file first, then work the remaining items **one by one** in the order given, stopping for the owner's input at each gate.
+**Parked at the owner's request on 2026-12-28; work resumed 2026-12-31 (Item 1 completed that day; Item 2 preview activated 2027-01-02).** Everything below was verified live or in CI on the date noted in its section unless it says otherwise. A cold-start agent should read this file first, then work the remaining items **one by one** in the order given, stopping for the owner's input at each gate.
 
 Golden rules for the next agent:
 
@@ -61,7 +61,7 @@ Already dealt with — close them (evidence comments were prepared by the agent;
 
 Leave OPEN (genuinely not done — do not close):
 
-- #41 retention policy unenforced (preview scheduled dormant; purge separately gated — item 2): https://github.com/franshessss2/flood-map-capstone/issues/41
+- #41 retention policy unenforced (preview ACTIVATED 2027-01-02; purge separately gated — item 2): https://github.com/franshessss2/flood-map-capstone/issues/41
 - #47 no server-side session timeout/timebox (Pro-gated FREE exception — §3): https://github.com/franshessss2/flood-map-capstone/issues/47
 
 ### Google Drive (owner's account; sharing owner-only by decision — links work for the owner / shared viewers only)
@@ -82,10 +82,10 @@ Leave OPEN (genuinely not done — do not close):
 - Production rollout: https://github.com/franshessss2/flood-map-capstone/blob/master/docs/PRODUCTION_ROLLOUT.md
 - Supabase operator README (activation order): https://github.com/franshessss2/flood-map-capstone/blob/master/supabase/README.md
 
-## 1. Verified current state (parked 2026-12-28; Item 1 re-verified live 2026-12-31 / 2027-01-01)
+## 1. Verified current state (parked 2026-12-28; Item 1 re-verified live 2026-12-31 / 2027-01-01; Item 2 preview activated 2027-01-02)
 
-- **Master:** `732c261` (merge of PR #81). PR #68 (docs-only wipe-count sync in this file) is no longer open — merged before the 2026-12-31 resume check; §0 links updated accordingly.
-- **Recent merged PRs:** #62 reviewer photo preview via `admin-photo` Edge Function · #63 docs pointer sync · #64 Auth FREE-plan exception docs (HIBP/session settings are Pro-gated; see §3) · #65 green backlog phase 1 (audit log, duplicate finder, server map clusters, alert outbox, retention preview schedule, build checksums) · #66 green phase 2 (dormant alert retry worker code + schedule, map KPI totals from cluster RPC, signing doc sync) · #74 future CDRRMO platform spec · #76 spec expansion (§7–7.18) + desktop `tar` fix · #77 root audit clean (`ws` override) + report request-id persisted across reloads + agent-docs corrections · #78 desktop `minimatch` override to 11.0.31 · #79 reload pin redraw no longer erases retry request id (+ Playwright reload-retry test) · #80 `alert_outbox` write-failure logging (status only) · #81 `alert_outbox` upsert request-shape fix + PostgREST error class in shared helper.
+- **Master:** `0707b84` (merge of PR #82, previous HANDOFF sync). PR #68 (docs-only wipe-count sync in this file) is no longer open — merged before the 2026-12-31 resume check; §0 links updated accordingly.
+- **Recent merged PRs:** #62 reviewer photo preview via `admin-photo` Edge Function · #63 docs pointer sync · #64 Auth FREE-plan exception docs (HIBP/session settings are Pro-gated; see §3) · #65 green backlog phase 1 (audit log, duplicate finder, server map clusters, alert outbox, retention preview schedule, build checksums) · #66 green phase 2 (dormant alert retry worker code + schedule, map KPI totals from cluster RPC, signing doc sync) · #74 future CDRRMO platform spec · #76 spec expansion (§7–7.18) + desktop `tar` fix · #77 root audit clean (`ws` override) + report request-id persisted across reloads + agent-docs corrections · #78 desktop `minimatch` override to 11.0.31 · #79 reload pin redraw no longer erases retry request id (+ Playwright reload-retry test) · #80 `alert_outbox` write-failure logging (status only) · #81 `alert_outbox` upsert request-shape fix + PostgREST error class in shared helper · #82 HANDOFF sync through PR #81 (Item 1 live).
 - **Live site:** `https://flood-map-capstone.pages.dev` (Cloudflare Pages from master). Deployed `js/api.js` verified to contain `possibleDuplicates()` and `publicMapClusters()` (PR #65); PR #66 map KPI change rides the normal Pages deploy.
 - **Supabase project:** `lhpshpcdoxcaxpmanosr` (FREE plan, ACTIVE_HEALTHY).
 - **Data:** wiped clean at the owner's request on 2026-12-28 (all 52 reports incl. the Masikap exhibits, the 1 expired advisory, both stored photos — verified zero in DB, Storage, and cluster RPC; reviewer allowlist of 1 admin deliberately kept). Since then, exactly **5 pending HST-09 test reports** were created on 2026-12-31 (4 owner-submitted via the live form + 1 agent-inserted via SQL to verify the outbox fix; the agent row's note reads `HST-09 agent outbox test - please delete`); **dashboard deletion of all 5 is still pending** — do not mistake them for real reports. `alert_outbox` has 1 row (`sent`, for the agent test; the 4 form tests predate PR #81 and have no outbox rows). Audit log: 62 rows at last check (append-only; includes rows for the 5 test reports). Do not treat the pre-wipe 26/26 counts quoted in older PRs, packets, or the Drive evidence packet as live data — historical records only.
@@ -97,7 +97,7 @@ Leave OPEN (genuinely not done — do not close):
 - **GitHub Releases:** `windows-build-2026-12-28` (unsigned EXE zip) and `android-build-2026-12-28` (asset `PPFM.apk`, 2,507,977 bytes, SHA-256 `55653abc0fea851ce2e4cede219e60bf820c2e439a9c454260a264672b04b993`). The APK asset is byte-identical to the Drive canonical copy and was uploaded by the owner via the web UI (sandbox cannot upload release assets — see §5).
 - **Drive canonical APK:** `Application builds/PPFM.apk` (file ID `1ExZcNZeOGPC3-kzicNzahitLS5bipGIV`), owner-uploaded Google AI Studio build, on-device tested. **Do not rebuild, replace, or edit this file.** Its signing identity is unverified from this repo's source (`docs/RELEASE_SIGNING.md`).
 - **Retry workflow:** `.github/workflows/admin-alert-retry.yml` runs every 15 minutes on master and warns/skips while `ADMIN_ALERT_RETRY_SECRET` is unset. Whether the owner has set that GitHub secret is **unconfirmed by the agent** (sandbox token cannot list Actions secrets, HTTP 403) — owner to confirm; until set, the schedule is dormant by design even though the functions/webhook/outbox are live.
-- **Test baseline:** at park time ESLint clean, Node unit 139/139, Deno check + tests 53/53 pass (fresh checkout: run `npm ci` first or ESLint is missing; Deno via `npx --yes deno@2.9.6`). Since resumed: unit tests 140/140 locally (Node 22; CI Node 24 authoritative), root `npm audit` 0 vulnerabilities (PR #77), desktop audit 0 (PR #78), and CI green on every PR through #81 (incl. the Playwright reload-retry test from PR #79 and the Deno function tests).
+- **Test baseline:** at park time ESLint clean, Node unit 139/139, Deno check + tests 53/53 pass (fresh checkout: run `npm ci` first or ESLint is missing; Deno via `npx --yes deno@2.9.6`). Since resumed: unit tests 140/140 locally (Node 22; CI Node 24 authoritative), root `npm audit` 0 vulnerabilities (PR #77), desktop audit 0 (PR #78), and CI green on every PR through #82 (incl. the Playwright reload-retry test from PR #79 and the Deno function tests). Retention preview activated 2027-01-02: manual run #1 succeeded (read-only preview step ran, dormant-note step skipped, artifact `retention-preview` 397 bytes / 30-day expiry) — see Item 2.
 
 ## 2. The four remaining items (do in this order)
 
@@ -125,7 +125,7 @@ State: **DONE-LIVE on 2026-12-31 (HST-09 passed).** All five secrets set by the 
 
 ### Item 2 — Wake the retention preview schedule (purge stays separately gated)
 
-State: `.github/workflows/retention-preview.yml` (weekly Mon 02:23 UTC + manual dispatch) merged in PR #65; dormant without its secret. Policy in `docs/RETENTION_POLICY.md`.
+State: **preview ACTIVATED 2027-01-02** (purge still separately gated — §4). Owner set `RETENTION_DATABASE_URL` (session-pooler URI; DB password rotated the same day — values never recorded) and manually dispatched run #1: success — the read-only preview step ran against the live DB (dormant-note step skipped, proving the secret is present and correct; the agent cannot list Actions secrets directly) and uploaded artifact `retention-preview` (397 bytes, 30-day expiry). The weekly Monday 02:23 UTC schedule is therefore live. Owner artifact eyeball (download + sanity-check counts; contents contain private storage paths — never screenshot/paste them) still pending confirmation. Policy in `docs/RETENTION_POLICY.md`. Steps kept below as the activation recipe.
 
 1. Owner adds GitHub Actions secret `RETENTION_DATABASE_URL` (Repo Settings → Secrets and variables → Actions). Value: the Supabase Postgres connection string from Dashboard → Project Settings → Database → Connection string (session pooler). The preview SQL is read-only, but the credential itself is powerful — least-privilege care, never commit or chat it.
 2. Dispatch the workflow once (owner token; the agent sandbox token gets HTTP 403 on workflow dispatch — see §5) or wait for the Monday run.
@@ -138,7 +138,7 @@ State: Android CI builds are debug-key signed, Windows EXE is unsigned, Drive/Re
 
 1. Owner procures/holds credentials (never in repo/chat): Android release keystore (generate per `RELEASE_SIGNING.md`, back up offline twice, name a custodian, rehearse restore) stored as Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; Windows Authenticode certificate or cloud-signing subscription.
 2. Agent makes the mechanical workflow change: `signingConfigs.release` from env, `assembleRelease` instead of `assembleDebug`, CI `apksigner verify --print-certs` pinned to the expected certificate SHA-256; `signtool sign`/`verify` in the Windows job. Keep `SHA256SUMS.txt` steps.
-3. Tag `v1.0.0` only when **all** criteria in `RELEASE_SIGNING.md` → “Versioning” pass: signing live (this item), email alerts live with HST-09 (item 1 — **satisfied 2026-12-31**), retention preview reviewed/scheduled (item 2; purge per its own approval), and human evidence complete (item 4). Bump `package.json`/`package-lock.json` version, add a `CHANGELOG.md` entry, run `npm run release:check`, push the annotated tag. Dated tags (`windows-build-2026-12-28`, `android-build-2026-12-28`) remain build snapshots — do not present them as semver releases.
+3. Tag `v1.0.0` only when **all** criteria in `RELEASE_SIGNING.md` → “Versioning” pass: signing live (this item), email alerts live with HST-09 (item 1 — **satisfied 2026-12-31**), retention preview activated + scheduled (item 2 — **activated 2027-01-02**, owner artifact review pending; purge per its own approval), and human evidence complete (item 4). Bump `package.json`/`package-lock.json` version, add a `CHANGELOG.md` entry, run `npm run release:check`, push the annotated tag. Dated tags (`windows-build-2026-12-28`, `android-build-2026-12-28`) remain build snapshots — do not present them as semver releases.
 
 ### Item 4 — Human panel evidence rounds (people and devices, agent only preps/files)
 
@@ -153,12 +153,12 @@ State: prep packet already built and uploaded — Drive `Application builds/Pane
 
 - **Supabase Pro decision (owner):** HIBP leaked-password protection and Auth session time-box/inactivity settings are Pro-gated on this FREE project (verified live in the PR #64 segment; dashboard saves are rejected/greyed). If the owner upgrades, the documented targets are HIBP **on**, inactivity timeout **0.5h**, time-box **12h** — Dashboard/Management-API only; the Arena connector cannot set those fields. Do not re-ask the owner to save them while on FREE.
 - **Map phase-2 row-skip:** only when verified-report volume makes fetching all viewport rows (250/page) actually costly. At park time: 26 reports. A safe design must still serve the report list, barangay filter options, cluster-click focus, and zoom≥15 markers (rows are the source for all four today; KPIs already come from cluster totals when available). See the PR #66 description.
-- **Drive handoff refresh:** Drive `handoff.md` (ID `1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD`) was last refreshed at PR #64 state. Refresh it after the next merge that changes status (include PRs #65–#81, the Android GitHub Release, Item 1 going live, and this file).
+- **Drive handoff refresh:** Drive `handoff.md` (ID `1wE6dBC3mk6kTi4ejWlMWEQh9yhbKm5ZD`) was last refreshed at PR #64 state. Refresh it after the next merge that changes status (include PRs #65–#82, the Android GitHub Release, Items 1+2 live, and this file).
 - **Source archive refresh:** a panel source zip exists in Drive `Source code repo` at commit `7b8b8b4…` (PR #63 era). Rebuild at current master only if the panel asks for a newer snapshot; follow the naming/SHA-256 pattern of the existing archive.
 
 ## 4. Hard gates — never cross without a fresh, explicit owner go
 
-- No retention **purge execution** (item 2 preview activation ≠ purge approval).
+- No retention **purge execution** (item 2 preview activation ≠ purge approval — preview activated 2027-01-02; purge still needs its own explicit owner go per `docs/RETENTION_POLICY.md`).
 - Item 1 gate **satisfied 2026-12-31** (secrets set, functions deployed, webhook live, HST-09 passed — see §2 Item 1). Further function/webhook changes still go through the normal PR + owner-approve loop; do not claim the retry *schedule* is proven until a failed-row → retry cycle is observed live.
 - No `v1.0.0` (or any semver) tag/release claim before the `RELEASE_SIGNING.md` criteria all pass.
 - Do not rebuild, rename, re-upload, or otherwise touch the Drive canonical `PPFM.apk` original; do not change its sharing (owner-only by decision). The same-file copy on the GitHub Release is an asset mirror only.
