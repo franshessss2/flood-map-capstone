@@ -8,6 +8,7 @@ You are working in the **Puerto Princesa Flood Map (PPFM)** repository. This fil
 
 - The owner is informal ("bro", "cook coding" = implement the feature). Answer clearly, verdict-first, short bullets, whole URLs (never link shorteners), exact numbers (test counts, short commit SHAs, check names).
 - **`approve` / `go` means proceed within the approved scope — it does NOT mean merge.** Merge a PR only when the owner explicitly says "merge". Default end-state for agent work: PR open with all checks green, waiting for the owner.
+- **Docs changes are table-first (owner rule, 2027-01-02):** before editing any status doc (`docs/HANDOFF.md` first, also this file/`CHANGELOG.md` when they carry status), first list the proposed updates in a table — columns: where · current (stale) text · new verified text · evidence — and wait for owner approval. Only then apply the edits. Pure typo/link fixes may skip the table; anything that changes a status claim (deployed/dormant/live, counts, versions, PR states, gate states) never skips it.
 - Stop and ask at every gate in Section 5 (secrets, deploys, destructive DB/storage ops, merges, tags, renames). Never silently cross a gate.
 - Report honestly: "checks pending" is not "checks pass"; a failed step is reported as failed with the step name. Never fabricate test results, gate runs, or evidence.
 - Work **only on the session branch named in your instructions**. Never create, switch to, rename, or push to any other branch. Commit to the current branch and push only there (`git push origin <current branch>`).
