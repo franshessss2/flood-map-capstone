@@ -43,6 +43,7 @@ Agent implements → tests green locally → commit (scoped files) → push curr
 - CI (`.github/workflows/test.yml` et al.): `npm ci`, lint, unit tests, root + desktop high audits, Deno checks, e2e; plus CodeQL/Analyze, Cloudflare Pages, desktop packaging. A failed early step skips later steps — read the failed step name from the run, reproduce locally, fix root cause.
 - Commit messages: conventional, scoped (`docs: ...`, `fix(desktop): ...`, `test: ...`).
 - If pushing to a branch whose remote head moved (rejected push): fetch, compare, and fast-forward safely. Never force-push a shared PR branch without confirming local changes are identical to remote (this happened twice on PR #76 — the safe pattern is: backup untracked spec copy → `git reset --hard origin/<branch>` → verify diff is only your new delta → recommit → push).
+- **Branch auto-clean (owner rule, 2027-01-02):** when remote branches reach **10**, delete merged Arena session branches (`arena/*`) until below the threshold. Never delete `master` or `blood-experiment` (owner keep-two rule), the current session branch, or any branch with an open PR or unmerged work — verify merged state via GitHub PR state (`gh pr list --state merged --head <branch>`), never local ancestry (shallow-clone trap). Check the count at session start and before pushing a new session branch; report what was deleted in chat.
 
 ## 4. Roadmap authority (read before implementing ANY future feature)
 
